@@ -83,6 +83,21 @@ implements ClientModInitializer {
         balHudMtime = -1L;
     }
 
+    /** Balance HUD reads payments from chat. When the chat filter hides one, hand it over directly. */
+    private static java.lang.reflect.Method balanceHudTrack;
+
+    static void tellBalanceHud(String text) {
+        try {
+            if (balanceHudTrack == null) {
+                balanceHudTrack = Class.forName("com.snowy.balancehud.BalanceHudClient").getDeclaredMethod("trackPay", String.class);
+                balanceHudTrack.setAccessible(true);
+            }
+            balanceHudTrack.invoke(null, text);
+        } catch (Throwable ignored) {
+            // Balance HUD not installed
+        }
+    }
+
     public void onInitializeClient() {
         PaymentLedger.load();
         Settings.load();
@@ -165,6 +180,7 @@ implements ClientModInitializer {
                 return true;
             }
             PaymentListener.handle(string);
+            DashboardClient.tellBalanceHud(string);   // hidden from chat, but Balance HUD (rakeback, nets) still has to count it
             return false;
         });
         ClientReceiveMessageEvents.GAME.register((component, bl) -> {

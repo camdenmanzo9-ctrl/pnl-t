@@ -589,6 +589,11 @@ extends Screen {
             this.searchBox.setResponder(string -> {
                 search = string;
                 scroll = 0;
+                if (playersView == 0 && wlPlayer == null) {
+                    // keep the clickable rows in sync with the filtered list
+                    for (Button row : new ArrayList<Button>(this.wlRows.keySet())) this.removeWidget(row);
+                    this.addWinLossRowButtons();
+                }
             });
             this.addWidget(this.searchBox);
             Button button = this.btn("", n, n13, n2, () -> {

@@ -1469,23 +1469,61 @@ extends Screen {
         OverviewScreen.round(guiGraphicsExtractor, n + 1, n2 + 1, n3 - 2, n4 - 2, Math.max(0, n7 - 1), n5);
     }
 
-    static void round(GuiGraphicsExtractor guiGraphicsExtractor, int n, int n2, int n3, int n4, int n5, int n6) {
-        if (n3 <= 0 || n4 <= 0) {
+    /** Rounded box with smooth corners (corners drawn at real screen-pixel size with soft edges). */
+    static void round(GuiGraphicsExtractor g, int x, int y, int w, int h, int radius, int color) {
+        if (w <= 0 || h <= 0) {
             return;
         }
-        if ((n5 = Math.min(n5, Math.min(n3, n4) / 2)) <= 0) {
-            guiGraphicsExtractor.fill(n, n2, n + n3, n2 + n4, n6);
+        int r = Math.min(radius, Math.min(w, h) / 2);
+        if (r <= 0) {
+            g.fill(x, y, x + w, y + h, color);
             return;
         }
-        guiGraphicsExtractor.fill(n, n2 + n5, n + n3, n2 + n4 - n5, n6);
-        int n7 = 0;
-        while (n7 < n5) {
-            double d = (double)(n5 - n7) - 0.5;
-            int n8 = (int)Math.round((double)n5 - Math.sqrt(Math.max(0.0, (double)(n5 * n5) - d * d)));
-            guiGraphicsExtractor.fill(n + n8, n2 + n7, n + n3 - n8, n2 + n7 + 1, n6);
-            guiGraphicsExtractor.fill(n + n8, n2 + n4 - 1 - n7, n + n3 - n8, n2 + n4 - n7, n6);
-            ++n7;
+        g.fill(x + r, y, x + w - r, y + h, color);
+        g.fill(x, y + r, x + r, y + h - r, color);
+        g.fill(x + w - r, y + r, x + w, y + h - r, color);
+        int k = Math.max(1, Minecraft.getInstance().getWindow().getGuiScale());
+        corner(g, x, y, r, k, false, false, color, 0);
+        corner(g, x + w - r, y, r, k, true, false, color, 0);
+        corner(g, x, y + h - r, r, k, false, true, color, 0);
+        corner(g, x + w - r, y + h - r, r, k, true, true, color, 0);
+    }
+
+    private static void corner(GuiGraphicsExtractor g, int cx, int cy, int r, int k, boolean right, boolean bottom, int bg, int bd) {
+        int n = r * k;               // corner size in real screen pixels
+        double R = n, inner = n - k; // outline is 1 GUI pixel thick (0 = no outline)
+        boolean ring = bd != 0;
+        g.pose().pushMatrix();
+        g.pose().translate(cx, cy);
+        g.pose().scale(1f / k, 1f / k);
+        for (int py = 0; py < n; py++) {
+            // walk from the outside edge of the corner inward; once a pixel is fully solid, fill the rest of the row in one go
+            for (int step = 0; step < n; step++) {
+                int px = right ? n - 1 - step : step;
+                int fillHits = 0, ringHits = 0;
+                for (int sy = 0; sy < 2; sy++) for (int sx = 0; sx < 2; sx++) {
+                    double ox = px + (sx + 0.5) / 2.0, oy = py + (sy + 0.5) / 2.0;
+                    double dx = right ? ox : n - ox, dy = bottom ? oy : n - oy;   // distance from the circle's center
+                    double d = Math.sqrt(dx * dx + dy * dy);
+                    if (d <= R) {
+                        fillHits++;
+                        if (ring && d > inner) ringHits++;
+                    }
+                }
+                if (fillHits == 0) continue;
+                if (fillHits == 4 && ringHits == 0) {
+                    if (right) g.fill(0, py, px + 1, py + 1, bg); else g.fill(px, py, n, py + 1, bg);
+                    break;
+                }
+                int a = (bg >>> 24) * fillHits / 4;
+                if (a > 0) g.fill(px, py, px + 1, py + 1, (a << 24) | (bg & 0xFFFFFF));
+                if (ringHits > 0) {
+                    int b = (bd >>> 24) * ringHits / 4;
+                    if (b > 0) g.fill(px, py, px + 1, py + 1, (b << 24) | (bd & 0xFFFFFF));
+                }
+            }
         }
+        g.pose().popMatrix();
     }
 
     private static int alpha(int n, int n2) {

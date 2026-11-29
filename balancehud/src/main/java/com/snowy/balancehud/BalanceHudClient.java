@@ -93,6 +93,7 @@ public class BalanceHudClient implements ClientModInitializer {
     }
 
     static double balance = -1, start = -1;
+    static double LAST_DELTA = 0;   // last change to your balance, shown next to "BALANCE" (0 = none yet)
     static final BalanceCounter BALANCE_COUNTER = new BalanceCounter();
     static boolean awaiting = false;
     static long requestedAt = 0;
@@ -188,6 +189,7 @@ public class BalanceHudClient implements ClientModInitializer {
         }
         Double v = parse(text);
         if (v == null || !Double.isFinite(v) || v < 0) return false;
+        if (balance >= 0 && Math.abs(v - balance) >= 1) LAST_DELTA = v - balance;
         balance = v;
         BALANCE_COUNTER.snap(v);
         if (start < 0) start = v;
@@ -238,6 +240,7 @@ public class BalanceHudClient implements ClientModInitializer {
                 }
             }
             balance = Math.max(0, balance + change);
+            if (balance != previous) LAST_DELTA = balance - previous;
             BALANCE_COUNTER.payment(previous, balance, System.nanoTime());
         }
         HISTORY.add(IN_TOTAL - OUT_TOTAL - PROFIT_BASE);
@@ -595,24 +598,64 @@ public class BalanceHudClient implements ClientModInitializer {
     static void panel(GuiGraphicsExtractor g, int x, int y, int w, int h, boolean transparent, int border) {
         int bg = transparent ? 0xE6101720 : 0xFF101720;
         int bd = border != 0 ? border : transparent ? 0x80515A67 : 0xFF515A67;
-        // bubbly rounded corners (radius 6) with the outline following the curve
-        int r = Math.min(6, Math.min(w, h) / 2);
-        int[] inset = new int[h];
-        for (int row = 0; row < h; row++) {
-            int d = row < r ? r - row : row >= h - r ? row - (h - r) + 1 : 0;
-            inset[row] = d == 0 ? 0 : r - (int) Math.round(Math.sqrt(r * r - (d - 0.5) * (d - 0.5)));
-        }
-        for (int row = 0; row < h; row++) {
-            int in = inset[row];
-            g.fill(x + in, y + row, x + w - in, y + row + 1, bg);
-            if (row == 0 || row == h - 1) {
-                g.fill(x + in, y + row, x + w - in, y + row + 1, bd);
-                continue;
+        smoothBox(g, x, y, w, h, 6, bg, bd);
+    }
+
+    /**
+     * Rounded box with smooth corners: the straight parts are drawn normally, and each corner is drawn
+     * at your screen's real pixel size with soft edges, so it looks round instead of stair-stepped.
+     */
+    static void smoothBox(GuiGraphicsExtractor g, int x, int y, int w, int h, int radius, int bg, int bd) {
+        int r = Math.max(1, Math.min(radius, Math.min(w, h) / 2));
+        g.fill(x + r, y, x + w - r, y + h, bg);
+        g.fill(x, y + r, x + r, y + h - r, bg);
+        g.fill(x + w - r, y + r, x + w, y + h - r, bg);
+        g.fill(x + r, y, x + w - r, y + 1, bd);
+        g.fill(x + r, y + h - 1, x + w - r, y + h, bd);
+        g.fill(x, y + r, x + 1, y + h - r, bd);
+        g.fill(x + w - 1, y + r, x + w, y + h - r, bd);
+        int k = Math.max(1, Minecraft.getInstance().getWindow().getGuiScale());
+        corner(g, x, y, r, k, false, false, bg, bd);
+        corner(g, x + w - r, y, r, k, true, false, bg, bd);
+        corner(g, x, y + h - r, r, k, false, true, bg, bd);
+        corner(g, x + w - r, y + h - r, r, k, true, true, bg, bd);
+    }
+
+    private static void corner(GuiGraphicsExtractor g, int cx, int cy, int r, int k, boolean right, boolean bottom, int bg, int bd) {
+        int n = r * k;               // corner size in real screen pixels
+        double R = n, inner = n - k; // outline is 1 GUI pixel thick (0 = no outline)
+        boolean ring = bd != 0;
+        g.pose().pushMatrix();
+        g.pose().translate(cx, cy);
+        g.pose().scale(1f / k, 1f / k);
+        for (int py = 0; py < n; py++) {
+            // walk from the outside edge of the corner inward; once a pixel is fully solid, fill the rest of the row in one go
+            for (int step = 0; step < n; step++) {
+                int px = right ? n - 1 - step : step;
+                int fillHits = 0, ringHits = 0;
+                for (int sy = 0; sy < 2; sy++) for (int sx = 0; sx < 2; sx++) {
+                    double ox = px + (sx + 0.5) / 2.0, oy = py + (sy + 0.5) / 2.0;
+                    double dx = right ? ox : n - ox, dy = bottom ? oy : n - oy;   // distance from the circle's center
+                    double d = Math.sqrt(dx * dx + dy * dy);
+                    if (d <= R) {
+                        fillHits++;
+                        if (ring && d > inner) ringHits++;
+                    }
+                }
+                if (fillHits == 0) continue;
+                if (fillHits == 4 && ringHits == 0) {
+                    if (right) g.fill(0, py, px + 1, py + 1, bg); else g.fill(px, py, n, py + 1, bg);
+                    break;
+                }
+                int a = (bg >>> 24) * fillHits / 4;
+                if (a > 0) g.fill(px, py, px + 1, py + 1, (a << 24) | (bg & 0xFFFFFF));
+                if (ringHits > 0) {
+                    int b = (bd >>> 24) * ringHits / 4;
+                    if (b > 0) g.fill(px, py, px + 1, py + 1, (b << 24) | (bd & 0xFFFFFF));
+                }
             }
-            int reach = Math.max(in + 1, Math.max(inset[row - 1], inset[row + 1]));
-            g.fill(x + in, y + row, x + reach, y + row + 1, bd);
-            g.fill(x + w - reach, y + row, x + w - in, y + row + 1, bd);
         }
+        g.pose().popMatrix();
     }
 
     static void roundedFill(GuiGraphicsExtractor g, int x, int y, int w, int h, int radius, int color) {
@@ -740,6 +783,10 @@ public class BalanceHudClient implements ClientModInitializer {
         text(g, f, amount, 0, 0, GREEN, false);
         g.pose().popMatrix();
         small(g, f, "B A L A N C E", X + 10, Y + 38, MUTED);
+        if (LAST_DELTA != 0) {   // last change: green when it went up, red when it went down
+            int lx = X + 10 + Math.round(width(f, "B A L A N C E") * 0.7f) + 6;
+            small(g, f, signed(LAST_DELTA), lx, Y + 38, LAST_DELTA > 0 ? GREEN : RED);
+        }
         box(g, X + w - 25, Y + 29, 15, 15, 0x555F6975);
         text(g, f, "+", X + w - 21, Y + 31, WHITE, false);
     }

@@ -645,15 +645,20 @@ extends Screen {
         }
     }
 
-    // TEST: arrow picker row in the Streamer tab = Balance HUD outline color.
-    private static int backgroundIndex() { return Math.floorMod(Panels.balBorder, Panels.BORDER_NAMES.length); }
+    // Arrow color pickers in the Streamer tab: kind 3 = balance box outline, kind 4 = Balance chart color.
+    private static int pickIndex(int kind) {
+        return Math.floorMod(kind == 4 ? Panels.chartColor : Panels.balBorder, Panels.BORDER_NAMES.length);
+    }
 
-    private static void setBackground(int i) {
-        Panels.balBorder = Math.floorMod(i, Panels.BORDER_NAMES.length);
+    private static void setPick(int kind, int i) {
+        i = Math.floorMod(i, Panels.BORDER_NAMES.length);
+        if (kind == 4) Panels.chartColor = i; else Panels.balBorder = i;
         Panels.save();
     }
 
-    private static String backgroundName(int i) { return Panels.BORDER_NAMES[i]; }
+    private static String pickName(int kind, int i) {
+        return kind == 4 && i == 0 ? "Purple" : Panels.BORDER_NAMES[i];
+    }
 
     private void initGeneral() {
         int n = this.contentY() + 48;
@@ -1249,8 +1254,8 @@ extends Screen {
                 --l6;
                 ++l5;
             }
-            this.balanceChart(guiGraphicsExtractor, lArray3, lArray5, n24, n5, n4, n3, l6, l5, bl ? -41385 : PURPLE);
-            this.chartHover(guiGraphicsExtractor, lArray3, lArray5, n24, n5, n4, n3, l6, l5, 4, bl ? -41385 : PURPLE, true);
+            this.balanceChart(guiGraphicsExtractor, lArray3, lArray5, n24, n5, n4, n3, l6, l5, Panels.chartColorValue(PURPLE));   // color from the Streamer tab
+            this.chartHover(guiGraphicsExtractor, lArray3, lArray5, n24, n5, n4, n3, l6, l5, 4, Panels.chartColorValue(PURPLE), true);
         }
         this.drawWinnersLosers(guiGraphicsExtractor, list);
     }
@@ -2478,6 +2483,7 @@ extends Screen {
         arrayList.add(new SRow("RAKEBACK", settings.rakePct + "% back once a player has lost " + Money.format(settings.rakeMin) + ". Who is close and what you owe (Balance HUD mod)", 0, () -> Panels.rakeback, bl -> {
             Panels.rakeback = bl;
         }));
+        arrayList.add(new SRow("CHART COLOR", "Color of the Balance chart in the dashboard.", 4, null, null));
         arrayList.add(new SRow("OUTLINE COLOR (TEST)", "Outline color of your balance box. Testing only.", 3, null, null));
         return arrayList;
     }
@@ -2554,14 +2560,14 @@ extends Screen {
                 default: {
                     Button[] buttonArray5 = new Button[3];
                     buttonArray5[0] = this.btn("", n6 - 160, n5, 16, () -> {
-                        OverviewScreen.setBackground(OverviewScreen.backgroundIndex() - 1);
+                        OverviewScreen.setPick(sRow.kind(), OverviewScreen.pickIndex(sRow.kind()) - 1);
                     });
                     buttonArray5[1] = this.btn("", n6 - 16, n5, 16, () -> {
-                        OverviewScreen.setBackground(OverviewScreen.backgroundIndex() + 1);
+                        OverviewScreen.setPick(sRow.kind(), OverviewScreen.pickIndex(sRow.kind()) + 1);
                     });
                     buttonArray = buttonArray5;
                     buttonArray5[2] = this.btn("", n6 - 138, n5, 120, () -> {
-                        OverviewScreen.setBackground(OverviewScreen.backgroundIndex());
+                        OverviewScreen.setPick(sRow.kind(), OverviewScreen.pickIndex(sRow.kind()));
                     });
                 }
             }
@@ -2631,7 +2637,7 @@ extends Screen {
                 default: {
                     this.arrowBox(guiGraphicsExtractor, buttonArray[0], true, n, n2);
                     this.arrowBox(guiGraphicsExtractor, buttonArray[1], false, n, n2);
-                    String string = OverviewScreen.backgroundName(OverviewScreen.backgroundIndex());
+                    String string = OverviewScreen.pickName(sRow.kind(), OverviewScreen.pickIndex(sRow.kind()));
                     int n12 = (buttonArray[0].getX() + 16 + buttonArray[1].getX()) / 2;
                     this.text(guiGraphicsExtractor, string, n12 - this.wb(string, 0.74f) / 2, n7 + 4, -1, 0.74f, true);
                 }

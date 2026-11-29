@@ -194,7 +194,7 @@ final class Spotify {
 
     static OverlayGeometry.Box bounds(Minecraft mc) {
         float f = Settings.S.spotifySize;
-        int h = H + (Settings.S.lyricsShow ? 4 + 16 : 0);   // card + lyrics bar move together
+        int h = H + 4 + 16;   // card + lyrics bar move together
         return new OverlayGeometry.Box(Settings.S.spotifyX, Settings.S.spotifyY, Math.round(W * f), Math.round(h * f));
     }
 
@@ -202,7 +202,6 @@ final class Spotify {
         Minecraft mc = Minecraft.getInstance();
         if (!Settings.S.spotifyShow || mc.options.hideGui || mc.player == null) return;
         draw(g, mc.font, Settings.S.spotifyX, Settings.S.spotifyY, Settings.S.spotifySize);
-        if (!Settings.S.lyricsShow) return;
         // lyrics only when we know exactly where the song is
         String line = title != null && timed ? Lyrics.lineAt(position()) : null;
         boolean editing = mc.screen instanceof OverlayEditorScreen;
@@ -214,7 +213,7 @@ final class Spotify {
         g.pose().pushMatrix();
         g.pose().translate(x, y);
         g.pose().scale(f, f);
-        OverviewScreen.round(g, 0, 0, W, H, 6, 0xEB0E1116);
+        box(g, W, H);
         Fonts.draw(g, font, "Spotify", 8, 7, GREEN, 0.7f, true);
         String t = title;
         String state = t != null ? (playing ? "PLAYING" : "PAUSED") : running ? "PAUSED" : "";
@@ -247,9 +246,20 @@ final class Spotify {
         g.pose().translate(Settings.S.spotifyX, Settings.S.spotifyY + Math.round((H + 4) * f));
         g.pose().scale(f, f);
         String s = fit(font, line, W - 16, 0.85f, true);
-        OverviewScreen.round(g, 0, 0, W, 16, 6, 0xD90E1116);
+        box(g, W, 16);
         Fonts.draw(g, font, s, (W - Fonts.width(font, s, 0.85f, true)) / 2, 4, 0xFFFFFFFF, 0.85f, true);
         g.pose().popMatrix();
+    }
+
+    /** Dark rounded box, with the Spotify outline color if one is picked. */
+    private static void box(GuiGraphicsExtractor g, int w, int h) {
+        int border = Panels.spotifyBorderColor();
+        if (border != 0) {
+            OverviewScreen.round(g, -1, -1, w + 2, h + 2, 7, border);
+            OverviewScreen.round(g, 0, 0, w, h, 6, 0xFF0E1116);
+        } else {
+            OverviewScreen.round(g, 0, 0, w, h, 6, 0xEB0E1116);
+        }
     }
 
     private static String fit(Font font, String s, int max, float scale, boolean bold) {

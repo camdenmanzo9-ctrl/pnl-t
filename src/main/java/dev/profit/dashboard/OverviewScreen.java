@@ -647,17 +647,19 @@ extends Screen {
 
     // Arrow color pickers in the Streamer tab: kind 3 = balance box outline, kind 4 = Balance chart color.
     private static int pickIndex(int kind) {
-        return Math.floorMod(kind == 4 ? Panels.chartColor : Panels.balBorder, Panels.BORDER_NAMES.length);
+        return Math.floorMod(kind == 4 ? Panels.chartColor : kind == 5 ? Panels.spotifyBorder : Panels.balBorder, Panels.BORDER_NAMES.length);
     }
 
     private static void setPick(int kind, int i) {
         i = Math.floorMod(i, Panels.BORDER_NAMES.length);
-        if (kind == 4) Panels.chartColor = i; else Panels.balBorder = i;
+        if (kind == 4) Panels.chartColor = i; else if (kind == 5) Panels.spotifyBorder = i; else Panels.balBorder = i;
         Panels.save();
     }
 
     private static String pickName(int kind, int i) {
-        return kind == 4 && i == 0 ? "Purple" : Panels.BORDER_NAMES[i];
+        if (i == 0 && kind == 4) return "Purple";
+        if (i == 0 && kind == 5) return "None";
+        return Panels.BORDER_NAMES[i];
     }
 
     private void initGeneral() {
@@ -2483,12 +2485,10 @@ extends Screen {
         arrayList.add(new SRow("RAKEBACK", settings.rakePct + "% back once a player has lost " + Money.format(settings.rakeMin) + ". Who is close and what you owe (Balance HUD mod)", 0, () -> Panels.rakeback, bl -> {
             Panels.rakeback = bl;
         }));
-        arrayList.add(new SRow("SPOTIFY", "Now Playing card. Reads the song from Spotify on this PC (no login).", 0, () -> settings.spotifyShow, bl -> {
+        arrayList.add(new SRow("SPOTIFY", "Now Playing card + lyrics. Reads the song from Spotify on this PC (no login).", 0, () -> settings.spotifyShow, bl -> {
             settings.spotifyShow = bl;
         }));
-        arrayList.add(new SRow("LYRICS", "One line of the song's lyrics under the Spotify card.", 0, () -> settings.lyricsShow, bl -> {
-            settings.lyricsShow = bl;
-        }));
+        arrayList.add(new SRow("SPOTIFY OUTLINE", "Outline color of the Spotify card and lyrics.", 5, null, null));
         arrayList.add(new SRow("CHART COLOR", "Color of the Balance chart in the dashboard.", 4, null, null));
         arrayList.add(new SRow("OUTLINE COLOR (TEST)", "Outline color of your balance box. Testing only.", 3, null, null));
         return arrayList;

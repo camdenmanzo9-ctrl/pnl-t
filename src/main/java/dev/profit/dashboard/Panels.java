@@ -27,6 +27,13 @@ public final class Panels {
 
     // Dashboard Balance chart color (Streamer tab). 0 = default purple.
     public static int chartColor = 0;
+    // Spotify card outline (Streamer tab). 0 = no outline.
+    public static int spotifyBorder = 0;
+
+    /** Spotify outline color, or 0 for none. */
+    public static int spotifyBorderColor() {
+        return spotifyBorder == 0 ? 0 : colorOf(spotifyBorder, 0);
+    }
 
     /** Read by Balance HUD. */
     public static int balBorderColor() {
@@ -86,6 +93,10 @@ public final class Panels {
                     }
                     case "chart_color": {
                         try { chartColor = Integer.parseInt(stringArray[1].trim()); } catch (NumberFormatException e) { chartColor = 0; }
+                        break;
+                    }
+                    case "spotify_border": {
+                        try { spotifyBorder = Integer.parseInt(stringArray[1].trim()); } catch (NumberFormatException e) { spotifyBorder = 0; }
                     }
                 }
             }
@@ -95,7 +106,7 @@ public final class Panels {
     public static void save() {
         try {
             Files.createDirectories(FILE.getParent(), new FileAttribute[0]);
-            Files.writeString(FILE, (CharSequence)("hide_all=" + (allHidden ? "on" : "off") + "\nbalance=" + (balance ? "on" : "off") + "\nprofit=" + (profit ? "on" : "off") + "\nrakeback=" + (rakeback ? "on" : "off") + "\nbal_border=" + balBorder + "\nchart_color=" + chartColor + "\n"), new OpenOption[0]);
+            Files.writeString(FILE, (CharSequence)("hide_all=" + (allHidden ? "on" : "off") + "\nbalance=" + (balance ? "on" : "off") + "\nprofit=" + (profit ? "on" : "off") + "\nrakeback=" + (rakeback ? "on" : "off") + "\nbal_border=" + balBorder + "\nchart_color=" + chartColor + "\nspotify_border=" + spotifyBorder + "\n"), new OpenOption[0]);
         } catch (Exception exception) {}
     }
 }

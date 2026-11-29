@@ -29,6 +29,13 @@ public final class Settings {
     public int scenicScene = 4;
     public boolean useScenicBackgrounds = true;
     public boolean auctionHud = true;
+    // Spotify "Now Playing" card
+    public boolean spotifyShow = false;
+    public int spotifyX = 8;
+    public int spotifyY = 120;
+    public float spotifySize = 1.0f;
+    public String spotifyClientId = "";
+    public String spotifyRefresh = "";
     public boolean skinFaces = true;
     public String displayName = "";
     public boolean chatColors = true;

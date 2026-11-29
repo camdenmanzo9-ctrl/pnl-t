@@ -126,6 +126,8 @@ implements ClientModInitializer {
             return false;
         });
         HudElementRegistry.addLast((Identifier)Identifier.fromNamespaceAndPath((String)"bettors_dashboard", (String)"alerts"), (guiGraphicsExtractor, deltaTracker) -> Alerts.render(guiGraphicsExtractor));
+        HudElementRegistry.addLast((Identifier)Identifier.fromNamespaceAndPath((String)"bettors_dashboard", (String)"spotify"), (guiGraphicsExtractor, deltaTracker) -> Spotify.render(guiGraphicsExtractor));
+        Spotify.start();
         ClientReceiveMessageEvents.MODIFY_GAME.register((component, bl) -> bl ? component : Alerts.recolor(component));
         ClientSendMessageEvents.COMMAND.register(string -> {
             String string2 = string.trim().toLowerCase();
@@ -231,6 +233,31 @@ implements ClientModInitializer {
             lastTick = l;
         });
         ClientCommandRegistrationCallback.EVENT.register((commandDispatcher, commandBuildContext) -> {
+            // /spotify setup (only talks to Spotify)
+            commandDispatcher.register(ClientCommands.literal("spotify")
+                    .executes(ctx -> {
+                        ctx.getSource().sendFeedback(Component.literal("\u00a7aSpotify setup (one time):"));
+                        ctx.getSource().sendFeedback(Component.literal("1. Go to developer.spotify.com/dashboard and click Create app"));
+                        ctx.getSource().sendFeedback(Component.literal("2. Redirect URI: " + Spotify.REDIRECT + "  (tick Web API, then Save)"));
+                        ctx.getSource().sendFeedback(Component.literal("3. Copy the Client ID and type: /spotify id <Client ID>"));
+                        ctx.getSource().sendFeedback(Component.literal("4. Type /spotify login"));
+                        return 1;
+                    })
+                    .then(ClientCommands.literal("id").then(ClientCommands.argument("clientId", com.mojang.brigadier.arguments.StringArgumentType.word()).executes(ctx -> {
+                        Settings.S.spotifyClientId = com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "clientId");
+                        Settings.save();
+                        ctx.getSource().sendFeedback(Component.literal("\u00a7aSaved. Now type /spotify login"));
+                        return 1;
+                    })))
+                    .then(ClientCommands.literal("login").executes(ctx -> {
+                        ctx.getSource().sendFeedback(Component.literal(Spotify.login()));
+                        return 1;
+                    }))
+                    .then(ClientCommands.literal("logout").executes(ctx -> {
+                        Spotify.logout();
+                        ctx.getSource().sendFeedback(Component.literal("Spotify disconnected"));
+                        return 1;
+                    })));
             commandDispatcher.register((LiteralArgumentBuilder)ClientCommands.literal((String)"win").executes(commandContext -> {
                 if (!Settings.S.streakCommands) {
                     ((FabricClientCommandSource)commandContext.getSource()).sendFeedback((Component)Component.literal((String)"[Bettors] /win is turned off in Settings"));

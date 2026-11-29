@@ -808,7 +808,7 @@ public class BalanceHudClient implements ClientModInitializer {
         int w = 220, h = 286;
         int x = profitX();
         int y = PROFIT_POS[1];
-        panel(g, x, y, w, h, true, DashboardPanels.balanceBorder());   // TEST outline color
+        panel(g, x, y, w, h, true);
 
         if (balance >= 0) {
             String bt = "Bal " + money2(balance);
@@ -1012,7 +1012,7 @@ public class BalanceHudClient implements ClientModInitializer {
         int x = RAKE_POS[0], y = RAKE_POS[1];
         int w = 180;
         int h = 24 + Math.max(1, rows.size()) * 17 + 2;
-        panel(g, x, y, w, h, true, DashboardPanels.balanceBorder());   // TEST outline color
+        panel(g, x, y, w, h, true);
         spaced(g, f, "RAKEBACK", x + 8, y + 7, TITLE);
         small(g, f, RAKE_RULE, x + w - 8 - (int) (width(f, RAKE_RULE) * 0.7f), y + 8, MUTED);
         int ry = y + 22;

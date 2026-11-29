@@ -31,6 +31,7 @@
  */
 package dev.profit.dashboard;
 
+import net.minecraft.client.Minecraft;
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.profit.dashboard.Auction;
 import dev.profit.dashboard.BalanceTimeline;

@@ -34,8 +34,6 @@ public final class Settings {
     public int spotifyX = 8;
     public int spotifyY = 120;
     public float spotifySize = 1.0f;
-    public String spotifyClientId = "";
-    public String spotifyRefresh = "";
     public boolean skinFaces = true;
     public String displayName = "";
     public boolean chatColors = true;

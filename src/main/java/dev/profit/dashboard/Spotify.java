@@ -194,18 +194,20 @@ final class Spotify {
 
     static OverlayGeometry.Box bounds(Minecraft mc) {
         float f = Settings.S.spotifySize;
-        return new OverlayGeometry.Box(Settings.S.spotifyX, Settings.S.spotifyY, Math.round(W * f), Math.round(H * f));
+        int h = H + (Settings.S.lyricsShow ? 4 + 16 : 0);   // card + lyrics bar move together
+        return new OverlayGeometry.Box(Settings.S.spotifyX, Settings.S.spotifyY, Math.round(W * f), Math.round(h * f));
     }
 
     static void render(GuiGraphicsExtractor g) {
         Minecraft mc = Minecraft.getInstance();
         if (!Settings.S.spotifyShow || mc.options.hideGui || mc.player == null) return;
         draw(g, mc.font, Settings.S.spotifyX, Settings.S.spotifyY, Settings.S.spotifySize);
+        if (!Settings.S.lyricsShow) return;
         // lyrics only when we know exactly where the song is
-        if (Settings.S.lyricsShow && title != null && timed) {
-            String line = Lyrics.lineAt(position());
-            if (line != null && !line.isBlank()) drawLyric(g, mc.font, line);
-        }
+        String line = title != null && timed ? Lyrics.lineAt(position()) : null;
+        boolean editing = mc.screen instanceof OverlayEditorScreen;
+        if (line != null && !line.isBlank()) drawLyric(g, mc.font, line);
+        else if (editing) drawLyric(g, mc.font, "\u266a Lyrics show here \u266a");   // so you can see where it goes while moving it
     }
 
     static void draw(GuiGraphicsExtractor g, Font font, int x, int y, float f) {

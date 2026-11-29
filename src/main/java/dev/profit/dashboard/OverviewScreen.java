@@ -1257,8 +1257,8 @@ extends Screen {
                 --l6;
                 ++l5;
             }
-            this.balanceChart(guiGraphicsExtractor, lArray3, lArray5, n24, n5, n4, n3, l6, l5, Panels.chartColorValue(PURPLE));   // color from the Streamer tab
-            this.chartHover(guiGraphicsExtractor, lArray3, lArray5, n24, n5, n4, n3, l6, l5, 4, Panels.chartColorValue(PURPLE), true);
+            this.balanceChart(guiGraphicsExtractor, lArray3, lArray5, n24, n5, n4, n3, l6, l5, PURPLE);
+            this.chartHover(guiGraphicsExtractor, lArray3, lArray5, n24, n5, n4, n3, l6, l5, 4, PURPLE, true);
         }
         this.drawWinnersLosers(guiGraphicsExtractor, list);
     }
@@ -2528,7 +2528,6 @@ extends Screen {
             settings.spotifyShow = bl;
         }));
         arrayList.add(new SRow("SPOTIFY OUTLINE", "Outline color of the Spotify card and lyrics.", 5, null, null));
-        arrayList.add(new SRow("CHART COLOR", "Color of the Balance chart in the dashboard.", 4, null, null));
         arrayList.add(new SRow("OUTLINE COLOR (TEST)", "Outline color of your balance box. Testing only.", 3, null, null));
         return arrayList;
     }

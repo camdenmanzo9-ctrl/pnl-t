@@ -23,7 +23,10 @@ final class Spotify {
 
     // what's playing (written by the background thread, read when drawing)
     private static volatile String title = null, artist = "";
+    private static volatile String lastTitle = null;
     private static volatile boolean running = false;   // Spotify is open
+    // song timer for lyrics: starts when a new song starts, pauses when Spotify is paused
+    private static volatile long playedMs = 0, resumedAt = 0;
     private static Thread poller;
 
     /** Checks the Spotify window once a second, only while the card is on. */
@@ -65,10 +68,22 @@ final class Spotify {
         String t = found[0];
         running = t != null;
         int dash = t == null ? -1 : t.indexOf(" - ");
+        long now = System.currentTimeMillis();
         if (dash > 0) {
-            artist = t.substring(0, dash);
-            title = t.substring(dash + 3);
+            String newArtist = t.substring(0, dash), newTitle = t.substring(dash + 3);
+            if (!newTitle.equals(lastTitle) || !newArtist.equals(artist)) {
+                // new song: restart the timer and look up lyrics
+                lastTitle = newTitle;
+                playedMs = 0;
+                resumedAt = now;
+                Lyrics.load(newArtist, newTitle);
+            } else if (title == null) {
+                resumedAt = now;   // resumed after pause
+            }
+            artist = newArtist;
+            title = newTitle;
         } else {
+            if (title != null) playedMs += now - resumedAt;   // just paused
             title = null;   // paused (title is just "Spotify ...") or not open
         }
     }
@@ -84,6 +99,23 @@ final class Spotify {
         Minecraft mc = Minecraft.getInstance();
         if (!Settings.S.spotifyShow || mc.options.hideGui || mc.player == null) return;
         draw(g, mc.font, Settings.S.spotifyX, Settings.S.spotifyY, Settings.S.spotifySize);
+        if (Settings.S.lyricsShow && title != null) {
+            long pos = playedMs + (System.currentTimeMillis() - resumedAt);
+            String line = Lyrics.lineAt(pos);
+            if (line != null && !line.isBlank()) drawLyric(g, mc.font, line);
+        }
+    }
+
+    /** One lyric line in a small pill right under the card. */
+    private static void drawLyric(GuiGraphicsExtractor g, Font font, String line) {
+        float f = Settings.S.spotifySize;
+        g.pose().pushMatrix();
+        g.pose().translate(Settings.S.spotifyX, Settings.S.spotifyY + Math.round((H + 4) * f));
+        g.pose().scale(f, f);
+        String s = fit(font, line, W - 16, 0.85f, true);
+        OverviewScreen.round(g, 0, 0, W, 16, 6, 0xD90E1116);
+        Fonts.draw(g, font, s, (W - Fonts.width(font, s, 0.85f, true)) / 2, 4, 0xFFFFFFFF, 0.85f, true);
+        g.pose().popMatrix();
     }
 
     static void draw(GuiGraphicsExtractor g, Font font, int x, int y, float f) {

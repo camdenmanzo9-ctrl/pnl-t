@@ -2486,6 +2486,9 @@ extends Screen {
         arrayList.add(new SRow("SPOTIFY", "Now Playing card. Reads the song from Spotify on this PC (no login).", 0, () -> settings.spotifyShow, bl -> {
             settings.spotifyShow = bl;
         }));
+        arrayList.add(new SRow("LYRICS", "One line of the song's lyrics under the Spotify card.", 0, () -> settings.lyricsShow, bl -> {
+            settings.lyricsShow = bl;
+        }));
         arrayList.add(new SRow("CHART COLOR", "Color of the Balance chart in the dashboard.", 4, null, null));
         arrayList.add(new SRow("OUTLINE COLOR (TEST)", "Outline color of your balance box. Testing only.", 3, null, null));
         return arrayList;

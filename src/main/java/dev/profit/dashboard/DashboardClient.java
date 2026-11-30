@@ -181,8 +181,7 @@ implements ClientModInitializer {
             if (l >= settings.filterUnder) {
                 return true;
             }
-            PaymentListener.handle(string);
-            DashboardClient.tellBalanceHud(string);   // hidden from chat, but Balance HUD (rakeback, nets) still has to count it
+            PaymentListener.handle(string);   // hidden from chat, but still counted (dashboard and Balance HUD)
             return false;
         });
         ClientReceiveMessageEvents.GAME.register((component, bl) -> {

@@ -366,7 +366,7 @@ extends Screen {
     }
 
     void closeEmbeddedSettings() {
-        this.go(5);
+        this.go(0);
     }
 
     private void go(int n) {
@@ -403,7 +403,7 @@ extends Screen {
     public boolean keyPressed(KeyEvent keyEvent) {
         if (tab == 7 && this.embeddedSettings != null) {
             if (keyEvent.key() == 256) {
-                this.go(5);
+                this.go(0);
                 return true;
             }
             return this.embeddedSettings.keyPressed(keyEvent);
@@ -442,6 +442,7 @@ extends Screen {
         }
         if (n == 258) {
             int next = (tab + 1) % TAB_LABELS.length;
+            if (next == 5) next = 6;   // General now lives inside Settings
             this.go(next == 7 ? 8 : next);   // 7 = Settings, opened from its own button
             return true;
         }
@@ -510,13 +511,13 @@ extends Screen {
             int n7 = n6;
             Button button = this.btn("", this.ox + 6, this.fy + 36 + n6 * n5, this.side - 12, () -> this.go(n7));
             if (n6 == 5) {
-                button.setY(this.fy + this.fh - 74);
+                button.visible = false;   // General moved into Settings
             }
             if (n6 == 7) {
                 button.visible = false;
             }
             if (n6 == 6) {
-                button.setY(this.fy + this.fh - 96);
+                button.setY(this.fy + this.fh - 74);
             }
             if (n6 == 8) {
                 button.setY(this.fy + 36 + 5 * n5);   // Sessions sits under Streamer
@@ -1702,7 +1703,7 @@ extends Screen {
         g.pose().popMatrix();
     }
 
-    private static int alpha(int n, int n2) {
+    static int alpha(int n, int n2) {
         return n2 << 24 | n & 0xFFFFFF;
     }
 
@@ -1942,30 +1943,16 @@ extends Screen {
         cacheAt = t;
         cacheRange = range;
         cacheBal = BalanceTimeline.window(PaymentLedger.balanceSince(0L), this.since(), t);
-        int wonBets = 0;
-        int allBets = 0;
-        for (PaymentLedger.Payment pay : PaymentLedger.recentLog()) {
-            if (pay.paidYou > 0L) { ++wonBets; ++allBets; }
-            else if (pay.youPaid > 0L) { ++allBets; }
-        }
+        int[] tw = PaymentLedger.totalWins();
+        int wonBets = tw[0];
+        int allBets = tw[1];
         cacheWin = allBets == 0 ? "no bets yet" : String.format(Locale.ROOT, "You won %.1f%% \u00b7 %d of %d bets", wonBets * 100.0 / allBets, wonBets, allBets);
         cachePay = this.rangePaymentsNow();
-        java.util.HashMap<String, int[]> wins = new java.util.HashMap<String, int[]>();
-        for (PaymentLedger.Payment pay : PaymentLedger.recentLog()) {   // {their wins, all their bets}
-            if (pay.name == null || pay.paidYou <= 0L && pay.youPaid <= 0L) continue;
-            int[] c = wins.computeIfAbsent(pay.name.toLowerCase(Locale.ROOT), k -> new int[2]);
-            if (pay.youPaid > 0L) ++c[0];
-            ++c[1];
-        }
-        cacheWins = wins;
     }
 
-    private static java.util.Map<String, int[]> cacheWins = new java.util.HashMap<String, int[]>();
-
-    /** A player's win % against you from saved payments, e.g. {12, 30}; null if none. */
+    /** A player's win % against you, all time, e.g. {12, 30}; null if none. */
     private int[] playerWins(String name) {
-        this.refreshCache();
-        return name == null ? null : cacheWins.get(name.toLowerCase(Locale.ROOT));
+        return PaymentLedger.playerWins(name);
     }
 
     private static String winPct(int[] w) {

@@ -42,6 +42,7 @@ public final class PaymentListener {
         }
         if ((p = PaymentListener.parse(text)) != null) {
             PaymentListener.log(p.name(), p.amountText(), p.incoming());
+            DashboardClient.tellBalanceHud(text);   // the one place payments are read; Balance HUD gets the same ones
         }
     }
 

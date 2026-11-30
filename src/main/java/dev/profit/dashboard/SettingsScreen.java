@@ -49,6 +49,7 @@ extends Screen {
     private final Screen parent;
     private final List<Row> rows = new ArrayList<Row>();
     private final List<Button> sideButtons = new ArrayList<Button>();
+    private final List<Object[]> sideHeaders = new ArrayList<Object[]>();   // {label, y}
     private final List<Section> sideSections = new ArrayList<Section>();
     private Button doneButton;
     private Button closeButton;
@@ -236,6 +237,12 @@ extends Screen {
         Settings settings = Settings.S;
         switch (section.ordinal()) {
             case 0: {
+                this.toggle("High smoothness", () -> settings.highSmoothness, bl -> {
+                    settings.highSmoothness = bl;
+                });
+                this.toggle("Slow slide-down", () -> settings.slowSlideDown, bl -> {
+                    settings.slowSlideDown = bl;
+                });
                 this.picker("Background", () -> settings.settingsAnimatedBackground ? "Animated" : (settings.bgGradient ? "Gradient" : "Solid"), () -> SettingsScreen.cycleBackground(-1), () -> SettingsScreen.cycleBackground(1));
                 this.toggle("Black backdrop", () -> settings.settingsBlackBackdrop, bl -> {
                     boolean bl2 = settings.settingsBlackBackdrop = bl.booleanValue();
@@ -617,19 +624,27 @@ extends Screen {
         }
         this.sideButtons.clear();
         this.sideSections.clear();
-        int n2 = this.wy + 36;
-        Section[] sectionArray = Section.values();
+        int n2 = this.wy + 34;
+        // grouped: LOOK, PAYMENTS, HUDS, ALERTS (headers drawn above each group)
+        Section[] sectionArray = new Section[]{Section.GENERAL, Section.CHAT, Section.FILTER, Section.PAY, Section.HUD, Section.STREAK, Section.POPUP, Section.STYLE, Section.SOUNDS};
+        String[] groupAt = new String[]{"LOOK", null, "PAYMENTS", null, "HUDS", null, "ALERTS", null, null};
+        this.sideHeaders.clear();
         int n3 = sectionArray.length;
         int n4 = 0;
         while (n4 < n3) {
             Section section = sectionArray[n4];
+            if (groupAt[n4] != null) {
+                if (n4 > 0) n2 += 4;
+                this.sideHeaders.add(new Object[]{groupAt[n4], n2});
+                n2 += 11;
+            }
             Button button2 = (Button)this.addWidget(Button.builder((Component)Component.literal((String)section.label), button -> {
                 SettingsScreen.section = section;
                 this.rebuildWidgets();
-            }).bounds(this.wx + 12, n2, 102, 16).build());
+            }).bounds(this.wx + 12, n2, 102, 15).build());
             this.sideButtons.add(button2);
             this.sideSections.add(section);
-            n2 += 18;
+            n2 += 17;
             ++n4;
         }
         this.doneButton = (Button)this.addWidget(Button.builder((Component)Component.literal((String)"Move HUDs"), button -> {
@@ -813,7 +828,7 @@ extends Screen {
     }
 
     private int textWidth(String string) {
-        return this.font.width(string);
+        return Fonts.width(this.font, string, 1.0f, false);
     }
 
     private static Style StyleForInput() {
@@ -824,7 +839,7 @@ extends Screen {
         if ((n3 >>> 24 & 0xFF) < 8) {
             return;
         }
-        guiGraphicsExtractor.text(this.font, string, n, n2, n3, true);
+        Fonts.draw(guiGraphicsExtractor, this.font, string, n, n2, n3, 1.0f, false);   // same font as the dashboard
     }
 
     public void extractBackground(GuiGraphicsExtractor guiGraphicsExtractor, int n, int n2, float f) {
@@ -883,14 +898,21 @@ extends Screen {
     }
 
     private void outline(GuiGraphicsExtractor guiGraphicsExtractor, int n, int n2, int n3, int n4, int n5) {
-        guiGraphicsExtractor.fill(n, n2, n + n3, n2 + 1, n5);
-        guiGraphicsExtractor.fill(n, n2 + n4 - 1, n + n3, n2 + n4, n5);
-        guiGraphicsExtractor.fill(n, n2, n + 1, n2 + n4, n5);
-        guiGraphicsExtractor.fill(n + n3 - 1, n2, n + n3, n2 + n4, n5);
+        // rounded outline to match the rounded boxes: straight sides stop short of the corners, corners get a soft dot
+        int r = Math.min(3, Math.min(n3, n4) / 2);
+        guiGraphicsExtractor.fill(n + r, n2, n + n3 - r, n2 + 1, n5);
+        guiGraphicsExtractor.fill(n + r, n2 + n4 - 1, n + n3 - r, n2 + n4, n5);
+        guiGraphicsExtractor.fill(n, n2 + r, n + 1, n2 + n4 - r, n5);
+        guiGraphicsExtractor.fill(n + n3 - 1, n2 + r, n + n3, n2 + n4 - r, n5);
+        int soft = OverviewScreen.alpha(n5, (n5 >>> 24) * 2 / 3);
+        guiGraphicsExtractor.fill(n + 1, n2 + 1, n + 2, n2 + 2, soft);
+        guiGraphicsExtractor.fill(n + n3 - 2, n2 + 1, n + n3 - 1, n2 + 2, soft);
+        guiGraphicsExtractor.fill(n + 1, n2 + n4 - 2, n + 2, n2 + n4 - 1, soft);
+        guiGraphicsExtractor.fill(n + n3 - 2, n2 + n4 - 2, n + n3 - 1, n2 + n4 - 1, soft);
     }
 
     private void soft(GuiGraphicsExtractor guiGraphicsExtractor, int n, int n2, int n3, int n4, int n5) {
-        OverviewScreen.round(guiGraphicsExtractor, n, n2, n3, n4, 1, n5);
+        OverviewScreen.round(guiGraphicsExtractor, n, n2, n3, n4, 4, n5);   // same smooth corners as the dashboard
     }
 
     private float rowProgress(int n) {
@@ -934,6 +956,9 @@ extends Screen {
             guiGraphicsExtractor.fill(this.wx + 1, this.wy + 26, this.wx + this.ww - 1, this.wy + 27, SettingsScreen.theme(0.65f));
         }
         guiGraphicsExtractor.fill(this.wx + 122, this.wy + 28, this.wx + 123, this.wy + this.wh, -13882324);
+        for (Object[] h : this.sideHeaders) {
+            this.txt(guiGraphicsExtractor, (String) h[0], this.wx + 14, (Integer) h[1], T_DIM);
+        }
         int n9 = 0;
         while (n9 < this.sideButtons.size()) {
             Button button = this.sideButtons.get(n9);

@@ -64,6 +64,7 @@ public final class PaymentLedger {
             PaymentLedger.data.sessionStart = System.currentTimeMillis();
         }
         PaymentLedger.fillTopPlayers();
+        PaymentLedger.fillWinCounts();
     }
 
     /** Older sessions didn't save a top player: work it out from the saved payments (last 5 weeks). */
@@ -231,7 +232,42 @@ public final class PaymentLedger {
         e.youPaid += youPaid;
         if (isPayment) {
             ++e.payments;
+            if (paidYou > 0L || youPaid > 0L) {   // win counts kept forever (the payment log only keeps 5 weeks)
+                ++e.bets;
+                if (youPaid > 0L) ++e.wins;
+            }
         }
+    }
+
+    /** Your own all-time win count: {your wins, all bets}. */
+    public static int[] totalWins() {
+        int w = 0, n = 0;
+        for (Entry e : PaymentLedger.data.allTime.values()) {
+            w += e.bets - e.wins;
+            n += e.bets;
+        }
+        return new int[]{w, n};
+    }
+
+    /** A player's all-time win count against you: {their wins, all their bets}; null if none. */
+    public static int[] playerWins(String name) {
+        Entry e = name == null ? null : PaymentLedger.data.allTime.get(name.toLowerCase(Locale.ROOT));
+        return e == null || e.bets == 0 ? null : new int[]{e.wins, e.bets};
+    }
+
+    /** First run with win counts: fill them in from the saved payments so nothing starts from zero. */
+    private static void fillWinCounts() {
+        if (PaymentLedger.data.winsCounted) return;
+        for (Entry e : PaymentLedger.data.allTime.values()) { e.wins = 0; e.bets = 0; }
+        for (Payment p : PaymentLedger.data.log) {
+            if (p.name == null || p.paidYou <= 0L && p.youPaid <= 0L) continue;
+            Entry e = PaymentLedger.data.allTime.get(p.name.toLowerCase(Locale.ROOT));
+            if (e == null) continue;
+            ++e.bets;
+            if (p.youPaid > 0L) ++e.wins;
+        }
+        PaymentLedger.data.winsCounted = true;
+        PaymentLedger.saveSoon();
     }
 
     public static List<Entry> entries(boolean session) {
@@ -358,6 +394,7 @@ public final class PaymentLedger {
         List<long[]> balHist = new ArrayList<long[]>();
         Map<String, Long> playByDay = new LinkedHashMap<String, Long>();
         long playTotal = 0L;
+        boolean winsCounted = false;
 
         private Data() {
         }
@@ -375,6 +412,8 @@ public final class PaymentLedger {
         public long paidYou;
         public long youPaid;
         public int payments;
+        public int wins;   // payouts you made to them (their wins)
+        public int bets;   // all their bets (payments either way)
 
         public long net() {
             return this.youPaid - this.paidYou;

@@ -160,7 +160,9 @@ public class BalanceHudClient implements ClientModInitializer {
 
         ClientReceiveMessageEvents.GAME.register((msg, overlay) -> {
             String text = msg.getString();
-            if (!overlay && trackPay(text)) return;
+            // Payments are read by the dashboard and handed over (one reader, so the two can never disagree).
+            // Only if the dashboard is missing does Balance HUD read them itself.
+            if (!overlay && (DASHBOARD ? isPayment(text) : trackPay(text))) return;
             if (!overlay && acceptBalanceReply(text)) return;
             if (text.contains("$")) logLine((overlay ? "[bar] " : "[chat] ") + text);
         });
@@ -197,6 +199,19 @@ public class BalanceHudClient implements ClientModInitializer {
         clearBalanceRequest();
         save();
         return true;
+    }
+
+    static final boolean DASHBOARD = classExists("dev.profit.dashboard.PaymentListener");
+
+    static boolean classExists(String name) {
+        try { Class.forName(name, false, BalanceHudClient.class.getClassLoader()); return true; } catch (Throwable t) { return false; }
+    }
+
+    static boolean isPayment(String text) {
+        String t = text.trim();
+        for (Pattern p : IN) if (p.matcher(t).find()) return true;
+        for (Pattern p : OUT) if (p.matcher(t).find()) return true;
+        return false;
     }
 
     // Player pays you = they bet (their net goes down). You pay them = they win (their net goes up).

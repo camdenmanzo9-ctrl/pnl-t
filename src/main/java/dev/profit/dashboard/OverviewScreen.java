@@ -209,7 +209,7 @@ extends Screen {
         lArray[2] = 604800000L;
         lArray[3] = 2592000000L;
         RANGES = lArray;
-        TAB_LABELS = new String[]{"Dashboard", "Players", "Payments", "Auctions", "Streamer", "General", "Overlay"};
+        TAB_LABELS = new String[]{"Dashboard", "Players", "Payments", "Auctions", "Streamer", "General", "Overlay", "Settings", "Sessions"};
         tab = 0;
         range = 2;
         filter = 0;
@@ -252,6 +252,9 @@ extends Screen {
     public boolean mouseClicked(MouseButtonEvent mouseButtonEvent, boolean bl) {
         if (tab == 7 && this.embeddedSettings != null && this.embeddedSettings.contains(mouseButtonEvent.x(), mouseButtonEvent.y())) {
             return this.embeddedSettings.mouseClicked(mouseButtonEvent, bl);
+        }
+        if (tab == 8 && mouseButtonEvent.button() == 0 && this.sessionDeleteClick(mouseButtonEvent.x(), mouseButtonEvent.y())) {
+            return true;
         }
         if (mouseButtonEvent.button() == 0) {
             for (Map.Entry<String, int[]> entry : this.counterBounds.entrySet()) {
@@ -438,7 +441,8 @@ extends Screen {
             return true;
         }
         if (n == 258) {
-            this.go((tab + 1) % TAB_LABELS.length);
+            int next = (tab + 1) % TAB_LABELS.length;
+            this.go(next == 7 ? 8 : next);   // 7 = Settings, opened from its own button
             return true;
         }
         return super.keyPressed(keyEvent);
@@ -513,6 +517,9 @@ extends Screen {
             }
             if (n6 == 6) {
                 button.setY(this.fy + this.fh - 96);
+            }
+            if (n6 == 8) {
+                button.setY(this.fy + 36 + 5 * n5);   // Sessions sits under Streamer
             }
             button.setHeight(18);
             this.tabButtons.add(button);
@@ -875,6 +882,10 @@ extends Screen {
                 this.drawPayments(guiGraphicsExtractor, n, n2);
                 break;
             }
+            case 8: {
+                this.drawSessions(guiGraphicsExtractor, n, n2);
+                break;
+            }
             case 3: {
                 this.drawAuctions(guiGraphicsExtractor, n, n2);
                 break;
@@ -1015,6 +1026,15 @@ extends Screen {
                 guiGraphicsExtractor.fill(n2 + 3, n5 + 6, n2 + 5, n5 + 8, n4);
                 break;
             }
+            case 8: {   // clock
+                guiGraphicsExtractor.fill(n2 + 1, n5, n2 + 7, n5 + 1, n4);
+                guiGraphicsExtractor.fill(n2 + 1, n5 + 7, n2 + 7, n5 + 8, n4);
+                guiGraphicsExtractor.fill(n2, n5 + 1, n2 + 1, n5 + 7, n4);
+                guiGraphicsExtractor.fill(n2 + 7, n5 + 1, n2 + 8, n5 + 7, n4);
+                guiGraphicsExtractor.fill(n2 + 4, n5 + 2, n2 + 5, n5 + 5, n4);
+                guiGraphicsExtractor.fill(n2 + 4, n5 + 4, n2 + 6, n5 + 5, n4);
+                break;
+            }
             default: {
                 guiGraphicsExtractor.fill(n2 + 2, n5 + 2, n2 + 6, n5 + 6, n4);
                 guiGraphicsExtractor.fill(n2 + 3, n5, n2 + 5, n5 + 8, n4);
@@ -1088,6 +1108,114 @@ extends Screen {
         }
         this.caps(g, head, right - this.capsW(head), y + 6, -7696482);
         this.text(g, line, right - this.wb(line, 0.75f), y + 22, lineColor, 0.75f, true);
+    }
+
+    private final List<int[]> sessionDeleteBoxes = new ArrayList<int[]>();   // {x, y, w, h, historyIndex}
+    private int sessionConfirmIndex = -1;
+    private long sessionConfirmUntil;
+
+    private void drawSessions(GuiGraphicsExtractor g, int mx, int my) {
+        int top = this.pageTitle(g, "Sessions", "Every session you started and ended.");
+        List<PaymentLedger.SessionRecord> hist = PaymentLedger.history();
+        long total = 0L;
+        long best = Long.MIN_VALUE;
+        long time = 0L;
+        for (PaymentLedger.SessionRecord r : hist) {
+            total += r.profit();
+            best = Math.max(best, r.profit());
+            time += Math.max(0L, r.length());
+        }
+        int gap = 8;
+        int bw = (this.fw - 20 - gap * 3) / 4;
+        int bx = this.fx + 10;
+        this.statBox(g, bx, top, bw, "SESSIONS", String.valueOf(hist.size()), -1, hist.isEmpty() ? "none yet" : "saved sessions");
+        this.statBox(g, bx + (bw + gap), top, bw, "TOTAL PROFIT", OverviewScreen.signedMoney(total), total >= 0L ? -13710223 : -41385, "all saved sessions");
+        this.statBox(g, bx + (bw + gap) * 2, top, bw, "BEST SESSION", hist.isEmpty() ? "$---" : OverviewScreen.signedMoney(best), best >= 0L ? -13710223 : -41385, "highest profit");
+        this.statBox(g, bx + (bw + gap) * 3, top, bw, "TIME", PaymentLedger.formatDurationShort(time), -1, hist.isEmpty() ? "none yet" : "avg " + PaymentLedger.formatDurationShort(time / hist.size()));
+        int[] p = this.payPanel();
+        this.box(g, p[0], p[1], p[2], p[3], -15526625, -14934485);
+        this.caps(g, "HISTORY", p[0] + 12, p[1] + 10, -1);
+        if (PaymentLedger.isSessionActive()) {
+            String run = "running now \u00b7 " + PaymentLedger.formatDurationShort(PaymentLedger.sessionMillis()) + " \u00b7 end it on the Dashboard to save it here";
+            this.text(g, this.fitText(run, p[2] - 100, 0.66f, false), p[0] + 20 + this.capsW("HISTORY"), p[1] + 11, PURPLE_LIGHT, 0.66f, false);
+        }
+        int cDate = p[0] + 12;
+        int cLen = p[0] + p[2] * 24 / 100;
+        int cBets = p[0] + p[2] * 34 / 100;
+        int cIn = p[0] + p[2] * 50 / 100;
+        int cOut = p[0] + p[2] * 63 / 100;
+        int cProfit = p[0] + p[2] * 78 / 100;
+        int cTop = p[0] + p[2] * 81 / 100;
+        int cDel = p[0] + p[2] - 22;
+        int hy = p[1] + 32;
+        this.caps(g, "STARTED", cDate, hy, -9538685);
+        this.caps(g, "LENGTH", cLen, hy, -9538685);
+        this.caps(g, "BETS", cBets, hy, -9538685);
+        this.caps(g, "IN", cIn - this.capsW("IN"), hy, -9538685);
+        this.caps(g, "OUT", cOut - this.capsW("OUT"), hy, -9538685);
+        this.caps(g, "PROFIT", cProfit - this.capsW("PROFIT"), hy, -9538685);
+        this.caps(g, "TOP PLAYER", cTop, hy, -9538685);
+        g.fill(p[0] + 1, hy + 12, p[0] + p[2] - 1, hy + 13, -14934485);
+        this.sessionDeleteBoxes.clear();
+        int rowY = hy + 18;
+        int rows = Math.max(1, (p[1] + p[3] - 8 - rowY) / 20);
+        scroll = Math.max(0, Math.min(scroll, Math.max(0, hist.size() - rows)));
+        if (hist.isEmpty()) {
+            this.text(g, "No sessions yet. Press START SESSION on the Dashboard, then END SESSION when you're done.", cDate, rowY + 2, -9538685, 0.75f, false);
+        }
+        boolean confirming = this.sessionConfirmUntil > System.currentTimeMillis();
+        for (int i = 0; i < rows && scroll + i < hist.size(); i++) {
+            int idx = scroll + i;
+            PaymentLedger.SessionRecord r = hist.get(idx);
+            int y = rowY + i * 20;
+            boolean hover = mx >= p[0] + 4 && mx < p[0] + p[2] - 8 && my >= y - 4 && my < y + 16;
+            if (hover) {
+                g.fill(p[0] + 4, y - 4, p[0] + p[2] - 8, y + 16, 0x14FFFFFF);
+            } else if (i > 0) {
+                g.fill(p[0] + 8, y - 4, p[0] + p[2] - 10, y - 3, OverviewScreen.alpha(-14934485, 200));
+            }
+            long profit = r.profit();
+            int pc = profit >= 0L ? -13710223 : -41385;
+            this.text(g, this.fitText(OverviewScreen.dayTime(r.start), cLen - cDate - 6, 0.8f, false), cDate, y + 1, -1, 0.8f, false);
+            this.text(g, PaymentLedger.formatDurationShort(r.length()), cLen, y + 1, -4209196, 0.8f, false);
+            this.text(g, String.valueOf(r.payments), cBets, y + 1, -4209196, 0.8f, false);
+            String in = "+" + Money.format(r.received);
+            String out = "-" + Money.format(r.sent);
+            String pr = OverviewScreen.signedMoney(profit);
+            this.text(g, in, cIn - this.w(in, 0.8f), y + 1, -13710223, 0.8f, false);
+            this.text(g, out, cOut - this.w(out, 0.8f), y + 1, -41385, 0.8f, false);
+            this.text(g, pr, cProfit - this.wb(pr, 0.85f), y + 1, pc, 0.85f, true);
+            if (r.top != null) {
+                this.face(g, r.top, cTop, y - 1, 12);
+                this.text(g, this.fitText(r.top, cDel - cTop - 24, 0.8f, false), cTop + 16, y + 1, -1, 0.8f, false);
+            } else {
+                this.text(g, "-", cTop, y + 1, -9538685, 0.8f, false);
+            }
+            boolean ask = confirming && this.sessionConfirmIndex == idx;
+            boolean overX = mx >= cDel && mx < cDel + 12 && my >= y - 2 && my < y + 10;
+            if (hover || ask) {
+                this.text(g, ask ? "?" : "x", cDel + 3, y + 1, ask || overX ? -41385 : -9538685, 0.85f, true);
+            }
+            this.sessionDeleteBoxes.add(new int[]{cDel, y - 2, 12, 12, idx});
+        }
+    }
+
+    /** Small x on a session row: click once (turns into ?), click again within 3 seconds to delete. */
+    private boolean sessionDeleteClick(double x, double y) {
+        for (int[] b : this.sessionDeleteBoxes) {
+            if (x < b[0] || x >= b[0] + b[2] || y < b[1] || y >= b[1] + b[3]) continue;
+            long now = System.currentTimeMillis();
+            if (this.sessionConfirmIndex == b[4] && now < this.sessionConfirmUntil) {
+                PaymentLedger.deleteSession(b[4]);
+                this.sessionConfirmIndex = -1;
+                this.sessionConfirmUntil = 0L;
+            } else {
+                this.sessionConfirmIndex = b[4];
+                this.sessionConfirmUntil = now + 3000L;
+            }
+            return true;
+        }
+        return false;
     }
 
     private static void refreshIcon(GuiGraphicsExtractor guiGraphicsExtractor, int n, int n2, int n3) {
@@ -1166,7 +1294,7 @@ extends Screen {
         int n15 = n14 + n13 + n12;
         n42 = n15 + n13 + n12;
         int n16 = n42 + n13 + n12;
-        List<long[]> list2 = BalanceTimeline.window(PaymentLedger.balanceSince(0L), this.since(), System.currentTimeMillis());
+        List<long[]> list2 = this.cachedBalance();
         long[] lArray3 = new long[list2.size()];
         int n17 = 0;
         while (n17 < list2.size()) {
@@ -1199,13 +1327,7 @@ extends Screen {
             l4 += object52.paidYou;
         }
         // win %: payment received = you won, payment sent = you lost (last 5 weeks of payments)
-        int wonBets = 0;
-        int allBets = 0;
-        for (PaymentLedger.Payment pay : PaymentLedger.recentLog()) {
-            if (pay.paidYou > 0L) { ++wonBets; ++allBets; }
-            else if (pay.youPaid > 0L) { ++allBets; }
-        }
-        String winLine = allBets == 0 ? "no bets yet" : String.format(Locale.ROOT, "You won %.1f%% \u00b7 %d of %d bets", wonBets * 100.0 / allBets, wonBets, allBets);
+        String winLine = this.cachedWinLine();
         this.card(guiGraphicsExtractor, n16, n10, n13, n11, "VOLUME", Money.format(l4), winLine, -13773633, -1, -7696482, null);
         int[] nArray = this.feedBox();
         this.box(guiGraphicsExtractor, nArray[0], nArray[1], nArray[2], nArray[3], -15526625, -14934485);
@@ -1521,39 +1643,43 @@ extends Screen {
         corner(g, x + w - r, y + h - r, r, k, true, true, color, 0);
     }
 
-    private static void corner(GuiGraphicsExtractor g, int cx, int cy, int r, int k, boolean right, boolean bottom, int bg, int bd) {
-        int n = r * k;               // corner size in real screen pixels
-        double R = n, inner = n - k; // outline is 1 GUI pixel thick (0 = no outline)
-        boolean ring = bd != 0;
+    // corner shapes are worked out once per size and reused (each entry: x0, y0, x1, coverage 1-4)
+    private static final Map<Integer, int[]> CORNERS = new java.util.HashMap<Integer, int[]>();
+
+    private static void corner(GuiGraphicsExtractor g, int cx, int cy, int r, int k, boolean right, boolean bottom, int color, int unused) {
+        int n = r * k;
+        int key = n * 4 + (right ? 1 : 0) + (bottom ? 2 : 0);
+        int[] cmds = CORNERS.get(key);
+        if (cmds == null) {
+            ArrayList<Integer> list = new ArrayList<Integer>();
+            for (int py = 0; py < n; py++) {
+                for (int step = 0; step < n; step++) {
+                    int px = right ? n - 1 - step : step;
+                    int hits = 0;
+                    for (int sy = 0; sy < 2; sy++) for (int sx = 0; sx < 2; sx++) {
+                        double ox = px + (sx + 0.5) / 2.0, oy = py + (sy + 0.5) / 2.0;
+                        double dx = right ? ox : n - ox, dy = bottom ? oy : n - oy;
+                        if (dx * dx + dy * dy <= (double) n * n) hits++;
+                    }
+                    if (hits == 0) continue;
+                    if (hits == 4) {   // solid from here to the inside edge: one fill for the rest of the row
+                        list.add(right ? 0 : px); list.add(py); list.add(right ? px + 1 : n); list.add(4);
+                        break;
+                    }
+                    list.add(px); list.add(py); list.add(px + 1); list.add(hits);
+                }
+            }
+            cmds = list.stream().mapToInt(Integer::intValue).toArray();
+            CORNERS.put(key, cmds);
+        }
+        int a = color >>> 24;
+        int rgb = color & 0xFFFFFF;
         g.pose().pushMatrix();
         g.pose().translate(cx, cy);
         g.pose().scale(1f / k, 1f / k);
-        for (int py = 0; py < n; py++) {
-            // walk from the outside edge of the corner inward; once a pixel is fully solid, fill the rest of the row in one go
-            for (int step = 0; step < n; step++) {
-                int px = right ? n - 1 - step : step;
-                int fillHits = 0, ringHits = 0;
-                for (int sy = 0; sy < 2; sy++) for (int sx = 0; sx < 2; sx++) {
-                    double ox = px + (sx + 0.5) / 2.0, oy = py + (sy + 0.5) / 2.0;
-                    double dx = right ? ox : n - ox, dy = bottom ? oy : n - oy;   // distance from the circle's center
-                    double d = Math.sqrt(dx * dx + dy * dy);
-                    if (d <= R) {
-                        fillHits++;
-                        if (ring && d > inner) ringHits++;
-                    }
-                }
-                if (fillHits == 0) continue;
-                if (fillHits == 4 && ringHits == 0) {
-                    if (right) g.fill(0, py, px + 1, py + 1, bg); else g.fill(px, py, n, py + 1, bg);
-                    break;
-                }
-                int a = (bg >>> 24) * fillHits / 4;
-                if (a > 0) g.fill(px, py, px + 1, py + 1, (a << 24) | (bg & 0xFFFFFF));
-                if (ringHits > 0) {
-                    int b = (bd >>> 24) * ringHits / 4;
-                    if (b > 0) g.fill(px, py, px + 1, py + 1, (b << 24) | (bd & 0xFFFFFF));
-                }
-            }
+        for (int i = 0; i < cmds.length; i += 4) {
+            int ca = cmds[i + 3] == 4 ? a : a * cmds[i + 3] / 4;
+            if (ca > 0) g.fill(cmds[i], cmds[i + 1], cmds[i + 2], cmds[i + 1] + 1, (ca << 24) | rgb);
         }
         g.pose().popMatrix();
     }
@@ -1782,7 +1908,48 @@ extends Screen {
         this.text(guiGraphicsExtractor, string2, n + (n3 - this.wb(string2, f)) / 2, n4, -1, f, true);
     }
 
+    // These are recalculated at most a few times a second instead of every frame (keeps the dashboard smooth).
+    private static long cacheAt;
+    private static int cacheRange = -1;
+    private static List<long[]> cacheBal;
+    private static String cacheWin;
+    private static List<PaymentLedger.Payment> cachePay;
+    private static final DateTimeFormatter HOVER_TIME = DateTimeFormatter.ofPattern("MMM d, yyyy  h:mm:ss a").withZone(ZoneId.systemDefault());
+
+    private void refreshCache() {
+        long t = System.currentTimeMillis();
+        if (cacheRange == range && t - cacheAt < 400L && cacheBal != null) {
+            return;
+        }
+        cacheAt = t;
+        cacheRange = range;
+        cacheBal = BalanceTimeline.window(PaymentLedger.balanceSince(0L), this.since(), t);
+        int wonBets = 0;
+        int allBets = 0;
+        for (PaymentLedger.Payment pay : PaymentLedger.recentLog()) {
+            if (pay.paidYou > 0L) { ++wonBets; ++allBets; }
+            else if (pay.youPaid > 0L) { ++allBets; }
+        }
+        cacheWin = allBets == 0 ? "no bets yet" : String.format(Locale.ROOT, "You won %.1f%% \u00b7 %d of %d bets", wonBets * 100.0 / allBets, wonBets, allBets);
+        cachePay = this.rangePaymentsNow();
+    }
+
+    private List<long[]> cachedBalance() {
+        this.refreshCache();
+        return cacheBal;
+    }
+
+    private String cachedWinLine() {
+        this.refreshCache();
+        return cacheWin;
+    }
+
     private List<PaymentLedger.Payment> rangePayments() {
+        this.refreshCache();
+        return new ArrayList<PaymentLedger.Payment>(cachePay);
+    }
+
+    private List<PaymentLedger.Payment> rangePaymentsNow() {
         long l = this.since();
         long l2 = this.now();
         ArrayList<PaymentLedger.Payment> arrayList = new ArrayList<PaymentLedger.Payment>();
@@ -2074,7 +2241,7 @@ extends Screen {
         OverviewScreen.round(guiGraphicsExtractor, n8 - 4, n9 - 4, 9, 9, 4, OverviewScreen.alpha(n6, 100));
         OverviewScreen.round(guiGraphicsExtractor, n8 - 2, n9 - 2, 5, 5, 2, -1);
         String string = (lArray[n7] < 0L ? "-" : "") + String.format(Locale.US, "$%,d", Math.abs(lArray[n7]));
-        String string2 = DateTimeFormatter.ofPattern("MMM d, yyyy  h:mm:ss a").withZone(ZoneId.systemDefault()).format(Instant.ofEpochMilli(bl ? BalanceTimeline.at(lArray2, this.lastMouseX - n, n3) : lArray2[n7]));
+        String string2 = HOVER_TIME.format(Instant.ofEpochMilli(bl ? BalanceTimeline.at(lArray2, this.lastMouseX - n, n3) : lArray2[n7]));
         int n10 = Math.min(n3, Math.max(this.wb(string, 0.9f), this.w(string2, 0.7f)) + 16);
         int n11 = Math.max(n, Math.min(n + n3 - n10, this.lastMouseX + 12));
         int n12 = Math.max(n2, Math.min(n2 + n4 - 35, this.lastMouseY - 42));

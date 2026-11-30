@@ -2722,10 +2722,10 @@ extends Screen {
         arrayList.add(new SRow("RAKEBACK", settings.rakePct + "% back once a player has lost " + Money.format(settings.rakeMin) + ". Who is close and what you owe (Balance HUD mod)", 0, () -> Panels.rakeback, bl -> {
             Panels.rakeback = bl;
         }));
-        arrayList.add(new SRow("SPOTIFY", "Now Playing card + lyrics. Reads the song from Spotify on this PC (no login).", 0, () -> settings.spotifyShow, bl -> {
+        arrayList.add(new SRow("SPOTIFY", "Now Playing card. Reads the song from Spotify on this PC (no login).", 0, () -> settings.spotifyShow, bl -> {
             settings.spotifyShow = bl;
         }));
-        arrayList.add(new SRow("SPOTIFY OUTLINE", "Outline color of the Spotify card and lyrics.", 5, null, null));
+        arrayList.add(new SRow("SPOTIFY OUTLINE", "Outline color of the Spotify card.", 5, null, null));
         arrayList.add(new SRow("OUTLINE COLOR (TEST)", "Outline color of your balance box. Testing only.", 3, null, null));
         return arrayList;
     }

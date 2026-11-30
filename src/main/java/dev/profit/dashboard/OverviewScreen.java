@@ -1561,7 +1561,7 @@ extends Screen {
         this.statBox(guiGraphicsExtractor, nArray2[0], n8, n10, "THEIR NET", OverviewScreen.signedMoney(l), l > 0L ? -13710223 : (l < 0L ? -41385 : -1), l > 0L ? "up on you" : (l < 0L ? "down to you" : "even"));
         this.statBox(guiGraphicsExtractor, nArray2[1], n8, n10, "PAID YOU", Money.format(l2), -1, "their bets");
         this.statBox(guiGraphicsExtractor, nArray2[2], n8, n10, "YOU PAID", Money.format(l3), -1, "their wins");
-        this.statBox(guiGraphicsExtractor, nArray2[3], n8, n10, "BETS", String.valueOf(n7), -1, "payments");
+        this.statBox(guiGraphicsExtractor, nArray2[3], n8, n10, "BETS", String.valueOf(n7), -1, this.playerWins(wlPlayer) == null ? "payments" : "won " + OverviewScreen.winPct(this.playerWins(wlPlayer)) + " \u00b7 " + this.playerWins(wlPlayer)[0] + " of " + this.playerWins(wlPlayer)[1]);
         this.statBox(guiGraphicsExtractor, nArray2[4], n8, n10, "BIGGEST WIN", Money.format(l4), l4 > 0L ? -13710223 : -1, "one payout");
         n11 = n8 + 58;
         int n12 = this.contentBottom() - n11;
@@ -1950,6 +1950,26 @@ extends Screen {
         }
         cacheWin = allBets == 0 ? "no bets yet" : String.format(Locale.ROOT, "You won %.1f%% \u00b7 %d of %d bets", wonBets * 100.0 / allBets, wonBets, allBets);
         cachePay = this.rangePaymentsNow();
+        java.util.HashMap<String, int[]> wins = new java.util.HashMap<String, int[]>();
+        for (PaymentLedger.Payment pay : PaymentLedger.recentLog()) {   // {their wins, all their bets}
+            if (pay.name == null || pay.paidYou <= 0L && pay.youPaid <= 0L) continue;
+            int[] c = wins.computeIfAbsent(pay.name.toLowerCase(Locale.ROOT), k -> new int[2]);
+            if (pay.youPaid > 0L) ++c[0];
+            ++c[1];
+        }
+        cacheWins = wins;
+    }
+
+    private static java.util.Map<String, int[]> cacheWins = new java.util.HashMap<String, int[]>();
+
+    /** A player's win % against you from saved payments, e.g. {12, 30}; null if none. */
+    private int[] playerWins(String name) {
+        this.refreshCache();
+        return name == null ? null : cacheWins.get(name.toLowerCase(Locale.ROOT));
+    }
+
+    private static String winPct(int[] w) {
+        return w == null || w[1] == 0 ? "-" : String.format(Locale.ROOT, "%.0f%%", w[0] * 100.0 / w[1]);
     }
 
     private List<long[]> cachedBalance() {
@@ -2447,6 +2467,8 @@ extends Screen {
         this.caps(guiGraphicsExtractor, "PLAYER", n12 + 14, n16, -9538685);
         this.caps(guiGraphicsExtractor, "BETS", n13, n16, -9538685);
         this.caps(guiGraphicsExtractor, "WAGERED", n14, n16, -9538685);
+        int nWin = n10 + n9 * 76 / 100;
+        this.caps(guiGraphicsExtractor, "WIN %", nWin, n16, -9538685);
         this.caps(guiGraphicsExtractor, "NET (THEIR SIDE)", n15 - this.capsW("NET (THEIR SIDE)"), n16, -9538685);
         guiGraphicsExtractor.fill(n10 + 1, n16 + 13, n10 + n9 - 1, n16 + 14, -14934485);
         int n17 = 21;
@@ -2473,6 +2495,8 @@ extends Screen {
             this.text(guiGraphicsExtractor, entry.name, n12 + 14, n22, bl ? PURPLE_LIGHT : -1, 0.8f, true);
             this.text(guiGraphicsExtractor, String.valueOf(entry.payments), n13, n22 + 1, -7696482, 0.75f, false);
             this.text(guiGraphicsExtractor, Money.format(entry.paidYou), n14, n22 + 1, -7696482, 0.75f, false);
+            int[] w = this.playerWins(entry.name);
+            this.text(guiGraphicsExtractor, OverviewScreen.winPct(w), nWin, n22 + 1, w == null ? -9538685 : -1, 0.75f, false);
             long l4 = entry.net();
             String string = OverviewScreen.signedMoney(l4);
             this.text(guiGraphicsExtractor, string, n15 - this.wb(string, 0.8f), n22, l4 > 0L ? -13710223 : (l4 < 0L ? -41385 : -7696482), 0.8f, true);

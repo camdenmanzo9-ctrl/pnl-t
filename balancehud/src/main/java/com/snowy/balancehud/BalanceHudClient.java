@@ -94,6 +94,7 @@ public class BalanceHudClient implements ClientModInitializer {
 
     static double balance = -1, start = -1;
     static double LAST_DELTA = 0;   // last change to your balance, shown next to "BALANCE" (0 = none yet)
+    static long LAST_DELTA_AT = 0;  // when it changed; the label shows for a couple seconds then fades out
     static final BalanceCounter BALANCE_COUNTER = new BalanceCounter();
     static boolean awaiting = false;
     static long requestedAt = 0;
@@ -189,7 +190,7 @@ public class BalanceHudClient implements ClientModInitializer {
         }
         Double v = parse(text);
         if (v == null || !Double.isFinite(v) || v < 0) return false;
-        if (balance >= 0 && Math.abs(v - balance) >= 1) LAST_DELTA = v - balance;
+        if (balance >= 0 && Math.abs(v - balance) >= 1) { LAST_DELTA = v - balance; LAST_DELTA_AT = System.currentTimeMillis(); }
         balance = v;
         BALANCE_COUNTER.snap(v);
         if (start < 0) start = v;
@@ -240,7 +241,7 @@ public class BalanceHudClient implements ClientModInitializer {
                 }
             }
             balance = Math.max(0, balance + change);
-            if (balance != previous) LAST_DELTA = balance - previous;
+            if (balance != previous) { LAST_DELTA = balance - previous; LAST_DELTA_AT = System.currentTimeMillis(); }
             BALANCE_COUNTER.payment(previous, balance, System.nanoTime());
         }
         HISTORY.add(IN_TOTAL - OUT_TOTAL - PROFIT_BASE);
@@ -783,9 +784,12 @@ public class BalanceHudClient implements ClientModInitializer {
         text(g, f, amount, 0, 0, GREEN, false);
         g.pose().popMatrix();
         small(g, f, "B A L A N C E", X + 10, Y + 38, MUTED);
-        if (LAST_DELTA != 0) {   // last change: green when it went up, red when it went down
+        long age = System.currentTimeMillis() - LAST_DELTA_AT;
+        if (LAST_DELTA != 0 && age < 2500) {   // last change: green up, red down; shows 2s then fades out
             int lx = X + 10 + Math.round(width(f, "B A L A N C E") * 0.7f) + 6;
-            small(g, f, signed(LAST_DELTA), lx, Y + 38, LAST_DELTA > 0 ? GREEN : RED);
+            int c = LAST_DELTA > 0 ? GREEN : RED;
+            int a = age < 2000 ? 255 : (int) (255 * (2500 - age) / 500);
+            if (a > 4) small(g, f, signed(LAST_DELTA), lx, Y + 38, (a << 24) | (c & 0xFFFFFF));
         }
         box(g, X + w - 25, Y + 29, 15, 15, 0x555F6975);
         text(g, f, "+", X + w - 21, Y + 31, WHITE, false);

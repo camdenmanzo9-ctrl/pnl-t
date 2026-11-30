@@ -63,6 +63,30 @@ public final class PaymentLedger {
         if (PaymentLedger.data.sessionStart <= 0L) {
             PaymentLedger.data.sessionStart = System.currentTimeMillis();
         }
+        PaymentLedger.fillTopPlayers();
+    }
+
+    /** Older sessions didn't save a top player: work it out from the saved payments (last 5 weeks). */
+    private static void fillTopPlayers() {
+        boolean changed = false;
+        for (SessionRecord r : PaymentLedger.data.history) {
+            if (r.top != null || r.payments <= 0) continue;
+            Map<String, Long> vol = new LinkedHashMap<String, Long>();
+            for (Payment p : PaymentLedger.data.log) {
+                if (p.ts < r.start || p.ts > r.end || p.name == null) continue;
+                vol.merge(p.name, p.paidYou + p.youPaid, Long::sum);
+            }
+            for (Map.Entry<String, Long> e : vol.entrySet()) {
+                if (r.top == null || e.getValue() > r.topVolume) {
+                    r.top = e.getKey();
+                    r.topVolume = e.getValue();
+                }
+            }
+            changed |= r.top != null;
+        }
+        if (changed) {
+            PaymentLedger.saveSoon();
+        }
     }
 
     // Busy betting: write the file at most once every 3 seconds instead of after every payment.

@@ -1026,13 +1026,8 @@ extends Screen {
                 guiGraphicsExtractor.fill(n2 + 3, n5 + 6, n2 + 5, n5 + 8, n4);
                 break;
             }
-            case 8: {   // clock
-                guiGraphicsExtractor.fill(n2 + 1, n5, n2 + 7, n5 + 1, n4);
-                guiGraphicsExtractor.fill(n2 + 1, n5 + 7, n2 + 7, n5 + 8, n4);
-                guiGraphicsExtractor.fill(n2, n5 + 1, n2 + 1, n5 + 7, n4);
-                guiGraphicsExtractor.fill(n2 + 7, n5 + 1, n2 + 8, n5 + 7, n4);
-                guiGraphicsExtractor.fill(n2 + 4, n5 + 2, n2 + 5, n5 + 5, n4);
-                guiGraphicsExtractor.fill(n2 + 4, n5 + 4, n2 + 6, n5 + 5, n4);
+            case 8: {   // smooth round clock
+                OverviewScreen.clockIcon(guiGraphicsExtractor, n2 + 4, n3, n4);
                 break;
             }
             default: {
@@ -1088,9 +1083,7 @@ extends Screen {
         String line;
         int lineColor;
         if (PaymentLedger.isSessionActive()) {
-            head = "SESSION RUNNING \u00b7 " + PaymentLedger.formatDurationShort(PaymentLedger.sessionMillis());
-            line = "Press END SESSION to see your recap";
-            lineColor = -7696482;
+            return;   // nothing here while a session is running
         } else {
             List<PaymentLedger.SessionRecord> hist = PaymentLedger.history();
             if (hist.isEmpty()) {
@@ -1113,6 +1106,31 @@ extends Screen {
     private final List<int[]> sessionDeleteBoxes = new ArrayList<int[]>();   // {x, y, w, h, historyIndex}
     private int sessionConfirmIndex = -1;
     private long sessionConfirmUntil;
+
+    /** Round clock: smooth ring drawn at real screen-pixel size, plus two hands. */
+    private static void clockIcon(GuiGraphicsExtractor g, int cx, int cy, int color) {
+        int k = Math.max(1, Minecraft.getInstance().getWindow().getGuiScale());
+        double R = 4.6 * k, r = 3.4 * k;   // outer / inner edge of the ring
+        int n = (int) Math.ceil(R);
+        int a = color >>> 24, rgb = color & 0xFFFFFF;
+        g.pose().pushMatrix();
+        g.pose().translate(cx, cy);
+        g.pose().scale(1f / k, 1f / k);
+        for (int py = -n; py < n; py++) {
+            for (int px = -n; px < n; px++) {
+                int hits = 0;
+                for (int sy = 0; sy < 3; sy++) for (int sx = 0; sx < 3; sx++) {
+                    double dx = px + (sx + 0.5) / 3.0, dy = py + (sy + 0.5) / 3.0, d = dx * dx + dy * dy;
+                    if (d <= R * R && d >= r * r) hits++;
+                }
+                if (hits > 0) g.fill(px, py, px + 1, py + 1, ((a * hits / 9) << 24) | rgb);
+            }
+        }
+        int t = Math.max(1, k);   // hands are 1 GUI pixel thick
+        g.fill(-t / 2, -2 * k, -t / 2 + t, t / 2 + 1, color);          // up
+        g.fill(-t / 2, -t / 2, (int) (1.7 * k), -t / 2 + t, color);    // right
+        g.pose().popMatrix();
+    }
 
     private void drawSessions(GuiGraphicsExtractor g, int mx, int my) {
         int top = this.pageTitle(g, "Sessions", "Every session you started and ended.");

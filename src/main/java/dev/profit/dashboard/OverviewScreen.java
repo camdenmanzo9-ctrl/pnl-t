@@ -524,7 +524,7 @@ extends Screen {
             }
         });
         this.headerSettings.setHeight(18);
-        n6 = this.wb("RESET SESSION", 0.7f) + 26;
+        n6 = this.wb("START SESSION", 0.7f) + 26;
         this.sessionButton = this.btn("", this.fx + this.fw - 10 - n6, this.fy + 5, n6, this::onSession);
         int n8 = this.sessionButton.getX() - 8;
         int n9 = RANGE_LABELS.length - 1;
@@ -713,9 +713,10 @@ extends Screen {
                 return;
             }
             this.confirmUntil = 0L;
-            PaymentLedger.endSession();
+            PaymentLedger.endSession();   // end only; start a new one yourself
+        } else {
+            PaymentLedger.startSession();
         }
-        PaymentLedger.startSession();
         OverviewScreen.reveal();
         this.rebuildWidgets();
     }
@@ -1054,10 +1055,39 @@ extends Screen {
             int n7 = button.getWidth();
             int n8 = button.getHeight();
             this.box(guiGraphicsExtractor, n5, n6, n7, n8, bl3 ? -14020842 : -15070190, bl ? -41385 : -8769990);
-            String string = bl ? "CLICK AGAIN" : (bl2 ? "RESET SESSION" : "START SESSION");
+            String string = bl ? "CLICK AGAIN" : (bl2 ? "END SESSION" : "START SESSION");
             OverviewScreen.refreshIcon(guiGraphicsExtractor, n5 + 8, n6 + n8 / 2, bl ? -41385 : -30054);
             this.text(guiGraphicsExtractor, string, n5 + 17, n6 + (n8 - 7) / 2, bl ? -41385 : -30054, 0.7f, true);
         }
+    }
+
+    /** Last session recap, right side of the welcome box (or "session running" while one is going). */
+    private void sessionRecap(GuiGraphicsExtractor g, int minX, int y) {
+        int right = this.fx + this.fw - 22;
+        String head;
+        String line;
+        int lineColor;
+        if (PaymentLedger.isSessionActive()) {
+            head = "SESSION RUNNING \u00b7 " + PaymentLedger.formatDurationShort(PaymentLedger.sessionMillis());
+            line = "Press END SESSION to see your recap";
+            lineColor = -7696482;
+        } else {
+            List<PaymentLedger.SessionRecord> hist = PaymentLedger.history();
+            if (hist.isEmpty()) {
+                return;
+            }
+            PaymentLedger.SessionRecord r = hist.get(0);
+            head = "LAST SESSION \u00b7 " + PaymentLedger.formatDurationShort(r.length()) + " \u00b7 " + r.payments + (r.payments == 1 ? " bet" : " bets");
+            line = OverviewScreen.signedMoney(r.profit()) + " profit \u00b7 in " + Money.format(r.received) + " \u00b7 out " + Money.format(r.sent)
+                    + (r.top == null ? "" : " \u00b7 top " + r.top);
+            lineColor = r.profit() >= 0L ? -13710223 : -41385;
+        }
+        int w = Math.max(this.capsW(head), this.wb(line, 0.75f));
+        if (right - w < minX) {
+            return;   // not enough room on small screens
+        }
+        this.caps(g, head, right - this.capsW(head), y + 6, -7696482);
+        this.text(g, line, right - this.wb(line, 0.75f), y + 22, lineColor, 0.75f, true);
     }
 
     private static void refreshIcon(GuiGraphicsExtractor guiGraphicsExtractor, int n, int n2, int n3) {
@@ -1119,6 +1149,7 @@ extends Screen {
         String string2 = Settings.S.displayName == null || Settings.S.displayName.isBlank() ? string : Settings.S.displayName;
         this.glowText(guiGraphicsExtractor, string2, n52 + this.wb("Welcome, ", 1.6f), n62 + 8, PURPLE_LIGHT, 1.6f);
         this.text(guiGraphicsExtractor, "Have a great time on DonutSMP!", n52, n62 + 30, -7696482, 0.75f, false);
+        this.sessionRecap(guiGraphicsExtractor, n52 + this.wb("Welcome, ", 1.6f) + this.wb(string2, 1.6f) + 24, n62);
         List<PaymentLedger.Payment> list = this.rangePayments();
         long l = 0L;
         long[] lArray2 = new long[list.size() + 1];

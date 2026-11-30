@@ -284,6 +284,12 @@ public final class PaymentLedger {
             count += e.payments;
         }
         r.payments = count;
+        for (Entry e : PaymentLedger.data.session.values()) {   // top player = most money moved this session
+            if (r.top == null || e.volume() > r.topVolume) {
+                r.top = e.name;
+                r.topVolume = e.volume();
+            }
+        }
         PaymentLedger.data.history.add(0, r);
         while (PaymentLedger.data.history.size() > 100) {
             PaymentLedger.data.history.remove(PaymentLedger.data.history.size() - 1);
@@ -368,6 +374,8 @@ public final class PaymentLedger {
         public long sent;
         public int players;
         public int payments;
+        public String top;
+        public long topVolume;
 
         public long profit() {
             return this.received - this.sent;

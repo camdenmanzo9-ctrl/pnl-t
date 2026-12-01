@@ -31,7 +31,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 final class Spotify {
     private Spotify() { }
 
-    static final int W = 190, H = 58;
+    static final int W = 170, H = 44;   // smaller, cleaner card: song, artist, bar, time
     private static final int GREEN = 0xFF1DB954, GRAY = 0xFF9AA0A6;
     private static final boolean WINDOWS = System.getProperty("os.name", "").toLowerCase(Locale.ROOT).startsWith("windows");
 
@@ -170,33 +170,28 @@ final class Spotify {
         g.pose().translate(x, y);
         g.pose().scale(f, f);
         box(g, W, H);
-        Fonts.draw(g, font, "Spotify", 8, 7, GREEN, 0.7f, true);
         String t = title;
-        String state = t != null ? (playing ? "PLAYING" : "PAUSED") : running ? "PAUSED" : "";
-        if (!state.isEmpty()) Fonts.draw(g, font, state, W - 8 - Fonts.width(font, state, 0.6f, true), 8, playing && t != null ? GREEN : GRAY, 0.6f, true);
         if (t == null) {
-            String msg = !WINDOWS ? "Only works on Windows" : running ? "Paused" : "Open Spotify on this PC";
-            Fonts.draw(g, font, msg, 8, 24, GRAY, 0.75f, false);
+            String msg = !WINDOWS ? "Only works on Windows" : running ? "Spotify paused" : "Open Spotify on this PC";
+            Fonts.draw(g, font, msg, 8, 18, GRAY, 0.75f, false);
             g.pose().popMatrix();
             return;
         }
-        Fonts.draw(g, font, fit(font, t, W - 16, 1.05f, true), 8, 18, 0xFFFFFFFF, 1.05f, true);
-        Fonts.draw(g, font, fit(font, artist, W - 16, 0.75f, false), 8, 31, GRAY, 0.75f, false);
+        Fonts.draw(g, font, fit(font, t, W - 16, 1.0f, true), 8, 7, 0xFFFFFFFF, 1.0f, true);
+        Fonts.draw(g, font, fit(font, artist, W - 16, 0.72f, false), 8, 19, GRAY, 0.72f, false);
         int bw = W - 16;
-        g.fill(8, 42, 8 + bw, 44, 0xFF2A2F36);
+        g.fill(8, 30, 8 + bw, 32, 0xFF2A2F36);
         long pos = elapsedMs + (lastTick > 0 ? Math.min(3000L, System.currentTimeMillis() - lastTick) : 0);   // smooth between checks
         long len = lengthMs;
         if (len > 0) {
             pos = Math.min(pos, len);
             int fill = (int) (bw * (double) pos / len);
-            if (fill > 0) g.fill(8, 42, 8 + fill, 44, GREEN);
-            Fonts.draw(g, font, time(pos) + " / " + time(len), 8, 48, GRAY, 0.55f, false);
+            if (fill > 0) g.fill(8, 30, 8 + fill, 32, GREEN);
             String left = "-" + time(len - pos);
-            Fonts.draw(g, font, left, W - 8 - Fonts.width(font, left, 0.55f, false), 48, GRAY, 0.55f, false);
+            Fonts.draw(g, font, left, W - 8 - Fonts.width(font, left, 0.55f, false), 35, GRAY, 0.55f, false);
+            Fonts.draw(g, font, time(pos) + " / " + time(len), 8, 35, GRAY, 0.55f, false);
         } else {
-            Fonts.draw(g, font, time(pos), 8, 48, GRAY, 0.55f, false);
-            String np = "NOW PLAYING";
-            Fonts.draw(g, font, np, W - 8 - Fonts.width(font, np, 0.55f, false), 48, GRAY, 0.55f, false);
+            Fonts.draw(g, font, time(pos), 8, 35, GRAY, 0.55f, false);
         }
         g.pose().popMatrix();
     }

@@ -138,17 +138,17 @@ extends Screen {
 
     public void extractRenderState(GuiGraphicsExtractor guiGraphicsExtractor, int n, int n2, float f) {
         super.extractRenderState(guiGraphicsExtractor, n, n2, f);
-        guiGraphicsExtractor.text(this.font, "Game text overlay", this.left, this.top, -15276, true);
+        Fonts.draw(guiGraphicsExtractor, this.font, "Game text overlay", this.left, this.top, -15276, 1.0f, true);
         String[] stringArray = new String[]{"IGN", "Maximum", "Minimum (group)", "Game name", "Note", "Image / item ID"};
         int[] nArray = new int[]{54, 78, 132, 156, 180, 204};
         int n3 = 0;
         while (n3 < stringArray.length) {
-            guiGraphicsExtractor.text(this.font, stringArray[n3], this.left, this.top + nArray[n3] + 5, -1, false);
+            Fonts.draw(guiGraphicsExtractor, this.font, stringArray[n3], this.left, this.top + nArray[n3] + 5, -1, 1.0f, false);
             ++n3;
         }
-        guiGraphicsExtractor.text(this.font, "Game " + (this.selected + 1) + " / " + this.count(), this.left + 108, this.top + 110, -1, false);
-        guiGraphicsExtractor.text(this.font, "Icons: cards, roulette, paper, wheel, arrows, horse", this.left, this.top + 228, -4799018, false);
-        guiGraphicsExtractor.text(this.font, "Or type minecraft:diamond, minecraft:paper, etc.", this.left, this.top + 240, -4799018, false);
+        Fonts.draw(guiGraphicsExtractor, this.font, "Game " + (this.selected + 1) + " / " + this.count(), this.left + 108, this.top + 110, -1, 1.0f, false);
+        Fonts.draw(guiGraphicsExtractor, this.font, "Icons: cards, roulette, paper, wheel, arrows, horse", this.left, this.top + 228, -4799018, 1.0f, false);
+        Fonts.draw(guiGraphicsExtractor, this.font, "Or type minecraft:diamond, minecraft:paper, etc.", this.left, this.top + 240, -4799018, 1.0f, false);
     }
 }
 

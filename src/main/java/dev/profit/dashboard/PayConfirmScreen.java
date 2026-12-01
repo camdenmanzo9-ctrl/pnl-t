@@ -117,19 +117,19 @@ extends Screen {
             g.fill(x, y + py, x + 1, y + py + 1, c);
             g.fill(x + w - 1, y + py, x + w, y + py + 1, c);
         }
-        g.text(this.font, this.test ? "CONFIRM PAYMENT (TEST)" : "CONFIRM PAYMENT", x + 12, y + 10, PayConfirmScreen.argb(s.payAccent, 255), false);
-        g.text(this.font, "Pay", x + 12, y + 26, -1, false);
-        g.text(this.font, this.target, x + 12 + this.font.width("Pay "), y + 26, PayConfirmScreen.argb(s.payName, 255), false);
+        Fonts.draw(g, this.font, this.test ? "CONFIRM PAYMENT (TEST)" : "CONFIRM PAYMENT", x + 12, y + 10, PayConfirmScreen.argb(s.payAccent, 255), 1.0f, true);
+        Fonts.draw(g, this.font, "Pay", x + 12, y + 26, -1, 1.0f, false);
+        Fonts.draw(g, this.font, this.target, x + 12 + Fonts.width(this.font, "Pay ", 1.0f, false), y + 26, PayConfirmScreen.argb(s.payName, 255), 1.0f, false);
         g.pose().pushMatrix();
         g.pose().translate((float)(x + 12), (float)(y + 40));
         g.pose().scale(2.0f, 2.0f);
-        g.text(this.font, Money.format(this.amount), 0, 0, PayConfirmScreen.argb(s.payAmount, 255), false);
+        Fonts.draw(g, this.font, Money.format(this.amount), 0, 0, PayConfirmScreen.argb(s.payAmount, 255), 1.0f, false);
         g.pose().popMatrix();
         if (s.payShowTax) {
             long tax = Math.round((double)this.amount * ((double)s.payTax / 100.0));
-            g.text(this.font, "+" + Money.format(tax) + " tax (" + s.payTax + "%)", x + 12, y + 62, -6643539, false);
+            Fonts.draw(g, this.font, "+" + Money.format(tax) + " tax (" + s.payTax + "%)", x + 12, y + 62, -6643539, 1.0f, false);
         }
-        g.text(this.font, "Confirm puts it in chat - you press Enter", x + 12, y + 76, -7696492, false);
+        Fonts.draw(g, this.font, "Confirm puts it in chat - you press Enter", x + 12, y + 76, -7696492, 1.0f, false);
         long left = this.waitLeft();
         this.drawButton(g, this.confirm, (String)(left > 0L ? "Wait " + String.format("%.1f", (double)left / 1000.0) + "s" : "Confirm"), left > 0L ? 0x555555 : s.payConfirm, mouseX, mouseY);
         this.drawButton(g, this.cancel, "Cancel", s.payCancel, mouseX, mouseY);
@@ -142,7 +142,7 @@ extends Screen {
         int h = b.getHeight();
         boolean hover = mx >= x && mx < x + w && my >= y && my < y + h;
         g.fill(x, y, x + w, y + h, PayConfirmScreen.argb(color, hover ? 255 : 210));
-        g.text(this.font, label, x + (w - this.font.width(label)) / 2, y + (h - 8) / 2, -1, false);
+        Fonts.draw(g, this.font, label, x + (w - Fonts.width(this.font, label, 1.0f, false)) / 2, y + (h - 8) / 2, -1, 1.0f, false);
     }
 }
 

@@ -73,9 +73,10 @@ final class AuctionHudPanel {
         int x = box.x(), y = box.y(), w = box.w();
         g.pose().pushMatrix();
         g.pose().scale(f, f);
-        OverviewScreen.round(g, x, y, w, HEIGHT, 6, 0xE6142233);
+        OverviewScreen.round(g, x - 1, y - 1, w + 2, HEIGHT + 2, 7, 0x66FFFFFF);   // soft light edge so it stands out
+        OverviewScreen.round(g, x, y, w, HEIGHT, 6, 0xF50E1116);
         // item tile with the item turning inside
-        OverviewScreen.round(g, x + 10, y + 10, 34, 34, 6, 0xFF0B0F16);
+        OverviewScreen.round(g, x + 10, y + 10, 34, 34, 6, 0xFF2A3140);   // lighter tile so dark items show
         AuctionItemPreview.drawScaled(g, Auction.item, x + 12, y + 12, 30, f);
         // name + count
         AuctionHudPanel.text(g, font, AuctionHudPanel.fit(font, Auction.displayName(), w - 62, 1.0f), x + 52, y + 14, 0xFFFFFFFF, 1.0f, true);

@@ -1670,7 +1670,7 @@ extends Screen {
         if (!list.isEmpty()) {
             this.text(guiGraphicsExtractor, String.valueOf(list.size()), n14 + 16 + this.capsW("PAYMENTS"), n11 + 10, -9538685, 0.72f, false);
         }
-        int n18 = 18;
+        int n18 = 20;   // a bit more room per payment row
         int n19 = n11 + 28;
         int n20 = Math.max(0, (n11 + n12 - 6 - n19) / n18);
         scroll = Math.max(0, Math.min(scroll, Math.max(0, list.size() - n20)));
@@ -2529,8 +2529,8 @@ extends Screen {
         this.caps(guiGraphicsExtractor, "WIN %", nWin, n16, -9538685);
         this.caps(guiGraphicsExtractor, "NET (THEIR SIDE)", n15 - this.capsW("NET (THEIR SIDE)"), n16, -9538685);
         guiGraphicsExtractor.fill(n10 + 1, n16 + 13, n10 + n9 - 1, n16 + 14, -14934485);
-        int n17 = 21;
-        int n18 = n16 + 19;
+        int n17 = 24;   // a bit more room per player row
+        int n18 = n16 + 20;
         int n19 = Math.max(1, (n7 + n8 - 4 - n18) / n17);
         scroll = Math.max(0, Math.min(scroll, Math.max(0, list.size() - n19)));
         int n20 = 0;

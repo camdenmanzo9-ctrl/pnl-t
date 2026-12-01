@@ -25,7 +25,6 @@ public final class Panels {
     public static final String[] BORDER_NAMES = {"Default", "Green", "Mint", "Pink", "Purple", "Blue", "Cyan", "Gold", "Orange", "Red", "White", "Rainbow"};
     private static final int[] BORDER_COLORS = {0xFF515A67, 0xFF4DF58C, 0xFF98FFD6, 0xFFF2557D, 0xFFA77BFF, 0xFF4C8DFF, 0xFF3FE0F0, 0xFFFFC83D, 0xFFFF8A3D, 0xFFFF4040, 0xFFFFFFFF, 0};
 
-    // Dashboard Balance chart color (Streamer tab). 0 = default purple.
     // Spotify card outline (Streamer tab). 0 = no outline.
     public static int spotifyBorder = 0;
 

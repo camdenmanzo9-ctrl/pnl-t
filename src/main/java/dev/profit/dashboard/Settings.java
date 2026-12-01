@@ -25,9 +25,6 @@ public final class Settings {
     public boolean highSmoothness = true;
     public boolean slowSlideDown = false;
     public int accent = 9133302;
-    public int scene = 0;
-    public int scenicScene = 4;
-    public boolean useScenicBackgrounds = true;
     public boolean auctionHud = true;
     // Spotify "Now Playing" card
     public boolean spotifyShow = false;
@@ -45,7 +42,6 @@ public final class Settings {
     public boolean hudShow = true;
     public boolean hudBorder = true;
     public boolean hudAccentBar = true;
-    public boolean hudShowPaused = true;
     public float hudSize = 1.0f;
     public int hudOpacity = 75;
     public int hudCorner = 3;
@@ -95,11 +91,9 @@ public final class Settings {
     public boolean dashboardFullscreen = false;
     public boolean settingsBlackBackdrop = false;
     public boolean settingsColoredTabs = true;
-    public int boardPos = 4;
     public int boardX = 8;
     public int boardY = 32;
     public float boardSize = 1.0f;
-    public int boardOpacity = 60;
     public String boardIgn = "2amsnowy";
     public String boardMax = "2 BILLION MAX";
     public List<BoardTier> boardTiers = Settings.defaultTiers();
@@ -266,18 +260,6 @@ public final class Settings {
         return arrayList;
     }
 
-    public static long stepSmall(long l, int n) {
-        int n2 = 0;
-        int n3 = 0;
-        while (n3 < SMALL_STEPS.length) {
-            if (SMALL_STEPS[n3] <= l) {
-                n2 = n3;
-            }
-            ++n3;
-        }
-        return SMALL_STEPS[Math.max(0, Math.min(SMALL_STEPS.length - 1, n2 + n))];
-    }
-
     public static void applyAccent(int n) {
         Settings.S.accent = n &= 0xFFFFFF;
         Settings.S.hudAccentColor = n;
@@ -364,18 +346,6 @@ public final class Settings {
         }
         n2 = Math.max(0, Math.min(MONEY_STEPS.length - 1, n2 + n));
         return MONEY_STEPS[n2];
-    }
-
-    public static int nextColor(int n, boolean bl) {
-        int[] nArray = bl ? BG_PRESETS : PRESETS;
-        int n2 = 0;
-        while (n2 < nArray.length) {
-            if (nArray[n2] == n) {
-                return nArray[(n2 + 1) % nArray.length];
-            }
-            ++n2;
-        }
-        return nArray[0];
     }
 
     public static String hex(int n) {

@@ -100,11 +100,6 @@ public final class PaymentListener {
         }
     }
 
-    public static void announceEnd(PaymentLedger.SessionSummary s) {
-        long p = s.profit();
-        PaymentListener.chat("Session ended after " + PaymentLedger.formatDuration(s.lengthMs()) + " | received " + Money.format(s.received()) + " | sent " + Money.format(s.sent()) + " | you " + (p >= 0L ? "+" : "") + Money.format(p) + " | " + s.players() + " players. Use Start Session or /bettors startsession for a new one.", ChatFormatting.GOLD);
-    }
-
     public static void chat(String msg, ChatFormatting color) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player != null) {

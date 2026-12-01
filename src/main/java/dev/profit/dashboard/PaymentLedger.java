@@ -281,10 +281,6 @@ public final class PaymentLedger {
         return PaymentLedger.data.sessionStart;
     }
 
-    public static boolean isChristmas() {
-        return "christmas".equals(PaymentLedger.data.theme);
-    }
-
     public static void setChristmas(boolean on) {
         PaymentLedger.data.theme = on ? "christmas" : "classic";
         PaymentLedger.save();

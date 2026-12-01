@@ -26,7 +26,6 @@ public final class Panels {
     private static final int[] BORDER_COLORS = {0xFF515A67, 0xFF4DF58C, 0xFF98FFD6, 0xFFF2557D, 0xFFA77BFF, 0xFF4C8DFF, 0xFF3FE0F0, 0xFFFFC83D, 0xFFFF8A3D, 0xFFFF4040, 0xFFFFFFFF, 0};
 
     // Dashboard Balance chart color (Streamer tab). 0 = default purple.
-    public static int chartColor = 0;
     // Spotify card outline (Streamer tab). 0 = no outline.
     public static int spotifyBorder = 0;
 
@@ -38,11 +37,6 @@ public final class Panels {
     /** Read by Balance HUD. */
     public static int balBorderColor() {
         return colorOf(balBorder, BORDER_COLORS[0]);
-    }
-
-    /** Dashboard Balance chart line color. */
-    public static int chartColorValue(int defaultColor) {
-        return colorOf(chartColor, defaultColor);
     }
 
     private static int colorOf(int index, int defaultColor) {
@@ -91,10 +85,6 @@ public final class Panels {
                         try { balBorder = Integer.parseInt(stringArray[1].trim()); } catch (NumberFormatException e) { balBorder = 0; }
                         break;
                     }
-                    case "chart_color": {
-                        try { chartColor = Integer.parseInt(stringArray[1].trim()); } catch (NumberFormatException e) { chartColor = 0; }
-                        break;
-                    }
                     case "spotify_border": {
                         try { spotifyBorder = Integer.parseInt(stringArray[1].trim()); } catch (NumberFormatException e) { spotifyBorder = 0; }
                     }
@@ -106,7 +96,7 @@ public final class Panels {
     public static void save() {
         try {
             Files.createDirectories(FILE.getParent(), new FileAttribute[0]);
-            Files.writeString(FILE, (CharSequence)("hide_all=" + (allHidden ? "on" : "off") + "\nbalance=" + (balance ? "on" : "off") + "\nprofit=" + (profit ? "on" : "off") + "\nrakeback=" + (rakeback ? "on" : "off") + "\nbal_border=" + balBorder + "\nchart_color=" + chartColor + "\nspotify_border=" + spotifyBorder + "\n"), new OpenOption[0]);
+            Files.writeString(FILE, (CharSequence)("hide_all=" + (allHidden ? "on" : "off") + "\nbalance=" + (balance ? "on" : "off") + "\nprofit=" + (profit ? "on" : "off") + "\nrakeback=" + (rakeback ? "on" : "off") + "\nbal_border=" + balBorder + "\nspotify_border=" + spotifyBorder + "\n"), new OpenOption[0]);
         } catch (Exception exception) {}
     }
 }

@@ -627,17 +627,16 @@ extends Screen {
 
     // Arrow color pickers in the Streamer tab: kind 3 = balance box outline, kind 4 = Balance chart color.
     private static int pickIndex(int kind) {
-        return Math.floorMod(kind == 4 ? Panels.chartColor : kind == 5 ? Panels.spotifyBorder : Panels.balBorder, Panels.BORDER_NAMES.length);
+        return Math.floorMod(kind == 5 ? Panels.spotifyBorder : Panels.balBorder, Panels.BORDER_NAMES.length);
     }
 
     private static void setPick(int kind, int i) {
         i = Math.floorMod(i, Panels.BORDER_NAMES.length);
-        if (kind == 4) Panels.chartColor = i; else if (kind == 5) Panels.spotifyBorder = i; else Panels.balBorder = i;
+        if (kind == 5) Panels.spotifyBorder = i; else Panels.balBorder = i;
         Panels.save();
     }
 
     private static String pickName(int kind, int i) {
-        if (i == 0 && kind == 4) return "Purple";
         if (i == 0 && kind == 5) return "None";
         return Panels.BORDER_NAMES[i];
     }

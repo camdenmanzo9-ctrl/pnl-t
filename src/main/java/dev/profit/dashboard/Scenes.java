@@ -179,32 +179,6 @@ public final class Scenes {
         }
     }
 
-    private static void petals(GuiGraphicsExtractor g, int x, int y, int w, int h, int n, double t, int color, double drift) {
-        for (int i = 0; i < n; ++i) {
-            double speed = 10.0 + Scenes.rnd(i, 51) * 12.0;
-            double sy = (Scenes.rnd(i, 52) * (double)h + t * speed) % (double)h;
-            double sx = Scenes.rnd(i, 53) * (double)w + t * speed * drift + Math.sin(t + (double)i) * 10.0;
-            int px = x + (int)((sx % (double)w + (double)w) % (double)w);
-            int py = y + (int)sy;
-            boolean flat = Math.sin(t * 3.0 + (double)i) > 0.0;
-            int c = i % 3 == 0 ? Scenes.mix(color, -1, 0.25) : color;
-            g.fill(px, py, px + (flat ? 3 : 1), py + (flat ? 1 : 2), Scenes.alpha(c, 220));
-        }
-    }
-
-    private static void birds(GuiGraphicsExtractor g, int x, int y, int w, int h, int n, double t) {
-        for (int i = 0; i < n; ++i) {
-            double speed = 12.0 + Scenes.rnd(i, 61) * 10.0;
-            int bx = x + (int)((Scenes.rnd(i, 62) * (double)w + t * speed) % (double)(w + 40)) - 20;
-            int by = y + (int)((double)h * (0.25 + Scenes.rnd(i, 63) * 0.6) + Math.sin(t * 1.5 + (double)i) * 3.0);
-            boolean up = Math.sin(t * 8.0 + (double)(i * 2)) > 0.0;
-            int c = -535557600;
-            g.fill(bx - 3, by + (up ? -1 : 1), bx - 1, by + (up ? 0 : 2), c);
-            g.fill(bx - 1, by, bx + 1, by + 1, c);
-            g.fill(bx + 1, by + (up ? -1 : 1), bx + 3, by + (up ? 0 : 2), c);
-        }
-    }
-
     private static void sleigh(GuiGraphicsExtractor g, int x, int y, int w, int h, double t) {
         Scenes.sleighAcross(g, x, y + h / 8, w, t, -15462870, 40.0);
     }
@@ -247,71 +221,5 @@ public final class Scenes {
         clipR = Integer.MAX_VALUE;
     }
 
-    private static void islandWithPalms(GuiGraphicsExtractor g, int cx, int baseY, int iw, int h, int color, int palms, double t) {
-        int half;
-        for (int dy = 0; dy < 10 && (half = iw / 2 - dy * dy * iw / 260) > 0; ++dy) {
-            g.fill(cx - half, baseY - dy, cx + half, baseY - dy + 1, color);
-        }
-        g.fill(cx - iw / 2, baseY, cx + iw / 2, baseY + 2, color);
-        for (int i = 0; i < palms; ++i) {
-            int px = cx + (int)(((double)i - (double)(palms - 1) / 2.0) * (double)iw / ((double)palms + 0.5));
-            Scenes.palm(g, px, baseY - 6, (int)((double)h * (0.22 + Scenes.rnd(i, 71) * 0.1)), color, i % 2 == 0 ? 1 : -1, t + (double)i);
-        }
-    }
-
-    private static void palm(GuiGraphicsExtractor g, int bx, int baseY, int ph, int color, int lean, double t) {
-        int topX = bx;
-        int topY = baseY - ph;
-        for (int k = 0; k <= ph; k += 2) {
-            double f = (double)k / (double)ph;
-            int tx = bx + (int)((double)lean * Math.pow(f, 2.0) * (double)ph * 0.25);
-            int thick = f < 0.5 ? 2 : 1;
-            g.fill(tx - thick, baseY - k, tx + thick, baseY - k + 2, color);
-            topX = tx;
-            topY = baseY - k;
-        }
-        double sway = Math.sin(t * 1.3) * 0.08;
-        for (int fr = 0; fr < 7; ++fr) {
-            double ang = -1.5707963267948966 + (double)(fr - 3) * 0.55 + sway;
-            int len = (int)((double)ph * 0.42);
-            for (int s = 0; s < len; s += 2) {
-                double f = (double)s / (double)len;
-                int fx = topX + (int)(Math.cos(ang) * (double)s);
-                int fy = topY + (int)(Math.sin(ang) * (double)s + f * f * (double)len * 0.7);
-                g.fill(fx - 1, fy, fx + 2, fy + 2, color);
-            }
-        }
-    }
-
-    private static void blossomTree(GuiGraphicsExtractor g, int cx, int baseY, int th, int trunk, int bloom, int seed) {
-        g.fill(cx - 2, baseY - th / 2, cx + 2, baseY, trunk);
-        g.fill(cx - th / 6, baseY - th * 5 / 8, cx - th / 6 + 2, baseY - th / 2, trunk);
-        for (int b = 0; b < 7; ++b) {
-            int bx = cx + (int)((Scenes.rnd(seed * 7 + b, 81) - 0.5) * (double)th * 0.7);
-            int by = baseY - th / 2 - (int)(Scenes.rnd(seed * 7 + b, 82) * (double)th * 0.45);
-            Scenes.disc(g, bx, by, Math.max(4, th / 7), Scenes.alpha(bloom, 200));
-        }
-    }
-
-    private static void roundTree(GuiGraphicsExtractor g, int cx, int baseY, int th, int trunk, int crown) {
-        g.fill(cx - 2, baseY - th / 2, cx + 2, baseY, trunk);
-        Scenes.disc(g, cx, baseY - th * 2 / 3, Math.max(5, th / 3), crown);
-        Scenes.disc(g, cx - th / 5, baseY - th / 2, Math.max(4, th / 4), Scenes.mix(crown, -16777216, 0.15));
-        Scenes.disc(g, cx + th / 5, baseY - th / 2, Math.max(4, th / 4), Scenes.mix(crown, -16777216, 0.25));
-    }
-
-    private static void acacia(GuiGraphicsExtractor g, int cx, int baseY, int th, int color) {
-        for (int k = 0; k < th; k += 2) {
-            int off = (int)(k > th / 2 ? (double)(k - th / 2) * 0.5 : 0.0);
-            g.fill(cx - off - 1, baseY - k - 2, cx - off + 1, baseY - k, color);
-            g.fill(cx + off - 1, baseY - k - 2, cx + off + 1, baseY - k, color);
-        }
-        int cy = baseY - th;
-        int half = th;
-        for (int dy = -th / 6; dy <= th / 10; ++dy) {
-            int w = (int)((double)half * Math.sqrt(Math.max(0.0, 1.0 - Math.pow((double)dy / ((double)th / 6.0), 2.0))));
-            g.fill(cx - w, cy + dy, cx + w, cy + dy + 1, color);
-        }
-    }
 }
 

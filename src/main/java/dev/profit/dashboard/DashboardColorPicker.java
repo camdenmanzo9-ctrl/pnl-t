@@ -133,10 +133,6 @@ extends Screen {
         this.brightness = fArray[2];
     }
 
-    private int accent() {
-        return 0xFF000000 | Settings.S.settingsThemeAccent;
-    }
-
     private void text(GuiGraphicsExtractor guiGraphicsExtractor, String string, int n, int n2, int n3) {
         Fonts.draw(guiGraphicsExtractor, this.font, string, n, n2, n3, 1.0f, false);
     }

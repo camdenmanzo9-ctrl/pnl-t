@@ -35,8 +35,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ItemLike;
 
 public final class Board {
-    private static final int GOLD = -15289;
-    private static final float CONDENSE = 0.84f;
     private static final Style[] BOARD_FONTS = new Style[19];
 
     static {

@@ -56,25 +56,7 @@ extends Screen {
     private int wy;
     private int ww;
     private int wh;
-    private static final int WIN = -234089438;
-    private static final int HEAD = -15655890;
-    private static final int ROW = -15326406;
     private static final int TEXT = -1511169;
-    private static final int MUTED = -8087888;
-    private static final int VALUE = -7420417;
-    private static final int BOX = -16446956;
-    private static final int KNOB = -1;
-    private static final int OFF = -14009771;
-    private static final int ROW_H = 20;
-    private static final int ROW_GAP = 5;
-    private static final int WIN_BG = -183036137;
-    private static final int HEADER = -15000805;
-    private static final int ROW_BG = -14277082;
-    private static final int ROW_HOVER = -13750738;
-    private static final int T_TEXT = -986896;
-    private static final int T_MUTED = -4934476;
-    private static final int T_DIM = -7566196;
-    private static final int YELLOW = -1522361;
     private long openedAt = System.currentTimeMillis();
     private Object pendingFocus;
     private static final int[] THEME_PRESETS = new int[]{0xFF8800, 8313175, 2733814, 9137151, 16742832, 0xFF5757, 16765786, 4249797};
@@ -128,13 +110,6 @@ extends Screen {
         int n4 = Math.round((float)(n2 >> 8 & 0xFF) * (1.0f - f) + (float)(n >> 8 & 0xFF) * f);
         int n5 = Math.round((float)(n2 & 0xFF) * (1.0f - f) + (float)(n & 0xFF) * f);
         return 0xFF000000 | n3 << 16 | n4 << 8 | n5;
-    }
-
-    private static int mix(int n, float f) {
-        int n2 = (int)((float)(n >> 16 & 0xFF) * f);
-        int n3 = (int)((float)(n >> 8 & 0xFF) * f);
-        int n4 = (int)((float)(n & 0xFF) * f);
-        return 0xFF000000 | n2 << 16 | n3 << 8 | n4;
     }
 
     private Row toggle(String string, BooleanSupplier booleanSupplier, Consumer<Boolean> consumer) {

@@ -69,13 +69,6 @@ public final class Scenes {
         }
     }
 
-    private static void disc(GuiGraphicsExtractor g, int cx, int cy, int r, int color) {
-        for (int dy = -r; dy <= r; ++dy) {
-            int half = (int)Math.round(Math.sqrt(Math.max(0, r * r - dy * dy)));
-            g.fill(cx - half, cy + dy, cx + half + 1, cy + dy + 1, color);
-        }
-    }
-
     private static void stars(GuiGraphicsExtractor g, int x, int y, int w, int h, int n, double t, int color) {
         for (int i = 0; i < n; ++i) {
             int sx = x + (int)(Scenes.rnd(i, 1) * (double)w);

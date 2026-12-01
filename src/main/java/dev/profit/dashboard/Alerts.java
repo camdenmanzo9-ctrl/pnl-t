@@ -61,8 +61,6 @@ public final class Alerts {
     private static long nextRepeat = 0L;
     private static final Deque<Popup> queue = new ArrayDeque<Popup>();
     private static Popup current = null;
-    private static final Style INTER = Style.EMPTY.withFont((FontDescription)new FontDescription.Resource(Identifier.fromNamespaceAndPath((String)"bettors_dashboard", (String)"inter")));
-    private static final Style INTER_BOLD = Style.EMPTY.withFont((FontDescription)new FontDescription.Resource(Identifier.fromNamespaceAndPath((String)"bettors_dashboard", (String)"inter_bold")));
     public static int[] lastProfitRect = new int[4];
 
     private Alerts() {
@@ -177,10 +175,6 @@ public final class Alerts {
         return Fonts.width(font, string, f, bl);
     }
 
-    private static void centered(GuiGraphicsExtractor guiGraphicsExtractor, Font font, String string, int n, int n2, int n3, float f, boolean bl) {
-        Alerts.itext(guiGraphicsExtractor, font, string, n - Alerts.iw(font, string, f, bl) / 2, n2, n3, f, bl);
-    }
-
     private static float easeOutBack(float f) {
         float f2 = 1.70158f;
         float f3 = f2 + 1.0f;
@@ -262,13 +256,6 @@ public final class Alerts {
             Alerts.itext(guiGraphicsExtractor, font, string4, n - n14 / 2 + 1, n10 + 13, Alerts.argb(0, (int)((float)n3 * 0.6f)), 0.75f, false);
             Alerts.itext(guiGraphicsExtractor, font, string4, n - n14 / 2, n10 + 12, Alerts.argb(13685726, n3), 0.75f, false);
         }
-    }
-
-    private static void shadowed(GuiGraphicsExtractor guiGraphicsExtractor, Font font, String string, int n, int n2, int n3, float f, boolean bl) {
-        int n4 = Alerts.iw(font, string, f, bl);
-        int n5 = n - n4 / 2;
-        Alerts.itext(guiGraphicsExtractor, font, string, n5 + 1, n2 + 1, -1610612736, f, bl);
-        Alerts.itext(guiGraphicsExtractor, font, string, n5, n2, n3, f, bl);
     }
 
     private static void renderAuctionBox(GuiGraphicsExtractor guiGraphicsExtractor, Font font, Minecraft minecraft) {

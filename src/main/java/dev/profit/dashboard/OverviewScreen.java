@@ -91,22 +91,8 @@ extends Screen {
     private final Map<String, Long> counterStarts = new LinkedHashMap<String, Long>();
     private final Map<String, int[]> counterBounds = new LinkedHashMap<String, int[]>();
     private final Map<String, Integer> counterWidths = new LinkedHashMap<String, Integer>();
-    private static final int BG = -15921644;
-    private static final int FRAME = -15526625;
-    private static final int PANEL = -15526625;
-    private static final int BORDER = -14934485;
-    private static final int SIDEBAR = -15526625;
     private static int PURPLE = -9675545;
     private static int PURPLE_LIGHT = -7570714;
-    private static final int TEXT = -1;
-    private static final int MUTED = -7696482;
-    private static final int DIM = -9538685;
-    private static final int GOLD = -932849;
-    private static final int BLUE = -8680193;
-    private static final int RED = -41385;
-    private static final int GREEN = -13710223;
-    private static final int AMBER = -2056144;
-    private static final long DAY = 86400000L;
     private static final String[] RANGE_LABELS = new String[]{"SESSION", "24H", "7D", "30D", "ALL"};
     private static final long[] RANGES;
     private static final String[] TAB_LABELS;
@@ -124,7 +110,6 @@ extends Screen {
     private final List<Button> filterButtons = new ArrayList<Button>();
     private final List<Button> viewButtons = new ArrayList<Button>();
     private Button sessionButton;
-    private Button hideAllOverlays;
     private Button headerSettings;
     private SettingsScreen embeddedSettings;
     private Button loadMoreBtn;
@@ -143,25 +128,13 @@ extends Screen {
     private int fh;
     private static final Style INTER;
     private static final Style INTER_BOLD;
-    private static final float TEXT_SIZE = 1.25f;
     private static PreviewPlayer previewPlayer;
     private static Object previewLevel;
     private static String wlPlayer;
     private Button wlBack;
     private final Map<Button, String> wlRows = new LinkedHashMap<Button, String>();
-    private static final int WL_ROW_H = 21;
     private int lastMouseX;
     private int lastMouseY;
-    private static final int REVEAL_MS = 520;
-    private static final boolean GLOWS = false;
-    private static final int PINK = -757066;
-    private static final int PAY_ROW = 20;
-    private static final int K_TOGGLE = 0;
-    private static final int K_KEY = 1;
-    private static final int K_ACCENT = 2;
-    private static final int K_SCENE = 3;
-    private static final int S_ROW_H = 36;
-    private static final int S_GAP = 6;
     private final List<Button[]> streamButtons = new ArrayList<Button[]>();
     private EditBox hexBox;
     private boolean bindingKey = false;
@@ -172,7 +145,6 @@ extends Screen {
     private Button clearBtn;
     private Button switchBtn;
     private Button gridBtn;
-    private final List<Button> durationBtns = new ArrayList<Button>();
     private final List<Button> colorBtns = new ArrayList<Button>();
     private static final long[] DURATIONS;
     private static final String[] DURATION_LABELS;
@@ -192,13 +164,9 @@ extends Screen {
     private static float hue;
     private static float sat;
     private static float val;
-    private static final int CELL = 26;
-    private static final int BID_H = 92;
     private Button overlayEditorButton;
     private Button smoothHigh;
     private Button smoothLight;
-    private Button backgroundPrev;
-    private Button backgroundNext;
     private Button slowSlideOn;
     private Button slowSlideOff;
 
@@ -1322,15 +1290,6 @@ extends Screen {
         guiGraphicsExtractor.fill(n + 1, n2 - 5, n + 2, n2 - 2, n3);
     }
 
-    private static long daysToChristmas() {
-        LocalDate localDate;
-        LocalDate localDate2 = LocalDate.now();
-        if (localDate2.isAfter(localDate = LocalDate.of(localDate2.getYear(), 12, 25))) {
-            localDate = localDate.plusYears(1L);
-        }
-        return ChronoUnit.DAYS.between(localDate2, localDate);
-    }
-
     private void drawOverview(GuiGraphicsExtractor guiGraphicsExtractor, int n, int n2) {
         int n3;
         int n4;
@@ -1778,9 +1737,6 @@ extends Screen {
         return n2 << 24 | n & 0xFFFFFF;
     }
 
-    private void glow(GuiGraphicsExtractor guiGraphicsExtractor, int n, int n2, int n3, int n4, int n5, int n6) {
-    }
-
     private static boolean over(Button button, int n, int n2) {
         return button != null && n >= button.getX() && n < button.getX() + button.getWidth() && n2 >= button.getY() && n2 < button.getY() + button.getHeight();
     }
@@ -1801,100 +1757,12 @@ extends Screen {
         this.text(guiGraphicsExtractor, string, n3 + (n5 - this.wb(string, f)) / 2, n4 + (n6 - Math.round(9.0f * f)) / 2, bl ? OverviewScreen.onAccent() : (bl2 ? -1 : -7696482), f, true);
     }
 
-    private void smoothLine(GuiGraphicsExtractor guiGraphicsExtractor, long[] lArray, int n, int n2, int n3, int n4, int n5) {
-        if (lArray.length < 2) {
-            guiGraphicsExtractor.fill(n, n2 + n4 - 2, n + n3, n2 + n4, OverviewScreen.alpha(n5, 90));
-            return;
-        }
-        long l = Long.MAX_VALUE;
-        long l2 = Long.MIN_VALUE;
-        long[] lArray2 = lArray;
-        int n6 = lArray.length;
-        int n7 = 0;
-        while (n7 < n6) {
-            long l3 = lArray2[n7];
-            l = Math.min(l, l3);
-            l2 = Math.max(l2, l3);
-            ++n7;
-        }
-        if (l2 == l) {
-            ++l2;
-            --l;
-        }
-        int n8 = Integer.MIN_VALUE;
-        int n9 = 0;
-        while (n9 < n3) {
-            double d = (double)n9 * (double)(lArray.length - 1) / (double)Math.max(1, n3 - 1);
-            int n10 = (int)d;
-            int n11 = Math.min(lArray.length - 1, n10 + 1);
-            double d2 = d - (double)n10;
-            double d3 = (1.0 - Math.cos(Math.PI * d2)) / 2.0;
-            double d4 = (double)lArray[n10] + (double)(lArray[n11] - lArray[n10]) * d3;
-            int n12 = n2 + (int)Math.round(((double)l2 - d4) / (double)(l2 - l) * (double)(n4 - 2));
-            int n13 = n8 == Integer.MIN_VALUE ? n12 : n8;
-            guiGraphicsExtractor.fill(n + n9, n12 + 2, n + n9 + 1, n2 + n4 + 2, OverviewScreen.alpha(n5, 30));
-            guiGraphicsExtractor.fill(n + n9, Math.min(n13, n12), n + n9 + 1, Math.max(n13, n12) + 2, n5);
-            n8 = n12;
-            ++n9;
-        }
-    }
-
-    private void bars(GuiGraphicsExtractor guiGraphicsExtractor, long[] lArray, int n, int n2, int n3, int n4, int n5) {
-        int n6 = lArray.length;
-        long l = 1L;
-        long[] lArray2 = lArray;
-        int n7 = lArray.length;
-        int n8 = 0;
-        while (n8 < n7) {
-            long l2 = lArray2[n8];
-            l = Math.max(l, l2);
-            ++n8;
-        }
-        int n9 = n6 > 14 ? 1 : 3;
-        float f = (float)(n3 - n9 * (n6 - 1)) / (float)n6;
-        n8 = 0;
-        while (n8 < n6) {
-            n7 = n + Math.round((float)n8 * (f + (float)n9));
-            int n10 = n + Math.round((float)n8 * (f + (float)n9) + f);
-            int n11 = lArray[n8] <= 0L ? 1 : Math.max(2, Math.round((float)((long)n4 * lArray[n8]) / (float)l));
-            boolean bl = n8 == n6 - 1;
-            guiGraphicsExtractor.fill(n7, n2 + n4 - n11, Math.max(n7 + 1, n10), n2 + n4, bl ? n5 : OverviewScreen.alpha(n5, lArray[n8] <= 0L ? 50 : 130));
-            ++n8;
-        }
-    }
-
     private static int mixColor(int n, int n2, float f) {
         f = Math.max(0.0f, Math.min(1.0f, f));
         int n3 = (int)((float)(n >> 16 & 0xFF) + (float)((n2 >> 16 & 0xFF) - (n >> 16 & 0xFF)) * f);
         int n4 = (int)((float)(n >> 8 & 0xFF) + (float)((n2 >> 8 & 0xFF) - (n >> 8 & 0xFF)) * f);
         int n5 = (int)((float)(n & 0xFF) + (float)((n2 & 0xFF) - (n & 0xFF)) * f);
         return 0xFF000000 | n3 << 16 | n4 << 8 | n5;
-    }
-
-    private int spacedW(String string, float f) {
-        int n = 0;
-        char[] cArray = string.toCharArray();
-        int n2 = cArray.length;
-        int n3 = 0;
-        while (n3 < n2) {
-            char c = cArray[n3];
-            n += this.wb(String.valueOf(c), f) + 1;
-            ++n3;
-        }
-        return Math.max(0, n - 1);
-    }
-
-    private void spacedText(GuiGraphicsExtractor guiGraphicsExtractor, String string, int n, int n2, int n3, float f) {
-        char[] cArray = string.toCharArray();
-        int n4 = cArray.length;
-        int n5 = 0;
-        while (n5 < n4) {
-            char c = cArray[n5];
-            String string2 = String.valueOf(c);
-            this.text(guiGraphicsExtractor, string2, n, n2, n3, f, true);
-            n += this.wb(string2, f) + 1;
-            ++n5;
-        }
     }
 
     private void cover(GuiGraphicsExtractor guiGraphicsExtractor, Button button) {
@@ -1912,42 +1780,6 @@ extends Screen {
         Button button = list.get(0);
         Button button2 = list.get(list.size() - 1);
         this.box(guiGraphicsExtractor, button.getX() - 2, button.getY() - 2, button2.getX() + button2.getWidth() - button.getX() + 4, button.getHeight() + 4, -15526625, -14934485);
-    }
-
-    private void spark(GuiGraphicsExtractor guiGraphicsExtractor, long[] lArray, int n, int n2, int n3, int n4, int n5) {
-        if (lArray.length < 2) {
-            guiGraphicsExtractor.fill(n, n2 + n4 - 1, n + n3, n2 + n4, OverviewScreen.alpha(n5, 60));
-            return;
-        }
-        long l = Long.MAX_VALUE;
-        long l2 = Long.MIN_VALUE;
-        long[] lArray2 = lArray;
-        int n6 = lArray.length;
-        int n7 = 0;
-        while (n7 < n6) {
-            long l3 = lArray2[n7];
-            l = Math.min(l, l3);
-            l2 = Math.max(l2, l3);
-            ++n7;
-        }
-        if (l2 == l) {
-            ++l2;
-            --l;
-        }
-        int n8 = -1;
-        int n9 = 0;
-        while (n9 < n3) {
-            double d = (double)n9 * (double)(lArray.length - 1) / (double)Math.max(1, n3 - 1);
-            int n10 = (int)d;
-            int n11 = Math.min(lArray.length - 1, n10 + 1);
-            double d2 = (double)lArray[n10] + (double)(lArray[n11] - lArray[n10]) * (d - (double)n10);
-            int n12 = n2 + (int)Math.round(((double)l2 - d2) / (double)(l2 - l) * (double)(n4 - 2)) + 1;
-            guiGraphicsExtractor.fill(n + n9, n12, n + n9 + 2, n2 + n4, OverviewScreen.alpha(n5, 34));
-            int n13 = n8 < 0 ? n12 : n8;
-            guiGraphicsExtractor.fill(n + n9, Math.min(n12, n13), n + n9 + 2, Math.max(n12, n13) + 1, n5);
-            n8 = n12;
-            n9 += 2;
-        }
     }
 
     private static String clock(long l) {
@@ -2068,31 +1900,6 @@ extends Screen {
         return linkedHashMap;
     }
 
-    private static void donut(GuiGraphicsExtractor guiGraphicsExtractor, int n, int n2) {
-        double d = 5.6;
-        double d2 = 1.9;
-        int n3 = -6;
-        while (n3 <= 6) {
-            int n4 = -6;
-            while (n4 <= 6) {
-                double d3 = Math.sqrt(((double)n4 + 0.5) * ((double)n4 + 0.5) + ((double)n3 + 0.5) * ((double)n3 + 0.5));
-                if (!(d3 > d) && !(d3 < d2)) {
-                    boolean bl;
-                    boolean bl2 = bl = d3 < d - 1.2 && (n3 < 1 || n3 == 1 && (n4 + 7) % 3 != 0);
-                    int n5 = bl ? (n4 < -1 && n3 < -1 ? -415532 : -757066) : (n3 > 2 ? -5212614 : -2516402);
-                    guiGraphicsExtractor.fill(n + n4, n2 + n3, n + n4 + 1, n2 + n3 + 1, n5);
-                }
-                ++n4;
-            }
-            ++n3;
-        }
-        guiGraphicsExtractor.fill(n - 3, n2 - 4, n - 2, n2 - 3, -1);
-        guiGraphicsExtractor.fill(n + 2, n2 - 4, n + 3, n2 - 3, -139193);
-        guiGraphicsExtractor.fill(n + 3, n2 - 1, n + 4, n2, -10443270);
-        guiGraphicsExtractor.fill(n - 4, n2 - 1, n - 3, n2, -11870592);
-        guiGraphicsExtractor.fill(n, n2 - 5, n + 1, n2 - 4, -10443270);
-    }
-
     private static void donutRing(GuiGraphicsExtractor guiGraphicsExtractor, int n, int n2) {
         int n3 = PURPLE;
         int n4 = PURPLE_LIGHT;
@@ -2135,40 +1942,6 @@ extends Screen {
             OverviewScreen.round(guiGraphicsExtractor, n - n10, n2 - n11, n10 * 2, n11 * 2, Math.min(Math.min(n10, n11), 12), OverviewScreen.alpha(n5, n8));
             --n9;
         }
-    }
-
-    private void gear(GuiGraphicsExtractor guiGraphicsExtractor, Button button, int n, int n2) {
-        boolean bl = OverviewScreen.over(button, n, n2);
-        this.cover(guiGraphicsExtractor, button);
-        this.box(guiGraphicsExtractor, button.getX() - 2, button.getY() - 2, button.getWidth() + 4, button.getHeight() + 4, bl ? -14804434 : -15526625, bl ? PURPLE : -14934485);
-        int n3 = button.getX() + button.getWidth() / 2;
-        int n4 = button.getY() + button.getHeight() / 2;
-        int n5 = bl ? -1 : -7696482;
-        int n6 = 0;
-        while (n6 < 8) {
-            double d = (double)n6 * Math.PI / 4.0;
-            int n7 = n3 + (int)Math.round(Math.cos(d) * 5.0);
-            int n8 = n4 + (int)Math.round(Math.sin(d) * 5.0);
-            guiGraphicsExtractor.fill(n7 - 1, n8 - 1, n7 + 1, n8 + 1, n5);
-            ++n6;
-        }
-        n6 = -4;
-        while (n6 <= 4) {
-            int n9 = -4;
-            while (n9 <= 4) {
-                int n10 = n9 * n9 + n6 * n6;
-                if (n10 <= 16 && n10 >= 5) {
-                    guiGraphicsExtractor.fill(n3 + n9, n4 + n6, n3 + n9 + 1, n4 + n6 + 1, n5);
-                }
-                ++n9;
-            }
-            ++n6;
-        }
-    }
-
-    private static String hms(long l) {
-        long l2 = Math.max(0L, l / 1000L);
-        return String.format("%d:%02d:%02d", l2 / 3600L, l2 % 3600L / 60L, l2 % 60L);
     }
 
     private void card(GuiGraphicsExtractor guiGraphicsExtractor, int n, int n2, int n3, int n4, String string, String string2, String string3, int n5, int n6, int n7, long[] lArray) {
@@ -2236,57 +2009,6 @@ extends Screen {
             n8 = n12;
             ++n9;
         }
-    }
-
-    private void areaChart(GuiGraphicsExtractor guiGraphicsExtractor, long[] lArray, int n, int n2, int n3, int n4, int n5) {
-        int n6 = n3;
-        int n7 = 0;
-        while (n7 <= 3) {
-            int n8 = n2 + n7 * (n4 - 1) / 3;
-            int n9 = 0;
-            while (n9 < n3) {
-                guiGraphicsExtractor.fill(n + n9, n8, n + Math.min(n3, n9 + 3), n8 + 1, OverviewScreen.alpha(-14934485, 170));
-                n9 += 6;
-            }
-            ++n7;
-        }
-        long l = Long.MAX_VALUE;
-        long l2 = Long.MIN_VALUE;
-        long[] lArray2 = lArray;
-        int n10 = lArray.length;
-        int n11 = 0;
-        while (n11 < n10) {
-            long l3 = lArray2[n11];
-            l = Math.min(l, l3);
-            l2 = Math.max(l2, l3);
-            ++n11;
-        }
-        if (l2 == l) {
-            ++l2;
-            --l;
-        }
-        int n12 = Integer.MIN_VALUE;
-        int n13 = n2;
-        n11 = 0;
-        while (n11 < n6) {
-            double d = (double)n11 * (double)(lArray.length - 1) / (double)Math.max(1, n3 - 1);
-            int n14 = (int)d;
-            int n15 = Math.min(lArray.length - 1, n14 + 1);
-            double d2 = d - (double)n14;
-            double d3 = (1.0 - Math.cos(Math.PI * d2)) / 2.0;
-            double d4 = (double)lArray[n14] + (double)(lArray[n15] - lArray[n14]) * d3;
-            int n16 = n2 + 4 + (int)Math.round(((double)l2 - d4) / (double)(l2 - l) * (double)(n4 - 8));
-            int n17 = n12 == Integer.MIN_VALUE ? n16 : n12;
-            guiGraphicsExtractor.fill(n + n11, n16 + 1, n + n11 + 1, n2 + n4, OverviewScreen.alpha(n5, 85));
-            guiGraphicsExtractor.fill(n + n11, Math.min(n17, n16), n + n11 + 1, Math.max(n17, n16) + 1, OverviewScreen.mixColor(n5, -1, 0.25f));
-            n12 = n16;
-            n13 = n16;
-            ++n11;
-        }
-        n11 = n + n6 - 1;
-        OverviewScreen.round(guiGraphicsExtractor, n11 - 6, n13 - 6, 13, 13, 6, OverviewScreen.alpha(n5, 35));
-        OverviewScreen.round(guiGraphicsExtractor, n11 - 4, n13 - 4, 9, 9, 4, OverviewScreen.alpha(n5, 80));
-        OverviewScreen.round(guiGraphicsExtractor, n11 - 2, n13 - 2, 5, 5, 2, OverviewScreen.mixColor(n5, -1, 0.4f));
     }
 
     private void balanceChart(GuiGraphicsExtractor guiGraphicsExtractor, long[] lArray, long[] lArray2, int n, int n2, int n3, int n4, long l, long l2, int n5) {
@@ -3609,11 +3331,6 @@ extends Screen {
         int n3 = n >> 8 & 0xFF;
         int n4 = n & 0xFF;
         return (n2 * 299 + n3 * 587 + n4 * 114) / 1000 > 170 ? -15658735 : -1;
-    }
-
-    private void stat(GuiGraphicsExtractor guiGraphicsExtractor, String string, String string2, int n, int n2, int n3) {
-        this.caps(guiGraphicsExtractor, string, n, n2, -7696482);
-        this.text(guiGraphicsExtractor, string2, n, n2 + 13, n3, 1.15f, true);
     }
 
     private record SRow(String title, String about, int kind, BooleanSupplier get, Consumer<Boolean> set) {

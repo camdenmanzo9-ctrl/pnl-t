@@ -24,7 +24,6 @@ import java.util.Map;
 import net.fabricmc.loader.api.FabricLoader;
 
 public final class PaymentLedger {
-    private static final long KEEP_MS = 3024000000L;
     private static final Gson GSON = new GsonBuilder().create();   // compact: smaller file, faster to write
     private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("bettors-dashboard.json");
     private static Data data = new Data();

@@ -32,17 +32,12 @@ final class AuctionHudPanel {
     static final int WIDTH = 208;
     static final int HEIGHT = 96;
     static final int ANCHOR_OFFSET = 46;
-    private static final int GOLD = -13755;
 
     AuctionHudPanel() {
     }
 
     private static void text(GuiGraphicsExtractor guiGraphicsExtractor, Font font, String string, int n, int n2, int n3, float f, boolean bl) {
         Fonts.draw(guiGraphicsExtractor, font, string, n, n2, n3, f, bl);
-    }
-
-    private static void centered(GuiGraphicsExtractor guiGraphicsExtractor, Font font, String string, int n, int n2, int n3, float f, boolean bl) {
-        AuctionHudPanel.text(guiGraphicsExtractor, font, string, n - Fonts.width(font, string, f, bl) / 2, n2, n3, f, bl);
     }
 
     /*

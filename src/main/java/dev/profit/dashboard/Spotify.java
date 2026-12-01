@@ -2,7 +2,18 @@ package dev.profit.dashboard;
 
 import com.sun.jna.Native;
 import com.sun.jna.platform.win32.User32;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import com.sun.jna.ptr.IntByReference;
+import java.net.URI;
+import java.net.URLEncoder;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.Locale;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -11,7 +22,9 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 /**
  * Spotify "Now Playing" card for Spotify on this PC. No login, no account, works with free Spotify. Windows only.
  *
- * Reads the Spotify window title ("Artist - Song"). Nothing else runs; no scripts, no internet.
+ * Reads the Spotify window title ("Artist - Song"). The song's length is looked up on lrclib.net (a free
+ * public music site; only the song name and artist are sent, no login). Time played is counted by the mod:
+ * it starts when the song changes and pauses while Spotify is paused. No scripts run.
  *
  * Read only: nothing here controls Spotify, and nothing touches Minecraft, your account, or the server.
  */
@@ -27,6 +40,12 @@ final class Spotify {
     private static volatile boolean running = false;      // Spotify is open
     private static volatile boolean playing = false;
     private static Thread windowThread;
+
+    // timing: counted by the mod from when the song started
+    private static volatile String songKey = null;
+    private static volatile long elapsedMs = 0, lastTick = 0;
+    private static volatile long lengthMs = 0;            // 0 = not known (yet)
+    private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(8)).build();
 
     static synchronized void start() {
         if (!WINDOWS) return;
@@ -72,13 +91,65 @@ final class Spotify {
         String t = found[0];
         running = t != null;
         int dash = t == null ? -1 : t.indexOf(" - ");
+        long now = System.currentTimeMillis();
         if (dash > 0) {
             artist = t.substring(0, dash);
             title = t.substring(dash + 3);
             playing = true;
+            String key = artist + "\u0000" + title;
+            if (!key.equals(songKey)) {   // new song: start the timer from 0 and look up its length
+                songKey = key;
+                elapsedMs = 0;
+                lengthMs = 0;
+                String a = artist, s = title;
+                Thread lookup = new Thread(() -> lookUpLength(key, a, s), "Spotify song length");
+                lookup.setDaemon(true);
+                lookup.start();
+            } else if (lastTick > 0) {
+                elapsedMs += Math.min(3000L, now - lastTick);
+            }
+            lastTick = now;
         } else {
             title = null;
+            lastTick = 0;   // paused: the timer stops
         }
+    }
+
+    /** Song length from lrclib.net (exact match first, then search). Only the song name and artist are sent. */
+    private static void lookUpLength(String key, String artist, String title) {
+        try {
+            HttpResponse<String> r = get("https://lrclib.net/api/get?artist_name=" + enc(artist) + "&track_name=" + enc(title));
+            double sec = 0;
+            if (r.statusCode() == 200) sec = seconds(JsonParser.parseString(r.body()));
+            if (sec <= 0) {
+                r = get("https://lrclib.net/api/search?q=" + enc(artist + " " + title));
+                if (r.statusCode() == 200) {
+                    JsonElement e = JsonParser.parseString(r.body());
+                    if (e.isJsonArray() && ((JsonArray) e).size() > 0) sec = seconds(((JsonArray) e).get(0));
+                }
+            }
+            if (sec > 0 && key.equals(songKey)) lengthMs = (long) (sec * 1000);
+        } catch (Throwable ignored) { }
+    }
+
+    private static double seconds(JsonElement e) {
+        if (!e.isJsonObject()) return 0;
+        JsonObject o = e.getAsJsonObject();
+        return o.has("duration") && !o.get("duration").isJsonNull() ? o.get("duration").getAsDouble() : 0;
+    }
+
+    private static HttpResponse<String> get(String url) throws Exception {
+        return HTTP.send(HttpRequest.newBuilder(URI.create(url)).header("User-Agent", "DonutGambleTracker (Minecraft mod)")
+                .timeout(Duration.ofSeconds(10)).GET().build(), HttpResponse.BodyHandlers.ofString());
+    }
+
+    private static String enc(String s) {
+        return URLEncoder.encode(s, StandardCharsets.UTF_8);
+    }
+
+    private static String time(long ms) {
+        long s = Math.max(0, ms / 1000);
+        return (s / 60) + ":" + String.format(Locale.ROOT, "%02d", s % 60);
     }
 
     // ---------- drawing ----------
@@ -113,8 +184,20 @@ final class Spotify {
         Fonts.draw(g, font, fit(font, artist, W - 16, 0.75f, false), 8, 31, GRAY, 0.75f, false);
         int bw = W - 16;
         g.fill(8, 42, 8 + bw, 44, 0xFF2A2F36);
-        String np = "NOW PLAYING";
-        Fonts.draw(g, font, np, W - 8 - Fonts.width(font, np, 0.55f, false), 48, GRAY, 0.55f, false);
+        long pos = elapsedMs + (lastTick > 0 ? Math.min(3000L, System.currentTimeMillis() - lastTick) : 0);   // smooth between checks
+        long len = lengthMs;
+        if (len > 0) {
+            pos = Math.min(pos, len);
+            int fill = (int) (bw * (double) pos / len);
+            if (fill > 0) g.fill(8, 42, 8 + fill, 44, GREEN);
+            Fonts.draw(g, font, time(pos) + " / " + time(len), 8, 48, GRAY, 0.55f, false);
+            String left = "-" + time(len - pos);
+            Fonts.draw(g, font, left, W - 8 - Fonts.width(font, left, 0.55f, false), 48, GRAY, 0.55f, false);
+        } else {
+            Fonts.draw(g, font, time(pos), 8, 48, GRAY, 0.55f, false);
+            String np = "NOW PLAYING";
+            Fonts.draw(g, font, np, W - 8 - Fonts.width(font, np, 0.55f, false), 48, GRAY, 0.55f, false);
+        }
         g.pose().popMatrix();
     }
 

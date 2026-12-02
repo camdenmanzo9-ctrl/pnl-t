@@ -33,15 +33,64 @@ public final class Scenes {
         return Math.max(0, Math.min(255, a)) << 24 | c & 0xFFFFFF;
     }
 
+    /** Anything that can fill a rectangle: the screen, or the picture we draw the background into once. */
+    public interface Painter {
+        void fill(int x0, int y0, int x1, int y1, int argb);
+    }
+
+    // The background never moves, so it's drawn ONCE into a picture and that picture is shown every frame
+    // (thousands of little rectangles per frame before; now one image). Redrawn only if the size changes.
+    private static final net.minecraft.resources.Identifier BG_ID = net.minecraft.resources.Identifier.fromNamespaceAndPath("bettors_dashboard", "winter_bg");
+    private static net.minecraft.client.renderer.texture.DynamicTexture bgTex;
+    private static int bgW = -1, bgH = -1;
+
     public static void draw(GuiGraphicsExtractor g, int x, int y, int w, int h, int idx, long now) {
         if (w <= 0 || h <= 0) {
             return;
         }
-        Scenes.winterPine(g, x, y, w, h, 0.0);   // the only background, drawn still
+        try {
+            if (bgTex == null || bgW != w || bgH != h) {
+                int[] px = new int[w * h];
+                final int W = w, H = h;
+                Painter buf = (x0, y0, x1, y1, c) -> {
+                    int a = c >>> 24;
+                    if (a == 0) return;
+                    x0 = Math.max(0, x0); y0 = Math.max(0, y0); x1 = Math.min(W, x1); y1 = Math.min(H, y1);
+                    for (int yy = y0; yy < y1; yy++) {
+                        int row = yy * W;
+                        for (int xx = x0; xx < x1; xx++) {
+                            if (a == 255) { px[row + xx] = c; continue; }
+                            int d = px[row + xx];
+                            int r = (((c >> 16) & 255) * a + ((d >> 16) & 255) * (255 - a)) / 255;
+                            int gg = (((c >> 8) & 255) * a + ((d >> 8) & 255) * (255 - a)) / 255;
+                            int b = ((c & 255) * a + (d & 255) * (255 - a)) / 255;
+                            px[row + xx] = 0xFF000000 | r << 16 | gg << 8 | b;
+                        }
+                    }
+                };
+                Scenes.winterPine(buf, 0, 0, w, h, 0.0);
+                net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+                if (bgTex != null) mc.getTextureManager().release(BG_ID);
+                bgTex = new net.minecraft.client.renderer.texture.DynamicTexture("Dashboard background", w, h, true);
+                com.mojang.blaze3d.platform.NativeImage img = bgTex.getPixels();
+                for (int yy = 0; yy < h; yy++) for (int xx = 0; xx < w; xx++) img.setPixel(xx, yy, px[yy * w + xx] | 0xFF000000);
+                bgTex.upload();
+                mc.getTextureManager().register(BG_ID, bgTex);
+                bgW = w;
+                bgH = h;
+            }
+            g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, BG_ID, x, y, 0f, 0f, w, h, w, h);
+        } catch (Throwable t) {
+            Scenes.winterPine(g::fill, x, y, w, h, 0.0);   // fallback: draw it the old way
+        }
+    }
+
+    public static void stringLights(GuiGraphicsExtractor g, int x, int y, int w, double t) {
+        Scenes.stringLights((Painter) g::fill, x, y, w, t);
     }
 
 
-    private static void winterPine(GuiGraphicsExtractor g, int x, int y, int w, int h, double t) {
+    private static void winterPine(Painter g, int x, int y, int w, int h, double t) {
         Scenes.sky(g, x, y, w, h, 1708608, 3878016);
         Scenes.stars(g, x, y, w, h * 2 / 3, 40, t, 0xFFFFFF);
         Scenes.sleigh(g, x, y, w, h, t);
@@ -63,13 +112,13 @@ public final class Scenes {
 
 
 
-    private static void sky(GuiGraphicsExtractor g, int x, int y, int w, int h, int top, int bottom) {
+    private static void sky(Painter g, int x, int y, int w, int h, int top, int bottom) {
         for (int i = 0; i < h; i += 3) {
             g.fill(x, y + i, x + w, y + Math.min(h, i + 3), Scenes.mix(top, bottom, (double)i / (double)Math.max(1, h)));
         }
     }
 
-    private static void stars(GuiGraphicsExtractor g, int x, int y, int w, int h, int n, double t, int color) {
+    private static void stars(Painter g, int x, int y, int w, int h, int n, double t, int color) {
         for (int i = 0; i < n; ++i) {
             int sx = x + (int)(Scenes.rnd(i, 1) * (double)w);
             int sy = y + (int)(Scenes.rnd(i, 2) * (double)h);
@@ -78,7 +127,7 @@ public final class Scenes {
         }
     }
 
-    private static void hills(GuiGraphicsExtractor g, int x, int base, int w, int bottom, int color, int amp, double freq, int seed) {
+    private static void hills(Painter g, int x, int base, int w, int bottom, int color, int amp, double freq, int seed) {
         for (int px = 0; px < w; px += 2) {
             double v = Math.sin((double)px * freq + (double)seed * 1.7) * 0.6 + Math.sin((double)px * freq * 2.3 + (double)seed) * 0.4;
             int top = base - (int)(v * (double)amp);
@@ -86,7 +135,7 @@ public final class Scenes {
         }
     }
 
-    private static void pineRow(GuiGraphicsExtractor g, int x, int w, int baseY, int height, int count, int color, int snow, int seed, double t) {
+    private static void pineRow(Painter g, int x, int w, int baseY, int height, int count, int color, int snow, int seed, double t) {
         for (int i = 0; i < count; ++i) {
             double jitter = (Scenes.rnd(i, seed) - 0.5) * 0.5;
             int cx = x + (int)((double)w * (((double)i + 0.5 + jitter) / (double)count));
@@ -95,7 +144,7 @@ public final class Scenes {
         }
     }
 
-    private static void pine(GuiGraphicsExtractor g, int cx, int baseY, int th, int color, int snow) {
+    private static void pine(Painter g, int cx, int baseY, int th, int color, int snow) {
         int top = baseY - th;
         int trunkH = Math.max(2, th / 10);
         g.fill(cx - Math.max(1, th / 30), baseY - trunkH, cx + Math.max(1, th / 30) + 1, baseY, color);
@@ -117,7 +166,7 @@ public final class Scenes {
         }
     }
 
-    private static void treeLights(GuiGraphicsExtractor g, int x, int w, int baseY, int height, int count, int seed, double t) {
+    private static void treeLights(Painter g, int x, int w, int baseY, int height, int count, int seed, double t) {
         int[] cols = new int[]{-42386, -11870592, -10777345, -11686};
         for (int i = 0; i < count; ++i) {
             double jitter = (Scenes.rnd(i, seed) - 0.5) * 0.5;
@@ -138,7 +187,7 @@ public final class Scenes {
         }
     }
 
-    public static void stringLights(GuiGraphicsExtractor g, int x, int y, int w, double t) {
+    public static void stringLights(Painter g, int x, int y, int w, double t) {
         int[] cols = new int[]{-42386, -11870592, -10777345, -11686, -4158721};
         int span = 64;
         for (int px = 0; px < w; px += 2) {
@@ -160,7 +209,7 @@ public final class Scenes {
         }
     }
 
-    private static void snow(GuiGraphicsExtractor g, int x, int y, int w, int h, int n, double t, int seed) {
+    private static void snow(Painter g, int x, int y, int w, int h, int n, double t, int seed) {
         for (int i = 0; i < n; ++i) {
             double speed = 8.0 + Scenes.rnd(i, seed + 40) * 14.0;
             double sx = Scenes.rnd(i, seed + 41) * (double)w + Math.sin(t * 0.8 + (double)i) * 8.0;
@@ -172,18 +221,18 @@ public final class Scenes {
         }
     }
 
-    private static void sleigh(GuiGraphicsExtractor g, int x, int y, int w, int h, double t) {
+    private static void sleigh(Painter g, int x, int y, int w, int h, double t) {
         Scenes.sleighAcross(g, x, y + h / 8, w, t, -15462870, 40.0);
     }
 
-    private static void cfill(GuiGraphicsExtractor g, int x0, int y0, int x1, int y1, int c) {
+    private static void cfill(Painter g, int x0, int y0, int x1, int y1, int c) {
         x0 = Math.max(x0, clipL);
         if ((x1 = Math.min(x1, clipR)) > x0) {
             g.fill(x0, y0, x1, y1, c);
         }
     }
 
-    public static void sleighAcross(GuiGraphicsExtractor g, int x, int y, int w, double t, int c, double cycle) {
+    public static void sleighAcross(Painter g, int x, int y, int w, double t, int c, double cycle) {
         double p = t % cycle / 14.0;
         if (p > 1.0) {
             return;

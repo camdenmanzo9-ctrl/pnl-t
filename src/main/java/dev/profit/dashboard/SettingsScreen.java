@@ -909,7 +909,7 @@ extends Screen {
         guiGraphicsExtractor.pose().pushMatrix();
         guiGraphicsExtractor.pose().translate((float)(this.wx + 10), (float)(this.wy + 8));
         guiGraphicsExtractor.pose().scale(1.35f, 1.35f);
-        Fonts.draw(guiGraphicsExtractor, this.font, "DonutGambleTracker", 0, 0, -1, 1.0f, true);
+        guiGraphicsExtractor.text(this.font, "DonutGambleTracker", 0, 0, -1, true);
         guiGraphicsExtractor.pose().popMatrix();
         if (Settings.S.settingsRainbowHeader) {
             double d = (double)System.nanoTime() / 8.0E9;

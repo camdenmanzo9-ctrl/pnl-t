@@ -91,9 +91,11 @@ public final class Settings {
     public boolean dashboardFullscreen = false;
     public boolean settingsBlackBackdrop = false;
     public boolean settingsColoredTabs = true;
+    public int boardPos = 4;
     public int boardX = 8;
     public int boardY = 32;
     public float boardSize = 1.0f;
+    public int boardOpacity = 60;
     public String boardIgn = "2amsnowy";
     public String boardMax = "2 BILLION MAX";
     public List<BoardTier> boardTiers = Settings.defaultTiers();

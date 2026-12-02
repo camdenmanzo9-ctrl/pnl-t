@@ -72,6 +72,7 @@ extends Screen {
         this.button(this.width - 116, n, 50, "Reset", () -> {
             OverlayLayout.Panel panel = this.panels.get(this.selected);
             if (panel.available()) {
+                this.remember(this.selected);
                 panel.reset();
                 panel.save();
             }
@@ -85,9 +86,61 @@ extends Screen {
         });
     }
 
+    // ---- undo (Ctrl+Z): remembers where a HUD was before each move, resize or reset ----
+    private final java.util.ArrayDeque<Object[]> undo = new java.util.ArrayDeque<Object[]>();   // {panel index, box, size}
+
+    private void remember(int index) {
+        OverlayLayout.Panel p = this.panels.get(index);
+        if (!p.available()) return;
+        this.undo.push(new Object[]{index, p.bounds(this.minecraft), p.size()});
+        while (this.undo.size() > 50) this.undo.removeLast();
+    }
+
+    private void undoLast() {
+        Object[] u = this.undo.poll();
+        if (u == null) return;
+        OverlayLayout.Panel p = this.panels.get((Integer) u[0]);
+        OverlayGeometry.Box b = (OverlayGeometry.Box) u[1];
+        p.resize(this.minecraft, (Float) u[2]);
+        p.move(this.minecraft, b.x(), b.y());
+        p.save();
+        this.selected = (Integer) u[0];
+    }
+
+    // ---- alignment guides: snap to screen center/edges and to other HUDs while dragging ----
+    private final java.util.List<int[]> guides = new java.util.ArrayList<int[]>();   // {vertical?1:0, position}
+
+    private int align(int pos, int size, boolean vertical, int screen) {
+        int best = pos;
+        int bestD = 5;   // snaps when within 4 pixels
+        int line = Integer.MIN_VALUE;
+        java.util.List<int[]> targets = new java.util.ArrayList<int[]>();   // {target position for our left/top, guide line}
+        targets.add(new int[]{screen / 2 - size / 2, screen / 2});
+        targets.add(new int[]{4, 4});
+        targets.add(new int[]{screen - size - 4, screen - 4});
+        for (OverlayLayout.Panel o : this.panels) {
+            if (o == this.dragging || !o.available() || !o.active()) continue;
+            OverlayGeometry.Box b = o.bounds(this.minecraft);
+            int a = vertical ? b.x() : b.y();
+            int l = vertical ? b.w() : b.h();
+            targets.add(new int[]{a, a});                       // left to left
+            targets.add(new int[]{a + l - size, a + l});        // right to right
+            targets.add(new int[]{a + l + 4, a + l + 2});       // just after it
+            targets.add(new int[]{a - size - 4, a - 2});        // just before it
+            targets.add(new int[]{a + l / 2 - size / 2, a + l / 2});   // centers
+        }
+        for (int[] t : targets) {
+            int d = Math.abs(pos - t[0]);
+            if (d < bestD) { bestD = d; best = t[0]; line = t[1]; }
+        }
+        if (line != Integer.MIN_VALUE) this.guides.add(new int[]{vertical ? 1 : 0, line});
+        return best;
+    }
+
     private void changeSize(float f) {
         OverlayLayout.Panel panel = this.panels.get(this.selected);
         if (panel.available()) {
+            this.remember(this.selected);
             panel.resize(this.minecraft, panel.size() + f);
             panel.save();
         }
@@ -95,6 +148,7 @@ extends Screen {
 
     private void begin(int n, MouseButtonEvent mouseButtonEvent, boolean bl) {
         this.selected = n;
+        this.remember(n);
         this.dragging = this.panels.get(n);
         this.start = this.dragging.bounds(this.minecraft);
         this.initialSize = this.dragging.size();
@@ -107,6 +161,7 @@ extends Screen {
         if (this.dragging != null) {
             this.dragging.save();
             this.dragging = null;
+            this.guides.clear();
         }
     }
 
@@ -147,8 +202,15 @@ extends Screen {
             this.dragging.move(this.minecraft, this.start.x(), this.start.y());
         } else {
             OverlayGeometry.Box box = this.dragging.bounds(this.minecraft);
+            this.guides.clear();
             int n = OverlayGeometry.clamp(OverlayGeometry.snap(mouseButtonEvent.x() - this.grabX, Settings.S.overlaySnap), box.w(), this.width);
             int n2 = OverlayGeometry.clamp(OverlayGeometry.snap(mouseButtonEvent.y() - this.grabY, Settings.S.overlaySnap), box.h(), this.height);
+            if (!Settings.S.overlaySnap) {   // smart guides when grid snap is off (hold Alt to place freely)
+                if (!this.altDown) {
+                    n = OverlayGeometry.clamp(this.align(n, box.w(), true, this.width), box.w(), this.width);
+                    n2 = OverlayGeometry.clamp(this.align(n2, box.h(), false, this.height), box.h(), this.height);
+                }
+            }
             this.dragging.move(this.minecraft, n, n2);
         }
         return true;
@@ -165,7 +227,15 @@ extends Screen {
     public boolean keyPressed(KeyEvent keyEvent) {
         OverlayLayout.Panel panel = this.panels.get(this.selected);
         int n = keyEvent.key();
+        if (n == 342 || n == 346) {
+            this.altDown = true;
+        }
+        if (n == 90 && (keyEvent.modifiers() & 2) != 0) {   // Ctrl+Z
+            this.undoLast();
+            return true;
+        }
         if (panel.available() && n >= 262 && n <= 265) {
+            this.remember(this.selected);
             int n2 = (keyEvent.modifiers() & 1) != 0 ? 10 : 1;
             OverlayGeometry.Box box = panel.bounds(this.minecraft);
             int n3 = box.x() + (n == 262 ? n2 : (n == 263 ? -n2 : 0));
@@ -175,11 +245,21 @@ extends Screen {
             return true;
         }
         if (n == 82 && panel.available()) {
+            this.remember(this.selected);
             panel.reset();
             panel.save();
             return true;
         }
         return super.keyPressed(keyEvent);
+    }
+
+    private boolean altDown;
+
+    public boolean keyReleased(KeyEvent keyEvent) {
+        if (keyEvent.key() == 342 || keyEvent.key() == 346) {
+            this.altDown = false;
+        }
+        return super.keyReleased(keyEvent);
     }
 
     public void onClose() {
@@ -226,6 +306,20 @@ extends Screen {
     public void extractRenderState(GuiGraphicsExtractor guiGraphicsExtractor, int n, int n2, float f) {
         super.extractRenderState(guiGraphicsExtractor, n, n2, f);
         OverlayLayout.Panel panel = this.panels.get(this.selected);
+        for (OverlayLayout.Panel other : this.panels) {   // faint outline on every other HUD so you can see them all
+            if (other == panel || !other.available() || !other.active()) continue;
+            OverlayGeometry.Box b = other.bounds(this.minecraft);
+            int c = 0x55FFFFFF;
+            guiGraphicsExtractor.fill(b.x(), b.y(), b.x() + b.w(), b.y() + 1, c);
+            guiGraphicsExtractor.fill(b.x(), b.y() + b.h() - 1, b.x() + b.w(), b.y() + b.h(), c);
+            guiGraphicsExtractor.fill(b.x(), b.y(), b.x() + 1, b.y() + b.h(), c);
+            guiGraphicsExtractor.fill(b.x() + b.w() - 1, b.y(), b.x() + b.w(), b.y() + b.h(), c);
+            this.text(guiGraphicsExtractor, other.name, b.x() + 3, b.y() - 9, 0xAAFFFFFF, 0.6f, false);
+        }
+        for (int[] gl : this.guides) {   // alignment lines while dragging
+            if (gl[0] == 1) guiGraphicsExtractor.fill(gl[1], 0, gl[1] + 1, this.height, 0xCCFF4FD8);
+            else guiGraphicsExtractor.fill(0, gl[1], this.width, gl[1] + 1, 0xCCFF4FD8);
+        }
         this.drawPanel(guiGraphicsExtractor, panel, true);
         guiGraphicsExtractor.fill(0, this.height - 63, this.width, this.height, -284355551);
         this.panelButton.setMessage((Component)Component.literal((String)("Panel: " + panel.name)));
@@ -236,7 +330,7 @@ extends Screen {
             this.text(guiGraphicsExtractor, string, b.getX() + (b.getWidth() - Fonts.width(this.font, string, 0.9f, true)) / 2, b.getY() + 6, -985860, 0.9f, true);
         }
         this.text(guiGraphicsExtractor, Math.round(panel.size() * 100.0f) + "%", 65, this.height - 23, this.accent(), 0.9f, true);
-        String string = panel.available() ? "Drag to move \u00b7 corner to resize \u00b7 arrows for precision" : "Install Balance HUD to edit this panel";
+        String string = panel.available() ? "Drag to move \u00b7 corner to resize \u00b7 arrows nudge \u00b7 Ctrl+Z undo \u00b7 hold Alt to skip guides" : "Install Balance HUD to edit this panel";
         if (this.width > 650) {
             this.text(guiGraphicsExtractor, string, 334, this.height - 23, -4931116, 0.7f, false);
         }

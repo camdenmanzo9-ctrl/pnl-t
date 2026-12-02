@@ -62,14 +62,34 @@ extends Screen {
         return (Button)this.addWidget(button2);
     }
 
+    // one floating toolbar, centered at the bottom
+    private int barX, barY, barW;
+    private int sizeLabelX;
+    private Button doneButton;
+
     protected void init() {
         this.buttons.clear();
-        int n = this.height - 56;
-        this.button(216, n + 27, 108, "Edit game text", () -> this.minecraft.setScreen((Screen)new BoardSettingsScreen(this)));
-        this.panelButton = this.button(8, n, Math.max(96, Math.min(200, this.width - 140)), "", () -> {
-            this.selected = (this.selected + 1) % this.panels.size();
+        int gap = 4, sep = 10;
+        int panelW = Math.max(90, Math.min(140, this.width - 360));
+        this.barW = 8 + panelW + sep + 20 + 36 + 20 + sep + 60 + gap + 76 + gap + 50 + sep + 52 + 8;
+        this.barX = (this.width - this.barW) / 2;
+        this.barY = this.height - 34;
+        int x = this.barX + 8, y = this.barY + 5;
+        this.panelButton = this.button(x, y, panelW, "", () -> this.selected = (this.selected + 1) % this.panels.size());
+        x += panelW + sep;
+        this.button(x, y, 20, "\u2212", () -> this.changeSize(-0.05f));
+        this.sizeLabelX = x + 20;
+        x += 20 + 36;
+        this.button(x, y, 20, "+", () -> this.changeSize(0.05f));
+        x += 20 + sep;
+        this.snapButton = this.button(x, y, 60, "", () -> {
+            Settings.S.overlaySnap = !Settings.S.overlaySnap;
+            Settings.save();
         });
-        this.button(this.width - 116, n, 50, "Reset", () -> {
+        x += 60 + gap;
+        this.button(x, y, 76, "Game text", () -> this.minecraft.setScreen((Screen) new BoardSettingsScreen(this)));
+        x += 76 + gap;
+        this.button(x, y, 50, "Reset", () -> {
             OverlayLayout.Panel panel = this.panels.get(this.selected);
             if (panel.available()) {
                 this.remember(this.selected);
@@ -77,14 +97,10 @@ extends Screen {
                 panel.save();
             }
         });
-        this.button(this.width - 60, n, 52, "Done", this::onClose);
-        this.button(8, n + 27, 22, "\u2212", () -> this.changeSize(-0.05f));
-        this.button(34, n + 27, 22, "+", () -> this.changeSize(0.05f));
-        this.snapButton = this.button(128, n + 27, 76, "", () -> {
-            Settings.S.overlaySnap = !Settings.S.overlaySnap;
-            Settings.save();
-        });
+        x += 50 + sep;
+        this.doneButton = this.button(x, y, 52, "Done", this::onClose);
     }
+
 
     // ---- undo (Ctrl+Z): remembers where a HUD was before each move, resize or reset ----
     private final java.util.ArrayDeque<Object[]> undo = new java.util.ArrayDeque<Object[]>();   // {panel index, box, size}
@@ -294,46 +310,62 @@ extends Screen {
                 this.text(guiGraphicsExtractor, "Empty / disabled preview", box.x() + 6, box.y() + 18, -4537132, 0.7f, false);
             }
         }
-        guiGraphicsExtractor.fill(box.x(), box.y(), box.x() + box.w(), box.y() + 1, n);
-        guiGraphicsExtractor.fill(box.x(), box.y() + box.h() - 1, box.x() + box.w(), box.y() + box.h(), n);
-        guiGraphicsExtractor.fill(box.x(), box.y(), box.x() + 1, box.y() + box.h(), n);
-        guiGraphicsExtractor.fill(box.x() + box.w() - 1, box.y(), box.x() + box.w(), box.y() + box.h(), n);
-        guiGraphicsExtractor.fill(box.x() + box.w() - 8, box.y() + box.h() - 8, box.x() + box.w(), box.y() + box.h(), n);
-        guiGraphicsExtractor.fill(box.x() + box.w() - 6, box.y() + box.h() - 5, box.x() + box.w() - 1, box.y() + box.h() - 4, -15656924);
-        guiGraphicsExtractor.fill(box.x() + box.w() - 5, box.y() + box.h() - 6, box.x() + box.w() - 4, box.y() + box.h() - 1, -15656924);
+        this.outline(guiGraphicsExtractor, box, n);
+        OverviewScreen.round(guiGraphicsExtractor, box.x() + box.w() - 6, box.y() + box.h() - 6, 8, 8, 4, n);   // round resize handle
     }
 
     public void extractRenderState(GuiGraphicsExtractor guiGraphicsExtractor, int n, int n2, float f) {
         super.extractRenderState(guiGraphicsExtractor, n, n2, f);
         OverlayLayout.Panel panel = this.panels.get(this.selected);
-        for (OverlayLayout.Panel other : this.panels) {   // faint outline on every other HUD so you can see them all
+        for (OverlayLayout.Panel other : this.panels) {   // faint outline on every other HUD; name shows when you hover it
             if (other == panel || !other.available() || !other.active()) continue;
             OverlayGeometry.Box b = other.bounds(this.minecraft);
-            int c = 0x55FFFFFF;
-            guiGraphicsExtractor.fill(b.x(), b.y(), b.x() + b.w(), b.y() + 1, c);
-            guiGraphicsExtractor.fill(b.x(), b.y() + b.h() - 1, b.x() + b.w(), b.y() + b.h(), c);
-            guiGraphicsExtractor.fill(b.x(), b.y(), b.x() + 1, b.y() + b.h(), c);
-            guiGraphicsExtractor.fill(b.x() + b.w() - 1, b.y(), b.x() + b.w(), b.y() + b.h(), c);
-            this.text(guiGraphicsExtractor, other.name, b.x() + 3, b.y() - 9, 0xAAFFFFFF, 0.6f, false);
+            this.outline(guiGraphicsExtractor, b, 0x40FFFFFF);
+            if (b.contains(n, n2)) this.label(guiGraphicsExtractor, other.name, b, 0xCC2A2F3A, 0xFFE6E9EF);
         }
         for (int[] gl : this.guides) {   // alignment lines while dragging
             if (gl[0] == 1) guiGraphicsExtractor.fill(gl[1], 0, gl[1] + 1, this.height, 0xCCFF4FD8);
             else guiGraphicsExtractor.fill(0, gl[1], this.width, gl[1] + 1, 0xCCFF4FD8);
         }
         this.drawPanel(guiGraphicsExtractor, panel, true);
-        guiGraphicsExtractor.fill(0, this.height - 63, this.width, this.height, -284355551);
-        this.panelButton.setMessage((Component)Component.literal((String)("Panel: " + panel.name)));
-        this.snapButton.setMessage((Component)Component.literal((String)("Snap: " + (Settings.S.overlaySnap ? "ON" : "OFF"))));
+        if (panel.available()) this.label(guiGraphicsExtractor, panel.name, panel.bounds(this.minecraft), this.accent(), 0xFF0E1116);
+        // toolbar
+        OverviewScreen.round(guiGraphicsExtractor, this.barX - 1, this.barY - 1, this.barW + 2, 32, 9, 0x33FFFFFF);
+        OverviewScreen.round(guiGraphicsExtractor, this.barX, this.barY, this.barW, 30, 8, 0xF00E1116);
+        this.panelButton.setMessage((Component) Component.literal(panel.name + "  \u203a"));
+        this.snapButton.setMessage((Component) Component.literal("Grid " + (Settings.S.overlaySnap ? "on" : "off")));
         for (Button b : this.buttons) {
-            OverviewScreen.round(guiGraphicsExtractor, b.getX(), b.getY(), b.getWidth(), b.getHeight(), 3, b.isMouseOver((double)n, (double)n2) ? -13285793 : -14470840);
-            String string = b.getMessage().getString();
-            this.text(guiGraphicsExtractor, string, b.getX() + (b.getWidth() - Fonts.width(this.font, string, 0.9f, true)) / 2, b.getY() + 6, -985860, 0.9f, true);
+            boolean hover = b.isMouseOver((double) n, (double) n2);
+            boolean done = b == this.doneButton;
+            int bg = done ? (hover ? OverviewScreen.alpha(this.accent(), 255) : OverviewScreen.alpha(this.accent(), 220)) : hover ? 0xFF2A303B : 0xFF1A1F27;
+            OverviewScreen.round(guiGraphicsExtractor, b.getX(), b.getY(), b.getWidth(), b.getHeight(), 5, bg);
+            String label = b.getMessage().getString();
+            this.text(guiGraphicsExtractor, label, b.getX() + (b.getWidth() - Fonts.width(this.font, label, 0.8f, true)) / 2, b.getY() + 6, done ? 0xFF0E1116 : 0xFFE6E9EF, 0.8f, true);
         }
-        this.text(guiGraphicsExtractor, Math.round(panel.size() * 100.0f) + "%", 65, this.height - 23, this.accent(), 0.9f, true);
-        String string = panel.available() ? "Drag to move \u00b7 corner to resize \u00b7 arrows nudge \u00b7 Ctrl+Z undo \u00b7 hold Alt to skip guides" : "Install Balance HUD to edit this panel";
-        if (this.width > 650) {
-            this.text(guiGraphicsExtractor, string, 334, this.height - 23, -4931116, 0.7f, false);
+        for (int sx : new int[]{this.panelButton.getX() + this.panelButton.getWidth() + 5, this.snapButton.getX() - 5, this.doneButton.getX() - 5}) {
+            guiGraphicsExtractor.fill(sx, this.barY + 8, sx + 1, this.barY + 22, 0x22FFFFFF);
         }
+        String pct = Math.round(panel.size() * 100.0f) + "%";
+        this.text(guiGraphicsExtractor, pct, this.sizeLabelX + (36 - Fonts.width(this.font, pct, 0.8f, true)) / 2, this.barY + 11, 0xFFE6E9EF, 0.8f, true);
+        if (this.dragging == null) {
+            String hint = panel.available() ? "Drag to move \u00b7 corner to resize \u00b7 arrows nudge \u00b7 Ctrl+Z undo \u00b7 Alt skips guides" : "Install Balance HUD to edit this panel";
+            this.text(guiGraphicsExtractor, hint, (this.width - Fonts.width(this.font, hint, 0.6f, false)) / 2, this.barY - 11, 0x99FFFFFF, 0.6f, false);
+        }
+    }
+
+    private void outline(GuiGraphicsExtractor g, OverlayGeometry.Box b, int c) {
+        g.fill(b.x() + 1, b.y(), b.x() + b.w() - 1, b.y() + 1, c);
+        g.fill(b.x() + 1, b.y() + b.h() - 1, b.x() + b.w() - 1, b.y() + b.h(), c);
+        g.fill(b.x(), b.y() + 1, b.x() + 1, b.y() + b.h() - 1, c);
+        g.fill(b.x() + b.w() - 1, b.y() + 1, b.x() + b.w(), b.y() + b.h() - 1, c);
+    }
+
+    /** Small name pill sitting on top of a HUD's outline. */
+    private void label(GuiGraphicsExtractor g, String name, OverlayGeometry.Box b, int bg, int fg) {
+        int w = Fonts.width(this.font, name, 0.6f, true) + 8;
+        int y = b.y() >= 11 ? b.y() - 11 : b.y() + b.h() + 2;
+        OverviewScreen.round(g, b.x(), y, w, 10, 3, bg);
+        this.text(g, name, b.x() + 4, y + 2, fg, 0.6f, true);
     }
 }
 

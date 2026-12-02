@@ -6,7 +6,12 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.mojang.blaze3d.platform.NativeImage;
 import com.sun.jna.ptr.IntByReference;
+import java.io.InputStream;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.resources.Identifier;
 import java.net.URI;
 import java.net.URLEncoder;
 import java.net.http.HttpClient;
@@ -22,8 +27,8 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 /**
  * Spotify "Now Playing" card for Spotify on this PC. No login, no account, works with free Spotify. Windows only.
  *
- * Reads the Spotify window title ("Artist - Song"). The song's length is looked up on lrclib.net (a free
- * public music site; only the song name and artist are sent, no login). Time played is counted by the mod:
+ * Reads the Spotify window title ("Artist - Song"). The song's length is looked up on lrclib.net and the album
+ * cover on Apple's public iTunes search (free public sites; only the song name and artist are sent, no login). Time played is counted by the mod:
  * it starts when the song changes and pauses while Spotify is paused. No scripts run.
  *
  * Read only: nothing here controls Spotify, and nothing touches Minecraft, your account, or the server.
@@ -31,7 +36,8 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 final class Spotify {
     private Spotify() { }
 
-    static final int W = 170, H = 44;   // smaller, cleaner card: song, artist, bar, time
+    static final int W = 206, H = 58;   // cover on the left, song + buttons + bar on the right
+    private static final int ART = 46;
     private static final int GREEN = 0xFF1DB954, GRAY = 0xFF9AA0A6;
     private static final boolean WINDOWS = System.getProperty("os.name", "").toLowerCase(Locale.ROOT).startsWith("windows");
 
@@ -45,6 +51,11 @@ final class Spotify {
     private static volatile String songKey = null;
     private static volatile long elapsedMs = 0, lastTick = 0;
     private static volatile long lengthMs = 0;            // 0 = not known (yet)
+    // album cover: downloaded in the background, turned into a texture on the render thread
+    private static final Identifier ART_ID = Identifier.fromNamespaceAndPath("bettors_dashboard", "spotify_cover");
+    private static volatile NativeImage pendingArt = null;
+    private static volatile boolean hasArt = false;
+    private static DynamicTexture artTex;
     private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(8)).build();
 
     static synchronized void start() {
@@ -102,7 +113,8 @@ final class Spotify {
                 elapsedMs = 0;
                 lengthMs = 0;
                 String a = artist, s = title;
-                Thread lookup = new Thread(() -> lookUpLength(key, a, s), "Spotify song length");
+                hasArt = false;
+                Thread lookup = new Thread(() -> { lookUpLength(key, a, s); lookUpCover(key, a, s); }, "Spotify song info");
                 lookup.setDaemon(true);
                 lookup.start();
             } else if (lastTick > 0) {
@@ -110,8 +122,9 @@ final class Spotify {
             }
             lastTick = now;
         } else {
-            title = null;
-            lastTick = 0;   // paused: the timer stops
+            playing = false;  // paused (Spotify shows its own name as the title): keep the last song on the card
+            if (!running) title = null;
+            lastTick = 0;     // the timer stops
         }
     }
 
@@ -130,6 +143,50 @@ final class Spotify {
             }
             if (sec > 0 && key.equals(songKey)) lengthMs = (long) (sec * 1000);
         } catch (Throwable ignored) { }
+    }
+
+    /** Album cover from Apple's public iTunes search (64x64). Only the song name and artist are sent. */
+    private static void lookUpCover(String key, String artist, String title) {
+        try {
+            HttpResponse<String> r = get("https://itunes.apple.com/search?entity=song&limit=1&term=" + enc(artist + " " + title));
+            if (r.statusCode() != 200) return;
+            JsonObject o = JsonParser.parseString(r.body()).getAsJsonObject();
+            JsonArray res = o.getAsJsonArray("results");
+            if (res == null || res.size() == 0) return;
+            JsonObject song = res.get(0).getAsJsonObject();
+            if (!song.has("artworkUrl100")) return;
+            String url = song.get("artworkUrl100").getAsString().replace("100x100bb.jpg", "128x128bb.png");
+            HttpResponse<InputStream> img = HTTP.send(HttpRequest.newBuilder(URI.create(url)).header("User-Agent", "DonutGambleTracker (Minecraft mod)")
+                    .timeout(Duration.ofSeconds(10)).GET().build(), HttpResponse.BodyHandlers.ofInputStream());
+            if (img.statusCode() != 200) return;
+            NativeImage src;
+            try (InputStream in = img.body()) { src = NativeImage.read(in); }
+            if (!key.equals(songKey)) { src.close(); return; }
+            NativeImage old = pendingArt;
+            pendingArt = src;
+            if (old != null) old.close();
+        } catch (Throwable ignored) { }
+    }
+
+    /** Render thread: copy a freshly downloaded cover into the 64x64 texture. */
+    private static void uploadArt() {
+        NativeImage src = pendingArt;
+        if (src == null) return;
+        pendingArt = null;
+        try {
+            if (artTex == null) {
+                artTex = new DynamicTexture("Spotify cover", 64, 64, true);
+                Minecraft.getInstance().getTextureManager().register(ART_ID, artTex);
+            }
+            NativeImage dst = artTex.getPixels();
+            int sw = src.getWidth(), sh = src.getHeight();
+            for (int y = 0; y < 64; y++) for (int x = 0; x < 64; x++) dst.setPixel(x, y, src.getPixel(x * sw / 64, y * sh / 64) | 0xFF000000);
+            artTex.upload();
+            hasArt = true;
+        } catch (Throwable ignored) {
+        } finally {
+            src.close();
+        }
     }
 
     private static double seconds(JsonElement e) {
@@ -166,32 +223,70 @@ final class Spotify {
     }
 
     static void draw(GuiGraphicsExtractor g, Font font, int x, int y, float f) {
+        uploadArt();
         g.pose().pushMatrix();
         g.pose().translate(x, y);
         g.pose().scale(f, f);
         box(g, W, H);
         String t = title;
         if (t == null) {
-            String msg = !WINDOWS ? "Only works on Windows" : running ? "Spotify paused" : "Open Spotify on this PC";
-            Fonts.draw(g, font, msg, 8, 18, GRAY, 0.75f, false);
+            String msg = !WINDOWS ? "Only works on Windows" : "Open Spotify on this PC";
+            Fonts.draw(g, font, msg, 10, 25, GRAY, 0.75f, false);
             g.pose().popMatrix();
             return;
         }
-        Fonts.draw(g, font, fit(font, t, W - 16, 1.0f, true), 8, 7, 0xFFFFFFFF, 1.0f, true);
-        Fonts.draw(g, font, fit(font, artist, W - 16, 0.72f, false), 8, 19, GRAY, 0.72f, false);
-        int bw = W - 16;
-        g.fill(8, 30, 8 + bw, 32, 0xFF2A2F36);
+        // cover
+        int ax = 6, ay = 6;
+        if (hasArt) {
+            g.pose().pushMatrix();
+            g.pose().translate(ax, ay);
+            g.pose().scale(ART / 64f, ART / 64f);
+            g.blit(RenderPipelines.GUI_TEXTURED, ART_ID, 0, 0, 0f, 0f, 64, 64, 64, 64);
+            g.pose().popMatrix();
+        } else {
+            OverviewScreen.round(g, ax, ay, ART, ART, 5, 0xFF1C222B);
+            Fonts.draw(g, font, "\u266a", ax + ART / 2 - 5, ay + ART / 2 - 8, GRAY, 1.6f, true);
+        }
+        int tx = ax + ART + 9;
+        int right = W - 8;
+        // top line: SPOTIFY ... PLAYING / PAUSED
+        Fonts.draw(g, font, "SPOTIFY", tx, 7, GRAY, 0.5f, true);
+        String state = playing ? "PLAYING" : "PAUSED";
+        Fonts.draw(g, font, state, right - Fonts.width(font, state, 0.5f, true), 7, playing ? GREEN : GRAY, 0.5f, true);
+        // round buttons (show play state; the card itself can't be clicked while you play)
+        int bx2 = right - 15, bx1 = bx2 - 19, by = 17;
+        OverviewScreen.round(g, bx1, by, 15, 15, 7, 0xFF6EE7A0);
+        OverviewScreen.round(g, bx2, by, 15, 15, 7, 0xFF6EE7A0);
+        int ink = 0xFF0E1116;
+        if (playing) {   // pause bars
+            g.fill(bx1 + 5, by + 4, bx1 + 7, by + 11, ink);
+            g.fill(bx1 + 8, by + 4, bx1 + 10, by + 11, ink);
+        } else {         // play triangle
+            for (int i = 0; i < 4; i++) g.fill(bx1 + 6, by + 4 + i, bx1 + 7 + i, by + 5 + i, ink);
+            for (int i = 0; i < 3; i++) g.fill(bx1 + 6, by + 8 + i, bx1 + 9 - i, by + 9 + i, ink);
+        }
+        for (int i = 0; i < 3; i++) g.fill(bx2 + 4, by + 4 + i, bx2 + 5 + i, by + 5 + i, ink);   // skip: triangle + bar
+        for (int i = 0; i < 3; i++) g.fill(bx2 + 4, by + 7 + i, bx2 + 7 - i, by + 8 + i, ink);
+        g.fill(bx2 + 9, by + 4, bx2 + 11, by + 11, ink);
+        // song + artist
+        int textMax = bx1 - 6 - tx;
+        Fonts.draw(g, font, fit(font, t, textMax, 1.0f, true), tx, 16, 0xFFFFFFFF, 1.0f, true);
+        Fonts.draw(g, font, fit(font, artist, textMax, 0.72f, false), tx, 28, GRAY, 0.72f, false);
+        // progress bar with a knob
+        int barY = 40, bw = right - tx;
+        g.fill(tx, barY, tx + bw, barY + 2, 0xFF2A2F36);
         long pos = elapsedMs + (lastTick > 0 ? Math.min(3000L, System.currentTimeMillis() - lastTick) : 0);   // smooth between checks
         long len = lengthMs;
         if (len > 0) {
             pos = Math.min(pos, len);
             int fill = (int) (bw * (double) pos / len);
-            if (fill > 0) g.fill(8, 30, 8 + fill, 32, GREEN);
+            if (fill > 0) g.fill(tx, barY, tx + fill, barY + 2, 0xFFE6E9EF);
+            OverviewScreen.round(g, tx + fill - 2, barY - 1, 5, 5, 2, 0xFFFFFFFF);
             String left = "-" + time(len - pos);
-            Fonts.draw(g, font, left, W - 8 - Fonts.width(font, left, 0.55f, false), 35, GRAY, 0.55f, false);
-            Fonts.draw(g, font, time(pos) + " / " + time(len), 8, 35, GRAY, 0.55f, false);
+            Fonts.draw(g, font, time(pos), tx, barY + 6, GRAY, 0.55f, false);
+            Fonts.draw(g, font, left, right - Fonts.width(font, left, 0.55f, false), barY + 6, GRAY, 0.55f, false);
         } else {
-            Fonts.draw(g, font, time(pos), 8, 35, GRAY, 0.55f, false);
+            Fonts.draw(g, font, time(pos), tx, barY + 6, GRAY, 0.55f, false);
         }
         g.pose().popMatrix();
     }

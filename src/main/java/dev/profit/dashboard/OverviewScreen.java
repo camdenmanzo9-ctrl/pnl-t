@@ -177,7 +177,7 @@ extends Screen {
         lArray[2] = 604800000L;
         lArray[3] = 2592000000L;
         RANGES = lArray;
-        TAB_LABELS = new String[]{"Dashboard", "Players", "Payments", "Auctions", "Streamer", "General", "Overlay", "Settings", "Sessions", "Profiles"};
+        TAB_LABELS = new String[]{"Dashboard", "Players", "Payments", "Auctions", "Streamer", "General", "Overlay", "Settings", "Sessions"};
         tab = 0;
         range = 2;
         filter = 0;
@@ -390,7 +390,7 @@ extends Screen {
             this.bindingKey = false;
             return true;
         }
-        EditBox[] editBoxArray = new EditBox[]{this.searchBox, this.itemSearch, this.nameBox, this.qtyBox, this.secBox, this.hexBox, this.profileBox};
+        EditBox[] editBoxArray = new EditBox[]{this.searchBox, this.itemSearch, this.nameBox, this.qtyBox, this.secBox, this.hexBox};
         int n2 = editBoxArray.length;
         int n3 = 0;
         while (n3 < n2) {
@@ -469,7 +469,6 @@ extends Screen {
         this.wlBack = null;
         this.itemSearch = null;
         this.nameBox = null;
-        this.profileBox = null;
         this.qtyBox = null;
         this.secBox = null;
         this.hexBox = null;
@@ -493,9 +492,6 @@ extends Screen {
             }
             if (n6 == 4) {
                 button.setY(this.fy + 36 + 5 * n5);   // Streamer is last
-            }
-            if (n6 == 9) {
-                button.setY(this.fy + this.fh - 96);   // Profiles sits above Overlay
             }
             button.setHeight(18);
             this.tabButtons.add(button);
@@ -595,8 +591,6 @@ extends Screen {
             this.initStreamer();
         } else if (tab == 5) {
             this.initGeneral();
-        } else if (tab == 9) {
-            this.initProfiles();
         } else if (tab == 7) {
             this.embeddedSettings = new SettingsScreen(this);
             n9 = Math.min(520, this.fw - 20);
@@ -863,10 +857,6 @@ extends Screen {
                 this.drawSessions(guiGraphicsExtractor, n, n2);
                 break;
             }
-            case 9: {
-                this.drawProfiles(guiGraphicsExtractor, n, n2);
-                break;
-            }
             case 3: {
                 this.drawAuctions(guiGraphicsExtractor, n, n2);
                 break;
@@ -1007,14 +997,6 @@ extends Screen {
                 guiGraphicsExtractor.fill(n2 + 3, n5 + 6, n2 + 5, n5 + 8, n4);
                 break;
             }
-            case 9: {   // profile: head + shoulders
-                guiGraphicsExtractor.fill(n2 + 3, n5, n2 + 5, n5 + 1, n4);
-                guiGraphicsExtractor.fill(n2 + 2, n5 + 1, n2 + 6, n5 + 4, n4);
-                guiGraphicsExtractor.fill(n2 + 3, n5 + 4, n2 + 5, n5 + 5, n4);
-                guiGraphicsExtractor.fill(n2 + 1, n5 + 6, n2 + 7, n5 + 7, n4);
-                guiGraphicsExtractor.fill(n2, n5 + 7, n2 + 8, n5 + 8, n4);
-                break;
-            }
             case 8: {   // smooth round clock
                 OverviewScreen.clockIcon(guiGraphicsExtractor, n2 + 4, n3, n4);
                 break;
@@ -1062,94 +1044,6 @@ extends Screen {
             String string = bl ? "CLICK AGAIN" : (bl2 ? "END SESSION" : "START SESSION");
             OverviewScreen.refreshIcon(guiGraphicsExtractor, n5 + 8, n6 + n8 / 2, bl ? -41385 : -30054);
             this.text(guiGraphicsExtractor, string, n5 + 17, n6 + (n8 - 7) / 2, bl ? -41385 : -30054, 0.7f, true);
-        }
-    }
-
-    // ---------- Profiles: saved versions of your game text overlay ----------
-    private EditBox profileBox;
-    private Button profileClick;
-    private Button profileSave;
-    private static String profileName = "";
-    private final List<Object[]> profileRows = new ArrayList<Object[]>();   // {profile, load button, delete button}
-    private Profiles.Profile profileConfirm;
-    private long profileConfirmUntil;
-    private String profileMsg = "";
-
-    private void initProfiles() {
-        this.profileRows.clear();
-        int[] p = this.payPanel();
-        int top = this.contentY() + 30;
-        int fieldW = Math.min(260, this.fw - 140);
-        this.profileBox = this.hiddenBox(profileName, 32, null, v -> profileName = v);
-        this.profileClick = this.btn("", this.fx + 10, top + 12, fieldW, () -> this.pendingFocus = this.profileBox);
-        this.profileClick.setHeight(16);
-        this.profileSave = this.btn("Save current", this.fx + 16 + fieldW, top + 12, 90, () -> {
-            String name = profileName.trim();
-            if (name.isEmpty()) {
-                this.profileMsg = "Type a name first";
-                return;
-            }
-            Profiles.saveCurrent(name);
-            this.profileMsg = "Saved \"" + name + "\"";
-            profileName = "";
-            this.rebuildWidgets();
-        });
-        int y = p[1] + 32;
-        for (Profiles.Profile pr : Profiles.all()) {
-            if (y + 20 > p[1] + p[3] - 6) break;
-            Button load = this.btn("Use", p[0] + p[2] - 96, y, 50, () -> {
-                Profiles.apply(pr);
-                this.profileMsg = "Now using \"" + pr.name + "\"";
-            });
-            Button del = this.btn("Delete", p[0] + p[2] - 42, y, 32, () -> {
-                long now = System.currentTimeMillis();
-                if (this.profileConfirm == pr && now < this.profileConfirmUntil) {
-                    Profiles.delete(pr);
-                    this.profileConfirm = null;
-                    this.profileMsg = "Deleted \"" + pr.name + "\"";
-                    this.rebuildWidgets();
-                } else {
-                    this.profileConfirm = pr;
-                    this.profileConfirmUntil = now + 3000L;
-                }
-            });
-            this.profileRows.add(new Object[]{pr, load, del, y});
-            y += 22;
-        }
-    }
-
-    private void drawProfiles(GuiGraphicsExtractor g, int mx, int my) {
-        int top = this.pageTitle(g, "Profiles", "Save your game text overlay (name, max bet, games, spot on screen) and switch between them.");
-        int fieldW = Math.min(260, this.fw - 140);
-        this.inputField(g, "NEW PROFILE NAME", this.fx + 10, top, fieldW, this.profileBox, "e.g. Blackjack night");
-        if (this.profileSave != null) this.pill(g, this.profileSave, false, mx, my);
-        if (!this.profileMsg.isEmpty()) {
-            this.text(g, this.profileMsg, this.fx + 16 + fieldW + 98, top + 16, -7696482, 0.72f, false);
-        }
-        int[] p = this.payPanel();
-        this.box(g, p[0], p[1], p[2], p[3], -15526625, -14934485);
-        this.caps(g, "SAVED PROFILES", p[0] + 12, p[1] + 10, -1);
-        if (this.profileRows.isEmpty()) {
-            this.text(g, "No profiles yet. Set up your game text in Overlay \u2192 Game text, then type a name above and press Save current.", p[0] + 12, p[1] + 34, -9538685, 0.72f, false);
-        }
-        boolean confirming = System.currentTimeMillis() < this.profileConfirmUntil;
-        for (Object[] row : this.profileRows) {
-            Profiles.Profile pr = (Profiles.Profile) row[0];
-            Button load = (Button) row[1];
-            Button del = (Button) row[2];
-            int y = (Integer) row[3];
-            boolean current = pr.ign != null && pr.ign.equals(Settings.S.boardIgn) && pr.max != null && pr.max.equals(Settings.S.boardMax) && pr.x == Settings.S.boardX && pr.y == Settings.S.boardY;
-            if (mx >= p[0] + 4 && mx < p[0] + p[2] - 4 && my >= y - 3 && my < y + 19) {
-                g.fill(p[0] + 4, y - 3, p[0] + p[2] - 4, y + 19, 0x14FFFFFF);
-            }
-            this.text(g, this.fitText(pr.name, p[2] / 3, 0.85f, true), p[0] + 12, y + 4, -1, 0.85f, true);
-            String info = (pr.ign == null ? "" : pr.ign) + " \u00b7 " + (pr.max == null ? "" : pr.max) + " \u00b7 " + (pr.tiers == null ? 0 : pr.tiers.size()) + " tiers";
-            this.text(g, this.fitText(info, p[2] / 2 - 120, 0.72f, false), p[0] + 12 + p[2] / 3 + 10, y + 5, -7696482, 0.72f, false);
-            if (current) this.caps(g, "IN USE", load.getX() - this.capsW("IN USE") - 8, y + 5, -13710223);
-            load.setMessage(Component.literal("Use"));
-            this.pill(g, load, current, mx, my);
-            del.setMessage(Component.literal(confirming && this.profileConfirm == pr ? "Sure?" : "\u2715"));
-            this.pill(g, del, false, mx, my);
         }
     }
 

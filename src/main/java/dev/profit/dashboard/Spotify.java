@@ -115,6 +115,7 @@ final class Spotify {
                 lengthMs = 0;
                 String a = artist, s = title;
                 hasArt = false;
+                Lyrics.load(a, s);   // synced lyrics from lrclib.net (song name + artist only)
                 Thread lookup = new Thread(() -> { lookUpLength(key, a, s); lookUpCover(key, a, s); }, "Spotify song info");
                 lookup.setDaemon(true);
                 lookup.start();
@@ -229,13 +230,34 @@ final class Spotify {
 
     static OverlayGeometry.Box bounds(Minecraft mc) {
         float f = Settings.S.spotifySize;
-        return new OverlayGeometry.Box(Settings.S.spotifyX, Settings.S.spotifyY, Math.round(W * f), Math.round(H * f));
+        return new OverlayGeometry.Box(Settings.S.spotifyX, Settings.S.spotifyY, Math.round(W * f), Math.round((H + 4 + 16) * f));   // card + lyrics line
     }
 
     static void render(GuiGraphicsExtractor g) {
         Minecraft mc = Minecraft.getInstance();
         if (!Settings.S.spotifyShow || mc.options.hideGui || mc.player == null) return;
         draw(g, mc.font, Settings.S.spotifyX, Settings.S.spotifyY, Settings.S.spotifySize);
+        // lyrics line under the card, timed from when the song started
+        String line = title != null ? Lyrics.lineAt(position()) : null;
+        if (line != null && !line.isBlank()) drawLyric(g, mc.font, line);
+        else if (mc.screen instanceof OverlayEditorScreen) drawLyric(g, mc.font, "\u266a Lyrics show here \u266a");
+    }
+
+    /** Where we are in the song (counted by the mod; pauses with Spotify). */
+    static long position() {
+        return elapsedMs + (lastTick > 0 ? Math.min(3000L, System.currentTimeMillis() - lastTick) : 0);
+    }
+
+    /** One lyric line in a small pill right under the card. */
+    private static void drawLyric(GuiGraphicsExtractor g, Font font, String line) {
+        float f = Settings.S.spotifySize;
+        g.pose().pushMatrix();
+        g.pose().translate(Settings.S.spotifyX, Settings.S.spotifyY + Math.round((H + 4) * f));
+        g.pose().scale(f, f);
+        String s = fit(font, line, W - 16, 0.85f, true);
+        box(g, W, 16);
+        Fonts.draw(g, font, s, (W - Fonts.width(font, s, 0.85f, true)) / 2, 4, 0xFFFFFFFF, 0.85f, true);
+        g.pose().popMatrix();
     }
 
     static void draw(GuiGraphicsExtractor g, Font font, int x, int y, float f) {

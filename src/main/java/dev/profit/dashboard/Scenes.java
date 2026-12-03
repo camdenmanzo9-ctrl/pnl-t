@@ -296,24 +296,22 @@ public final class Scenes {
     }
 
     public static void stringLights(Painter g, int x, int y, int w, double t) {
-        int[] cols = new int[]{0xFF3B3B, 0x2EE86B, 0x3D8BFF, 0xFFD23B, 0xFF5BD6};
-        int span = 64;
-        for (int px = 0; px < w; px += 2) {   // wire
+        // clean version: thin wire on the header line, small bulbs spaced out, gentle twinkle, no glow
+        int[] cols = new int[]{0xFF4D4D, 0x3EE07A, 0x4D9BFF, 0xFFD24D, 0xFF66D9};
+        int span = 96;
+        for (int px = 0; px < w; px += 2) {
             double f = (double)(px % span) / (double)span;
-            int sag = (int)(Math.sin(f * Math.PI) * 3.0);
-            g.fill(x + px, y + 1 + sag, x + px + 2, y + 2 + sag, 0xFF1F3A2A);
+            int sag = (int)(Math.sin(f * Math.PI) * 2.0);
+            g.fill(x + px, y + sag, x + px + 2, y + 1 + sag, 0x8C2A3340);
         }
         int i = 0;
-        while (i * 16 < w) {
-            int bx = x + i * 16 + 8;
-            double f = (double)((i * 16 + 8) % span) / (double)span;
-            int by = y + 2 + (int)(Math.sin(f * Math.PI) * 3.0);
-            double tw = 0.5 + 0.5 * Math.sin(t * 2.2 + (double)i * 1.9);   // twinkle
+        while (i * 32 + 16 < w) {
+            int bx = x + i * 32 + 16;
+            double f = (double)((i * 32 + 16) % span) / (double)span;
+            int by = y + 1 + (int)(Math.sin(f * Math.PI) * 2.0);
+            double tw = 0.5 + 0.5 * Math.sin(t * 1.6 + (double)i * 1.9);
             int c = cols[i % cols.length];
-            g.fill(bx - 3, by - 1, bx + 4, by + 7, Scenes.alpha(c, (int)(40.0 + 70.0 * tw)));   // glow
-            g.fill(bx - 1, by, bx + 2, by + 5, Scenes.alpha(c, (int)(205.0 + 50.0 * tw)));     // bulb
-            g.fill(bx - 1, by + 1, bx, by + 2, Scenes.alpha(0xFFFFFF, (int)(120.0 + 100.0 * tw)));   // shine
-            g.fill(bx - 1, by - 1, bx + 2, by, 0xFF4A4F57);                                       // cap
+            g.fill(bx, by, bx + 2, by + 3, Scenes.alpha(c, (int)(170.0 + 85.0 * tw)));
             ++i;
         }
     }

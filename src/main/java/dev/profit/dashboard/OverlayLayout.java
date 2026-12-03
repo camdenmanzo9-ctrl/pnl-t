@@ -39,6 +39,7 @@ final class OverlayLayout {
         arrayList.add(new NativePanel(2, "Win streak"));
         arrayList.add(new NativePanel(3, "Payment popup"));
         arrayList.add(new SpotifyPanel());
+        arrayList.add(new Auction3DPanel());
         String[] stringArray = new String[]{"Balance HUD", "Profit tracker", "Rakeback", "Auction log"};
         int n = 0;
         while (n < stringArray.length) {
@@ -301,6 +302,51 @@ final class OverlayLayout {
         @Override
         boolean active() {
             return Settings.S.boardShow;
+        }
+    }
+
+    private static final class Auction3DPanel
+    extends Panel {
+        Auction3DPanel() {
+            super("3D auction item");
+        }
+
+        @Override
+        OverlayGeometry.Box bounds(Minecraft minecraft) {
+            return Auction3D.bounds(minecraft);
+        }
+
+        @Override
+        float size() {
+            return Settings.S.auction3dSize;
+        }
+
+        @Override
+        void setSize(float f) {
+            Settings.S.auction3dSize = f;
+        }
+
+        @Override
+        void move(Minecraft minecraft, int n, int n2) {
+            Settings.S.auction3dX = n;
+            Settings.S.auction3dY = n2;
+        }
+
+        @Override
+        void reset() {
+            Settings.S.auction3dX = -1;
+            Settings.S.auction3dY = -1;
+            Settings.S.auction3dSize = 1.0f;
+        }
+
+        @Override
+        void save() {
+            Settings.save();
+        }
+
+        @Override
+        boolean active() {
+            return Settings.S.auction3d;
         }
     }
 

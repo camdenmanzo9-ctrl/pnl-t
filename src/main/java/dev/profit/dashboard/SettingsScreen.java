@@ -217,6 +217,9 @@ extends Screen {
                 this.toggle("Slow slide-down", () -> settings.slowSlideDown, bl -> {
                     settings.slowSlideDown = bl;
                 });
+                this.toggle("3D auction item", () -> settings.auction3d, bl -> {
+                    settings.auction3d = bl;
+                });
                 this.picker("Accent color", () -> OverviewScreen.ACCENT_NAMES[Math.floorMod(settings.dashAccent, OverviewScreen.ACCENT_NAMES.length)], () -> {
                     settings.dashAccent = Math.floorMod(settings.dashAccent - 1, OverviewScreen.ACCENT_NAMES.length);
                 }, () -> {

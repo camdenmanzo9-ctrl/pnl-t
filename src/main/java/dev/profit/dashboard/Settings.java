@@ -26,6 +26,10 @@ public final class Settings {
     public boolean slowSlideDown = false;
     public int accent = 9133302;
     public boolean auctionHud = true;
+    public boolean auction3d = true;     // big 3D auction item floating in front of you
+    public int auction3dX = -1;          // -1 = centered above the crosshair
+    public int auction3dY = -1;
+    public float auction3dSize = 1.0f;
     // Spotify "Now Playing" card
     public boolean spotifyShow = false;
     public int spotifyX = 8;

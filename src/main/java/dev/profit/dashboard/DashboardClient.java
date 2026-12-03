@@ -127,6 +127,7 @@ implements ClientModInitializer {
         });
         HudElementRegistry.addLast((Identifier)Identifier.fromNamespaceAndPath((String)"bettors_dashboard", (String)"alerts"), (guiGraphicsExtractor, deltaTracker) -> Alerts.render(guiGraphicsExtractor));
         HudElementRegistry.addLast((Identifier)Identifier.fromNamespaceAndPath((String)"bettors_dashboard", (String)"spotify"), (guiGraphicsExtractor, deltaTracker) -> Spotify.render(guiGraphicsExtractor));
+        HudElementRegistry.addLast((Identifier)Identifier.fromNamespaceAndPath((String)"bettors_dashboard", (String)"auction_3d"), (guiGraphicsExtractor, deltaTracker) -> Auction3D.render(guiGraphicsExtractor));
         Spotify.start();
         ClientReceiveMessageEvents.MODIFY_GAME.register((component, bl) -> bl ? component : Alerts.recolor(component));
         ClientSendMessageEvents.COMMAND.register(string -> {

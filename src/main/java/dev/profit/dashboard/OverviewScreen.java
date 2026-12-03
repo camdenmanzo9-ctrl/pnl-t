@@ -2583,6 +2583,9 @@ extends Screen {
         arrayList.add(new SRow("SPOTIFY", "Now Playing card. Reads the song from Spotify on this PC (no login).", 0, () -> settings.spotifyShow, bl -> {
             settings.spotifyShow = bl;
         }));
+        arrayList.add(new SRow("LYRICS", "Song lyrics under the Spotify card, timed from when the song starts.", 0, () -> settings.spotifyLyrics, bl -> {
+            settings.spotifyLyrics = bl;
+        }));
         arrayList.add(new SRow("SPOTIFY OUTLINE", "Outline color of the Spotify card.", 5, null, null));
         arrayList.add(new SRow("OUTLINE COLOR (TEST)", "Outline color of your balance box. Testing only.", 3, null, null));
         return arrayList;
@@ -2616,16 +2619,12 @@ extends Screen {
             int n6 = n + n2 - 12;
             switch (sRow.kind()) {
                 case 0: {
-                    Button[] buttonArray2 = new Button[2];
-                    buttonArray2[0] = this.btn("ON", n6 - 64, n5, 32, () -> {
-                        sRow.set().accept(true);
+                    Button[] buttonArray2 = new Button[1];   // one switch: click to flip on/off
+                    buttonArray2[0] = this.btn("", n6 - 36, n5, 36, () -> {
+                        sRow.set().accept(!sRow.get().getAsBoolean());
                         OverviewScreen.saveAll();
                     });
                     buttonArray = buttonArray2;
-                    buttonArray2[1] = this.btn("OFF", n6 - 32, n5, 32, () -> {
-                        sRow.set().accept(false);
-                        OverviewScreen.saveAll();
-                    });
                     break;
                 }
                 case 1: {
@@ -2703,10 +2702,7 @@ extends Screen {
             this.text(guiGraphicsExtractor, (String)object, n3 + 12, n6 + 21, -9538685, 0.7f, false);
             switch (sRow.kind()) {
                 case 0: {
-                    boolean bl = sRow.get().getAsBoolean();
-                    OverviewScreen.round(guiGraphicsExtractor, n8 - 65, n7 - 1, 66, 18, 2, -14934485);
-                    this.segment(guiGraphicsExtractor, buttonArray[0], "ON", bl, n, n2);
-                    this.segment(guiGraphicsExtractor, buttonArray[1], "OFF", !bl, n, n2);
+                    this.toggleSwitch(guiGraphicsExtractor, buttonArray[0], sRow.get().getAsBoolean(), n, n2);
                     break;
                 }
                 case 1: {
@@ -2746,6 +2742,15 @@ extends Screen {
         }
         this.scrollbar(guiGraphicsExtractor, n3 + n4 + 3, this.stTop(), this.contentBottom() - 38 - this.stTop(), this.stVisible(), list.size());
         guiGraphicsExtractor.fill(n3, this.contentBottom() - 35, n3 + n4, this.contentBottom() - 34, -1723643301);
+    }
+
+    /** Round on/off switch: accent with the knob on the right = on, gray with the knob on the left = off. */
+    private void toggleSwitch(GuiGraphicsExtractor g, Button b, boolean on, int mx, int my) {
+        int x = b.getX(), y = b.getY() + (b.getHeight() - 16) / 2;
+        boolean hover = OverviewScreen.over(b, mx, my);
+        int track = on ? (hover ? OverviewScreen.mixColor(PURPLE, -1, 0.15f) : PURPLE) : (hover ? -13421773 : -14408668);
+        OverviewScreen.round(g, x, y, 36, 16, 8, track);
+        OverviewScreen.round(g, on ? x + 22 : x + 2, y + 2, 12, 12, 6, on ? -1 : -6250336);
     }
 
     private void segment(GuiGraphicsExtractor guiGraphicsExtractor, Button button, String string, boolean bl, int n, int n2) {

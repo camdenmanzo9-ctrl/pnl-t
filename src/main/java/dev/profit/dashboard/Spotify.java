@@ -238,6 +238,7 @@ final class Spotify {
         if (!Settings.S.spotifyShow || mc.options.hideGui || mc.player == null) return;
         draw(g, mc.font, Settings.S.spotifyX, Settings.S.spotifyY, Settings.S.spotifySize);
         // lyrics line under the card, timed from when the song started
+        if (!Settings.S.spotifyLyrics) return;
         String line = title != null ? Lyrics.lineAt(position()) : null;
         if (line != null && !line.isBlank()) drawLyric(g, mc.font, line);
         else if (mc.screen instanceof OverlayEditorScreen) drawLyric(g, mc.font, "\u266a Lyrics show here \u266a");

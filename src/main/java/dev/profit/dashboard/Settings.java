@@ -31,6 +31,7 @@ public final class Settings {
     public int auction3dY = -1;
     public float auction3dSize = 1.0f;
     // Spotify "Now Playing" card
+    public boolean spotifyLyrics = true;
     public boolean spotifyShow = false;
     public int spotifyX = 8;
     public int spotifyY = 120;

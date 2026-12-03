@@ -728,12 +728,14 @@ extends Screen {
         return this.contentY() + 30 + 44;
     }
 
+    private static final int WL_ROW = 24;   // player row height (drawing AND clicking use this)
+
     private int wlRowsY() {
-        return this.wlTableY() + 8 + 19;
+        return this.wlTableY() + 8 + 20;
     }
 
     private int wlVisible() {
-        return Math.max(1, (this.contentBottom() - 4 - this.wlRowsY()) / 21);
+        return Math.max(1, (this.contentBottom() - 4 - this.wlRowsY()) / WL_ROW);
     }
 
     private void addWinLossRowButtons() {
@@ -745,13 +747,13 @@ extends Screen {
         int n3 = 0;
         while (n3 < this.wlVisible() && scroll + n3 < list.size()) {
             String string = list.get((int)(OverviewScreen.scroll + n3)).name;
-            Button button = this.btn("", n + 4, this.wlRowsY() + n3 * 21 - 3, n2 - 12, () -> {
+            Button button = this.btn("", n + 4, this.wlRowsY() + n3 * WL_ROW - 3, n2 - 12, () -> {
                 wlPlayer = string;
                 scroll = 0;
                 OverviewScreen.reveal();
                 this.rebuildWidgets();
             });
-            button.setHeight(21);
+            button.setHeight(WL_ROW - 1);
             this.wlRows.put(button, string);
             ++n3;
         }
@@ -2277,8 +2279,8 @@ extends Screen {
         this.caps(guiGraphicsExtractor, "WIN %", nWin, n16, -9538685);
         this.caps(guiGraphicsExtractor, "NET (THEIR SIDE)", n15 - this.capsW("NET (THEIR SIDE)"), n16, -9538685);
         guiGraphicsExtractor.fill(n10 + 1, n16 + 13, n10 + n9 - 1, n16 + 14, -14934485);
-        int n17 = 24;   // a bit more room per player row
-        int n18 = n16 + 20;
+        int n17 = WL_ROW;   // same height as the click areas, so clicks hit the right player
+        int n18 = this.wlRowsY();
         int n19 = Math.max(1, (n7 + n8 - 4 - n18) / n17);
         scroll = Math.max(0, Math.min(scroll, Math.max(0, list.size() - n19)));
         int n20 = 0;

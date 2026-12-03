@@ -203,7 +203,6 @@ public final class Scenes {
     private static void winterPine(Painter g, int x, int y, int w, int h, double t) {
         Scenes.sky(g, x, y, w, h, 1708608, 3878016);
         Scenes.stars(g, x, y, w, h * 2 / 3, 40, t, 0xFFFFFF);
-        Scenes.sleigh(g, x, y, w, h, t);
         int ground = y + h * 82 / 100;
         Scenes.hills(g, x, ground - h / 14, w, y + h, -7435836, h / 30, 0.012, 1);
         Scenes.pineRow(g, x, w, ground, h * 30 / 100, 9, -14016160, -14016160, 2, t);
@@ -212,7 +211,6 @@ public final class Scenes {
         Scenes.pineRow(g, x, w, y + h, h * 48 / 100, 5, -3159066, -724230, 4, t);
         Scenes.treeLights(g, x, w, y + h, h * 48 / 100, 5, 4, t);
         Scenes.snow(g, x, y, w, h, 90, t, 1);
-        Scenes.stringLights(g, x, y, w, t);
     }
 
 
@@ -298,23 +296,24 @@ public final class Scenes {
     }
 
     public static void stringLights(Painter g, int x, int y, int w, double t) {
-        int[] cols = new int[]{-42386, -11870592, -10777345, -11686, -4158721};
+        int[] cols = new int[]{0xFF3B3B, 0x2EE86B, 0x3D8BFF, 0xFFD23B, 0xFF5BD6};
         int span = 64;
-        for (int px = 0; px < w; px += 2) {
+        for (int px = 0; px < w; px += 2) {   // wire
             double f = (double)(px % span) / (double)span;
             int sag = (int)(Math.sin(f * Math.PI) * 3.0);
-            g.fill(x + px, y + 1 + sag, x + px + 2, y + 2 + sag, -14015424);
+            g.fill(x + px, y + 1 + sag, x + px + 2, y + 2 + sag, 0xFF1F3A2A);
         }
         int i = 0;
         while (i * 16 < w) {
             int bx = x + i * 16 + 8;
             double f = (double)((i * 16 + 8) % span) / (double)span;
             int by = y + 2 + (int)(Math.sin(f * Math.PI) * 3.0);
-            double tw = 0.55 + 0.45 * Math.sin(t * 2.5 + (double)i * 1.9);
+            double tw = 0.5 + 0.5 * Math.sin(t * 2.2 + (double)i * 1.9);   // twinkle
             int c = cols[i % cols.length];
-            g.fill(bx - 3, by - 1, bx + 4, by + 6, Scenes.alpha(c, (int)(55.0 * tw)));
-            g.fill(bx - 1, by, bx + 2, by + 4, Scenes.alpha(c, (int)(140.0 + 115.0 * tw)));
-            g.fill(bx - 1, by - 1, bx + 2, by, -12962736);
+            g.fill(bx - 3, by - 1, bx + 4, by + 7, Scenes.alpha(c, (int)(40.0 + 70.0 * tw)));   // glow
+            g.fill(bx - 1, by, bx + 2, by + 5, Scenes.alpha(c, (int)(205.0 + 50.0 * tw)));     // bulb
+            g.fill(bx - 1, by + 1, bx, by + 2, Scenes.alpha(0xFFFFFF, (int)(120.0 + 100.0 * tw)));   // shine
+            g.fill(bx - 1, by - 1, bx + 2, by, 0xFF4A4F57);                                       // cap
             ++i;
         }
     }
@@ -331,9 +330,6 @@ public final class Scenes {
         }
     }
 
-    private static void sleigh(Painter g, int x, int y, int w, int h, double t) {
-        Scenes.sleighAcross(g, x, y + h / 8, w, t, -15462870, 40.0);
-    }
 
     private static void cfill(Painter g, int x0, int y0, int x1, int y1, int c) {
         x0 = Math.max(x0, clipL);
@@ -342,32 +338,55 @@ public final class Scenes {
         }
     }
 
-    public static void sleighAcross(Painter g, int x, int y, int w, double t, int c, double cycle) {
-        double p = t % cycle / 14.0;
+    /** Santa's sleigh and reindeer flying across the sky (drawn live on top of the Winter Pine picture). */
+    public static void santa(GuiGraphicsExtractor g, int x, int y, int w, int h) {
+        double t = (double)(System.currentTimeMillis() % 2_400_000L) / 1000.0;
+        Scenes.sleighAcross((Painter) g::fill, x, y + h / 7, w, t, 0, 22.0);
+    }
+
+    public static void sleighAcross(Painter g, int x, int y, int w, double t, int unused, double cycle) {
+        double p = t % cycle / 16.0;   // flies for 16s, then a short break
         if (p > 1.0) {
             return;
         }
         clipL = x;
         clipR = x + w;
-        int sx = x + w + 60 - (int)(p * (double)(w + 140));
+        int sx = x + w + 60 - (int)(p * (double)(w + 160));
         int sy = y + (int)(Math.sin(p * Math.PI * 2.0) * 6.0);
-        Scenes.cfill(g, sx + 22, sy - 4, sx + 38, sy + 3, c);
-        Scenes.cfill(g, sx + 20, sy - 1, sx + 23, sy + 3, c);
-        Scenes.cfill(g, sx + 34, sy - 8, sx + 38, sy - 4, c);
-        Scenes.cfill(g, sx + 20, sy + 5, sx + 40, sy + 6, c);
-        Scenes.cfill(g, sx + 27, sy - 9, sx + 32, sy - 4, c);
-        Scenes.cfill(g, sx + 28, sy - 12, sx + 31, sy - 9, c);
-        for (int k = 0; k < 3; ++k) {
+        int RED = 0xFFD7263D, GOLD = 0xFFF2C14E, BROWN = 0xFF8B5A2B, TAN = 0xFFD9B38C, WHITE = 0xFFF5F5F5, SKIN = 0xFFF1C27D;
+        // sleigh
+        Scenes.cfill(g, sx + 22, sy - 4, sx + 40, sy + 3, RED);
+        Scenes.cfill(g, sx + 20, sy - 1, sx + 23, sy + 3, RED);
+        Scenes.cfill(g, sx + 36, sy - 8, sx + 40, sy - 4, RED);
+        Scenes.cfill(g, sx + 22, sy - 1, sx + 40, sy, GOLD);
+        Scenes.cfill(g, sx + 19, sy + 5, sx + 42, sy + 6, GOLD);
+        Scenes.cfill(g, sx + 20, sy + 3, sx + 21, sy + 5, GOLD);
+        Scenes.cfill(g, sx + 39, sy + 3, sx + 40, sy + 5, GOLD);
+        // Santa
+        Scenes.cfill(g, sx + 27, sy - 10, sx + 33, sy - 4, RED);
+        Scenes.cfill(g, sx + 28, sy - 13, sx + 32, sy - 10, SKIN);
+        Scenes.cfill(g, sx + 28, sy - 11, sx + 32, sy - 9, WHITE);
+        Scenes.cfill(g, sx + 28, sy - 16, sx + 32, sy - 13, RED);
+        Scenes.cfill(g, sx + 32, sy - 16, sx + 34, sy - 14, WHITE);
+        // sack
+        Scenes.cfill(g, sx + 34, sy - 11, sx + 39, sy - 4, 0xFF7A5230);
+        // reins
+        Scenes.cfill(g, sx - 30, sy - 4, sx + 22, sy - 3, Scenes.alpha(GOLD, 170));
+        for (int k = 0; k < 3; ++k) {   // reindeer
             int rx = sx - k * 16;
             int ry = sy - 2 + (int)(Math.sin(t * 6.0 + (double)k) * 1.5);
-            Scenes.cfill(g, rx + 2, ry - 3, rx + 12, ry + 1, c);
-            Scenes.cfill(g, rx, ry - 7, rx + 3, ry - 2, c);
-            Scenes.cfill(g, rx - 1, ry - 10, rx, ry - 7, c);
-            Scenes.cfill(g, rx + 2, ry - 10, rx + 3, ry - 7, c);
+            Scenes.cfill(g, rx + 2, ry - 3, rx + 12, ry + 1, BROWN);   // body
+            Scenes.cfill(g, rx, ry - 7, rx + 3, ry - 2, BROWN);        // head
+            Scenes.cfill(g, rx - 1, ry - 11, rx, ry - 7, TAN);         // antlers
+            Scenes.cfill(g, rx + 2, ry - 11, rx + 3, ry - 7, TAN);
+            Scenes.cfill(g, rx - 2, ry - 10, rx - 1, ry - 9, TAN);
+            Scenes.cfill(g, rx + 3, ry - 10, rx + 4, ry - 9, TAN);
+            Scenes.cfill(g, rx - 1, ry - 5, rx, ry - 4, k == 2 ? 0xFFFF2B2B : 0xFF3A2414);   // nose (Rudolph leads)
+            if (k == 2) Scenes.cfill(g, rx - 3, ry - 6, rx + 1, ry - 3, Scenes.alpha(0xFF2B2B, 70));
             boolean step = Math.sin(t * 10.0 + (double)k) > 0.0;
-            Scenes.cfill(g, rx + 3, ry + 1, rx + 4, ry + (step ? 4 : 3), c);
-            Scenes.cfill(g, rx + 10, ry + 1, rx + 11, ry + (step ? 3 : 4), c);
-            Scenes.cfill(g, rx + 12, ry - 2, rx + 20, ry - 1, Scenes.alpha(c, 160));
+            Scenes.cfill(g, rx + 3, ry + 1, rx + 4, ry + (step ? 4 : 3), BROWN);
+            Scenes.cfill(g, rx + 10, ry + 1, rx + 11, ry + (step ? 3 : 4), BROWN);
+            Scenes.cfill(g, rx + 12, ry - 2, rx + 15, ry - 1, BROWN);  // tail
         }
         clipL = Integer.MIN_VALUE;
         clipR = Integer.MAX_VALUE;

@@ -811,7 +811,10 @@ extends Screen {
         guiGraphicsExtractor.fill(0, 0, this.width, this.height, -15921644);
         OverviewScreen.round(guiGraphicsExtractor, this.ox, this.fy, this.ow, this.fh, 6, OverviewScreen.alpha(-14934485, 192));
         Scenes.draw(guiGraphicsExtractor, this.fx, this.fy + 27, this.fw - 1, this.fh - 28, Settings.S.dashTheme, 0L);
-        guiGraphicsExtractor.fill(this.fx, this.fy + 27, this.fx + this.fw - 1, this.fy + this.fh - 1, 0x990B0D12);   // dim the picture so it doesn't poke out between panels
+        guiGraphicsExtractor.fill(this.fx, this.fy + 27, this.fx + this.fw - 1, this.fy + this.fh - 1, 0x4D0B0D12);   // soften the picture a little between panels
+        if (Math.floorMod(Settings.S.dashTheme, Scenes.THEMES.length) == 0) {
+            Scenes.santa(guiGraphicsExtractor, this.fx, this.fy + 27, this.fw - 1, this.fh - 28);   // Santa flies across (bright, not dimmed)
+        }
         guiGraphicsExtractor.fill(this.fx, this.fy + 1, this.fx + this.fw - 1, this.fy + 26, OverviewScreen.alpha(-15526625, 244));
         guiGraphicsExtractor.fill(this.fx, this.fy + 26, this.fx + this.fw - 1, this.fy + 27, -14934485);
         guiGraphicsExtractor.fill(this.fx, this.fy + this.fh - 16, this.fx + this.fw - 1, this.fy + this.fh - 1, OverviewScreen.alpha(-15526625, 216));
@@ -888,7 +891,7 @@ extends Screen {
         }
         guiGraphicsExtractor.pose().popMatrix();
         if (Settings.S.highSmoothness) {
-            Scenes.stringLights(guiGraphicsExtractor, this.fx + 1, this.fy + 26, this.fw - 3, 0.0);   // still lights
+            Scenes.stringLights(guiGraphicsExtractor, this.fx + 1, this.fy + 26, this.fw - 3, (double)(System.currentTimeMillis() % 600_000L) / 1000.0);   // bright, twinkling
         }
         this.revealCurtain(guiGraphicsExtractor);
         this.text(guiGraphicsExtractor, "Display only. Data is read from your chat, nothing is sent to the server.", this.fx + 10, this.fy + this.fh - 11, -9538685, 0.7f, false);

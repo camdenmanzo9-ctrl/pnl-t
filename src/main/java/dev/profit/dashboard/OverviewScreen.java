@@ -891,8 +891,12 @@ extends Screen {
         if (winter || Settings.S.highSmoothness) {   // lights always on with Winter Pine (and with High smoothness on any theme)
             Scenes.stringLights(guiGraphicsExtractor, this.fx + 1, this.fy + 26, this.fw - 3, (double)(System.currentTimeMillis() % 600_000L) / 1000.0);   // bright, twinkling
         }
-        if (winter) {   // Santa flies across the top bar, on top of everything so nothing blocks him
-            Scenes.santa(guiGraphicsExtractor, this.fx + 1, this.fy + 1, this.fw - 3, 0);
+        if (winter && Settings.S.santa) {   // Santa flies through the empty part of the top bar: after the page title, before the buttons
+            int left = this.fx + 12 + this.capsW(TAB_LABELS[tab].toUpperCase(Locale.US)) + 14;
+            int right = this.rangeButtons.isEmpty() ? this.fx + this.fw - 12 : this.rangeButtons.get(0).getX() - 14;
+            if (right - left > 120) {
+                Scenes.santa(guiGraphicsExtractor, left, this.fy + 1, right - left, 0);
+            }
         }
         this.revealCurtain(guiGraphicsExtractor);
         this.text(guiGraphicsExtractor, "Display only. Data is read from your chat, nothing is sent to the server.", this.fx + 10, this.fy + this.fh - 11, -9538685, 0.7f, false);

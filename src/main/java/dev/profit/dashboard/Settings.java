@@ -92,7 +92,8 @@ public final class Settings {
     public boolean boardShow = false;
     public boolean settingsAnimatedBackground = true;
     public int dashAccent = 0;  // dashboard accent color (see OverviewScreen.ACCENT_NAMES)
-    public int dashTheme = 0;   // dashboard background theme (see Scenes.THEMES)
+    public int dashTheme = 0;
+    public boolean santa = true;   // Santa flies through the top bar (Winter Pine theme)   // dashboard background theme (see Scenes.THEMES)
     public boolean settingsRainbowHeader = true;
     public boolean dashboardFullscreen = false;
     public boolean settingsBlackBackdrop = false;

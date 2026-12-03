@@ -225,6 +225,9 @@ extends Screen {
                 }, () -> {
                     settings.dashAccent = Math.floorMod(settings.dashAccent + 1, OverviewScreen.ACCENT_NAMES.length);
                 });
+                this.toggle("Santa", () -> settings.santa, bl -> {
+                    settings.santa = bl;
+                });
                 this.picker("Dashboard theme", () -> Scenes.THEMES[Math.floorMod(settings.dashTheme, Scenes.THEMES.length)], () -> {
                     settings.dashTheme = Math.floorMod(settings.dashTheme - 1, Scenes.THEMES.length);
                 }, () -> {

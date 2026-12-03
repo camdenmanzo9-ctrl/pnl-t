@@ -614,7 +614,7 @@ public class BalanceHudClient implements ClientModInitializer {
     static void panel(GuiGraphicsExtractor g, int x, int y, int w, int h, boolean transparent, int border) {
         int bg = transparent ? 0xE6101720 : 0xFF101720;
         int bd = border != 0 ? border : transparent ? 0x80515A67 : 0xFF515A67;
-        smoothBox(g, x, y, w, h, 6, bg, bd);
+        smoothBox(g, x, y, w, h, 10, bg, bd);   // rounder corners
     }
 
     /**

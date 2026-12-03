@@ -42,14 +42,18 @@ public final class Scenes {
     // (thousands of little rectangles per frame before; now one image). Redrawn only if the size changes.
     private static final net.minecraft.resources.Identifier BG_ID = net.minecraft.resources.Identifier.fromNamespaceAndPath("bettors_dashboard", "winter_bg");
     private static net.minecraft.client.renderer.texture.DynamicTexture bgTex;
-    private static int bgW = -1, bgH = -1;
+    private static int bgW = -1, bgH = -1, bgTheme = -1;
+
+    /** Dashboard themes (Settings \u2192 General \u2192 Dashboard theme). */
+    public static final String[] THEMES = {"Winter Pine", "Aurora", "Sunset", "Deep Sea", "Midnight", "Plain"};
 
     public static void draw(GuiGraphicsExtractor g, int x, int y, int w, int h, int idx, long now) {
         if (w <= 0 || h <= 0) {
             return;
         }
         try {
-            if (bgTex == null || bgW != w || bgH != h) {
+            int theme = Math.floorMod(idx, THEMES.length);
+            if (bgTex == null || bgW != w || bgH != h || bgTheme != theme) {
                 int[] px = new int[w * h];
                 final int W = w, H = h;
                 Painter buf = (x0, y0, x1, y1, c) -> {
@@ -68,7 +72,7 @@ public final class Scenes {
                         }
                     }
                 };
-                Scenes.winterPine(buf, 0, 0, w, h, 0.0);
+                Scenes.scene(buf, theme, 0, 0, w, h);
                 net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
                 if (bgTex != null) mc.getTextureManager().release(BG_ID);
                 bgTex = new net.minecraft.client.renderer.texture.DynamicTexture("Dashboard background", w, h, true);
@@ -78,11 +82,117 @@ public final class Scenes {
                 mc.getTextureManager().register(BG_ID, bgTex);
                 bgW = w;
                 bgH = h;
+                bgTheme = theme;
             }
             g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, BG_ID, x, y, 0f, 0f, w, h, w, h);
         } catch (Throwable t) {
-            Scenes.winterPine(g::fill, x, y, w, h, 0.0);   // fallback: draw it the old way
+            Scenes.scene(g::fill, Math.floorMod(idx, THEMES.length), x, y, w, h);   // fallback: draw it the old way
         }
+    }
+
+    private static void scene(Painter g, int theme, int x, int y, int w, int h) {
+        switch (theme) {
+            case 1 -> aurora(g, x, y, w, h);
+            case 2 -> sunset(g, x, y, w, h);
+            case 3 -> deepSea(g, x, y, w, h);
+            case 4 -> midnight(g, x, y, w, h);
+            case 5 -> sky(g, x, y, w, h, 0x15171E, 0x0C0E12);
+            default -> winterPine(g, x, y, w, h, 0.0);
+        }
+    }
+
+    /** Filled circle (soft edge). */
+    private static void disc(Painter g, int cx, int cy, int r, int rgb, int a) {
+        for (int dy = -r; dy <= r; dy++) {
+            double half = Math.sqrt(Math.max(0, r * r - dy * dy));
+            int hw = (int) half;
+            if (hw > 0) g.fill(cx - hw, cy + dy, cx + hw, cy + dy + 1, alpha(rgb, a));
+            double frac = half - hw;   // soft edge pixel on each side
+            if (frac > 0.05) {
+                g.fill(cx - hw - 1, cy + dy, cx - hw, cy + dy + 1, alpha(rgb, (int) (a * frac)));
+                g.fill(cx + hw, cy + dy, cx + hw + 1, cy + dy + 1, alpha(rgb, (int) (a * frac)));
+            }
+        }
+    }
+
+    private static void glow(Painter g, int cx, int cy, int r, int rgb, int a) {
+        for (int i = 4; i >= 1; i--) disc(g, cx, cy, r + i * r / 3, rgb, a / (i + 2));
+    }
+
+    private static void aurora(Painter g, int x, int y, int w, int h) {
+        sky(g, x, y, w, h, 0x050B1C, 0x0D2B3B);
+        stars(g, x, y, w, h * 2 / 3, 70, 0.0, 0xFFFFFF);
+        int[] cols = {0x3DFFA8, 0x4FD8FF, 0xB06CFF};
+        for (int band = 0; band < 3; band++) {
+            double freq = 0.011 + band * 0.004, phase = band * 2.1;
+            for (int px = 0; px < w; px += 2) {
+                int cy = y + (int) (h * (0.20 + band * 0.07) + Math.sin(px * freq + phase) * h * 0.06 + Math.sin(px * freq * 2.7) * h * 0.02);
+                int len = (int) (h * (0.10 + 0.05 * (0.5 + 0.5 * Math.sin(px * 0.03 + band))));
+                for (int k = 0; k < 6; k++) {   // fades upward
+                    int y0 = cy - len * (k + 1) / 6, y1 = cy - len * k / 6;
+                    g.fill(x + px, y0, x + px + 2, y1, alpha(cols[band], 70 - k * 11));
+                }
+            }
+        }
+        int ground = y + h * 84 / 100;
+        hills(g, x, ground - h / 16, w, y + h, 0xFF1C3340, h / 26, 0.010, 3);
+        pineRow(g, x, w, ground + h / 40, h * 26 / 100, 11, 0xFF0B1820, 0xFF0B1820, 5, 0.0);
+        g.fill(x, ground + h / 14, x + w, y + h, 0xFFCFE3EC);
+        pineRow(g, x, w, y + h, h * 40 / 100, 6, 0xFF0A141A, 0xFF0A141A, 7, 0.0);
+    }
+
+    private static void sunset(Painter g, int x, int y, int w, int h) {
+        sky(g, x, y, w, h * 3 / 4, 0x2B1B4D, 0xFF8A4C);
+        g.fill(x, y + h * 3 / 4, x + w, y + h, 0xFFFF8A4C);
+        int sunY = y + h * 66 / 100;
+        glow(g, x + w / 2, sunY, h / 9, 0xFFD27A, 120);
+        disc(g, x + w / 2, sunY, h / 9, 0xFFE29A, 255);
+        hills(g, x, y + h * 70 / 100, w, y + h, 0xFF8C3B5E, h / 24, 0.008, 2);
+        hills(g, x, y + h * 78 / 100, w, y + h, 0xFF5A2547, h / 20, 0.012, 5);
+        hills(g, x, y + h * 88 / 100, w, y + h, 0xFF2E1430, h / 18, 0.016, 9);
+    }
+
+    private static void deepSea(Painter g, int x, int y, int w, int h) {
+        sky(g, x, y, w, h, 0x0E5A7A, 0x03182A);
+        for (int i = 0; i < 7; i++) {   // light rays from the surface
+            int sx = x + (int) (rnd(i, 61) * w);
+            int width = 10 + (int) (rnd(i, 62) * 24);
+            for (int yy = 0; yy < h * 3 / 4; yy += 2) {
+                int off = yy * 2 / 5;
+                g.fill(sx + off, y + yy, sx + off + width, y + yy + 2, alpha(0xBFF3FF, 26 - 26 * yy / (h * 3 / 4)));
+            }
+        }
+        for (int i = 0; i < 40; i++) {   // bubbles
+            int bx = x + (int) (rnd(i, 71) * w), by = y + (int) (rnd(i, 72) * h * 0.85);
+            int r = 1 + (int) (rnd(i, 73) * 3);
+            disc(g, bx, by, r, 0xCFF6FF, 70);
+        }
+        int bed = y + h * 86 / 100;
+        hills(g, x, bed, w, y + h, 0xFF0C2F33, h / 22, 0.013, 4);
+        for (int i = 0; i < 14; i++) {   // seaweed
+            int sx = x + (int) (rnd(i, 81) * w);
+            int len = h / 8 + (int) (rnd(i, 82) * h / 6);
+            for (int k = 0; k < len; k += 2) {
+                int wob = (int) (Math.sin(k * 0.12 + i) * 3);
+                g.fill(sx + wob, bed - k, sx + wob + 2, bed - k + 2, i % 2 == 0 ? 0xFF2E8B7A : 0xFF1F6B5E);
+            }
+        }
+        g.fill(x, y + h - h / 30, x + w, y + h, 0xFF0A2427);
+    }
+
+    private static void midnight(Painter g, int x, int y, int w, int h) {
+        sky(g, x, y, w, h, 0x02040C, 0x111A38);
+        stars(g, x, y, w, h * 3 / 4, 140, 0.0, 0xFFFFFF);
+        int mx = x + w * 3 / 4, my = y + h / 5, mr = h / 12;
+        glow(g, mx, my, mr, 0xDDE6FF, 90);
+        disc(g, mx, my, mr, 0xEEF2FF, 255);
+        disc(g, mx - mr / 3, my - mr / 4, mr / 5, 0xC9D1EA, 255);
+        disc(g, mx + mr / 3, my + mr / 3, mr / 6, 0xC9D1EA, 255);
+        int ground = y + h * 85 / 100;
+        hills(g, x, ground - h / 14, w, y + h, 0xFF141C33, h / 22, 0.010, 6);
+        pineRow(g, x, w, ground + h / 30, h * 30 / 100, 10, 0xFF070A14, 0xFF070A14, 8, 0.0);
+        g.fill(x, ground + h / 12, x + w, y + h, 0xFF070A14);
+        snow(g, x, y, w, h, 70, 0.0, 3);
     }
 
     public static void stringLights(GuiGraphicsExtractor g, int x, int y, int w, double t) {

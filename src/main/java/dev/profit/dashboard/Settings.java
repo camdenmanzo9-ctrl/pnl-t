@@ -87,6 +87,7 @@ public final class Settings {
     public int payBg = 791588;
     public boolean boardShow = false;
     public boolean settingsAnimatedBackground = true;
+    public int dashTheme = 0;   // dashboard background theme (see Scenes.THEMES)
     public boolean settingsRainbowHeader = true;
     public boolean dashboardFullscreen = false;
     public boolean settingsBlackBackdrop = false;

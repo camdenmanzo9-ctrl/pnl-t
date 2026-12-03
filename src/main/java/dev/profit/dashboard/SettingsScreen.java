@@ -217,6 +217,11 @@ extends Screen {
                 this.toggle("Slow slide-down", () -> settings.slowSlideDown, bl -> {
                     settings.slowSlideDown = bl;
                 });
+                this.picker("Dashboard theme", () -> Scenes.THEMES[Math.floorMod(settings.dashTheme, Scenes.THEMES.length)], () -> {
+                    settings.dashTheme = Math.floorMod(settings.dashTheme - 1, Scenes.THEMES.length);
+                }, () -> {
+                    settings.dashTheme = Math.floorMod(settings.dashTheme + 1, Scenes.THEMES.length);
+                });
                 this.picker("Background", () -> settings.settingsAnimatedBackground ? "Animated" : (settings.bgGradient ? "Gradient" : "Solid"), () -> SettingsScreen.cycleBackground(-1), () -> SettingsScreen.cycleBackground(1));
                 this.toggle("Black backdrop", () -> settings.settingsBlackBackdrop, bl -> {
                     boolean bl2 = settings.settingsBlackBackdrop = bl.booleanValue();

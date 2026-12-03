@@ -271,19 +271,8 @@ final class Spotify {
         Fonts.draw(g, font, state, right - Fonts.width(font, state, 0.5f, true), 7, playing ? GREEN : GRAY, 0.5f, true);
         // round buttons (show play state; the card itself can't be clicked while you play)
         int bx2 = right - 15, bx1 = bx2 - 19, by = 17;
-        OverviewScreen.round(g, bx1, by, 15, 15, 7, 0xFF6EE7A0);
-        OverviewScreen.round(g, bx2, by, 15, 15, 7, 0xFF6EE7A0);
-        int ink = 0xFF0E1116;
-        if (playing) {   // pause bars
-            g.fill(bx1 + 5, by + 4, bx1 + 7, by + 11, ink);
-            g.fill(bx1 + 8, by + 4, bx1 + 10, by + 11, ink);
-        } else {         // play triangle
-            for (int i = 0; i < 4; i++) g.fill(bx1 + 6, by + 4 + i, bx1 + 7 + i, by + 5 + i, ink);
-            for (int i = 0; i < 3; i++) g.fill(bx1 + 6, by + 8 + i, bx1 + 9 - i, by + 9 + i, ink);
-        }
-        for (int i = 0; i < 3; i++) g.fill(bx2 + 4, by + 4 + i, bx2 + 5 + i, by + 5 + i, ink);   // skip: triangle + bar
-        for (int i = 0; i < 3; i++) g.fill(bx2 + 4, by + 7 + i, bx2 + 7 - i, by + 8 + i, ink);
-        g.fill(bx2 + 9, by + 4, bx2 + 11, by + 11, ink);
+        button(g, bx1, by, 15, playing ? 1 : 0, f);
+        button(g, bx2, by, 15, 2, f);
         // song + artist
         int textMax = bx1 - 6 - tx;
         Fonts.draw(g, font, fit(font, t, textMax, 1.0f, true), tx, 16, 0xFFFFFFFF, 1.0f, true);
@@ -305,6 +294,64 @@ final class Spotify {
             Fonts.draw(g, font, time(pos), tx, barY + 6, GRAY, 0.55f, false);
         }
         g.pose().popMatrix();
+    }
+
+    /**
+     * Round green button with a crisp icon (0 = play, 1 = pause, 2 = skip), drawn at your real screen
+     * pixel size with soft edges so it isn't blocky or blurry.
+     */
+    private static void button(GuiGraphicsExtractor g, int x, int y, int d, int icon, float cardScale) {
+        int k = Math.max(1, Math.round(Minecraft.getInstance().getWindow().getGuiScale() * cardScale));
+        double n = d * k, r = n / 2.0;
+        int green = 0x6EE7A0, ink = 0x0E1116;
+        g.pose().pushMatrix();
+        g.pose().translate(x, y);
+        g.pose().scale(1f / k * 1f, 1f / k * 1f);
+        // circle
+        for (int py = 0; py < (int) n; py++) {
+            double dy = py + 0.5 - r;
+            double half = Math.sqrt(Math.max(0, r * r - dy * dy));
+            int x0 = (int) Math.ceil(r - half), x1 = (int) Math.floor(r + half);
+            if (x1 > x0) g.fill(x0, py, x1, py + 1, 0xFF000000 | green);
+            double edge = (r - half) - Math.floor(r - half);
+            if (edge > 0.02 && x0 > 0) {
+                int a = (int) (255 * (1 - edge));
+                g.fill(x0 - 1, py, x0, py + 1, a << 24 | green);
+                g.fill(x1, py, x1 + 1, py + 1, a << 24 | green);
+            }
+        }
+        double c = n / 2.0;
+        if (icon == 1) {   // pause: two bars
+            int bw = Math.max(2, (int) Math.round(n * 0.13)), bh = (int) Math.round(n * 0.42), gap = Math.max(2, (int) Math.round(n * 0.12));
+            int top = (int) Math.round(c - bh / 2.0);
+            g.fill((int) Math.round(c - gap / 2.0 - bw), top, (int) Math.round(c - gap / 2.0), top + bh, 0xFF000000 | ink);
+            g.fill((int) Math.round(c + gap / 2.0), top, (int) Math.round(c + gap / 2.0 + bw), top + bh, 0xFF000000 | ink);
+        } else {           // play / skip: smooth triangle (skip adds a bar)
+            double th = n * 0.44, tw = th * 0.87;
+            double left = icon == 0 ? c - tw * 0.38 : c - tw * 0.62;
+            triangle(g, left, c - th / 2, tw, th, ink);
+            if (icon == 2) {
+                int bw = Math.max(2, (int) Math.round(n * 0.11));
+                int bx = (int) Math.round(left + tw);
+                g.fill(bx, (int) Math.round(c - th / 2), bx + bw, (int) Math.round(c + th / 2), 0xFF000000 | ink);
+            }
+        }
+        g.pose().popMatrix();
+    }
+
+    /** Right-pointing triangle with soft edges. */
+    private static void triangle(GuiGraphicsExtractor g, double x, double y, double w, double h, int rgb) {
+        int y0 = (int) Math.floor(y), y1 = (int) Math.ceil(y + h);
+        for (int py = y0; py < y1; py++) {
+            double mid = py + 0.5 - y;
+            if (mid < 0 || mid > h) continue;
+            double len = w * (1 - Math.abs(mid - h / 2) / (h / 2));   // width of the triangle on this row
+            int xs = (int) Math.round(x);
+            int xe = (int) Math.floor(x + len);
+            if (xe > xs) g.fill(xs, py, xe, py + 1, 0xFF000000 | rgb);
+            double frac = x + len - Math.floor(x + len);
+            if (frac > 0.02) g.fill(xe, py, xe + 1, py + 1, (int) (255 * frac) << 24 | rgb);
+        }
     }
 
     /** Dark rounded box, with the Spotify outline color if one is picked. */

@@ -341,7 +341,7 @@ public final class Scenes {
     /** Santa's sleigh and reindeer flying across the sky (drawn live on top of the Winter Pine picture). */
     public static void santa(GuiGraphicsExtractor g, int x, int y, int w, int h) {
         double t = (double)(System.currentTimeMillis() % 2_400_000L) / 1000.0;
-        Scenes.sleighAcross((Painter) g::fill, x, y + h / 7, w, t, 0, 22.0);
+        Scenes.sleighAcross((Painter) g::fill, x, y + 19, w, t, 0, 22.0);   // fits inside the top bar
     }
 
     public static void sleighAcross(Painter g, int x, int y, int w, double t, int unused, double cycle) {
@@ -352,7 +352,7 @@ public final class Scenes {
         clipL = x;
         clipR = x + w;
         int sx = x + w + 60 - (int)(p * (double)(w + 160));
-        int sy = y + (int)(Math.sin(p * Math.PI * 2.0) * 6.0);
+        int sy = y + (int)(Math.sin(p * Math.PI * 2.0) * 2.0);
         int RED = 0xFFD7263D, GOLD = 0xFFF2C14E, BROWN = 0xFF8B5A2B, TAN = 0xFFD9B38C, WHITE = 0xFFF5F5F5, SKIN = 0xFFF1C27D;
         // sleigh
         Scenes.cfill(g, sx + 22, sy - 4, sx + 40, sy + 3, RED);

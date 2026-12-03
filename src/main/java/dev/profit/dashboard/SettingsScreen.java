@@ -217,6 +217,11 @@ extends Screen {
                 this.toggle("Slow slide-down", () -> settings.slowSlideDown, bl -> {
                     settings.slowSlideDown = bl;
                 });
+                this.picker("Accent color", () -> OverviewScreen.ACCENT_NAMES[Math.floorMod(settings.dashAccent, OverviewScreen.ACCENT_NAMES.length)], () -> {
+                    settings.dashAccent = Math.floorMod(settings.dashAccent - 1, OverviewScreen.ACCENT_NAMES.length);
+                }, () -> {
+                    settings.dashAccent = Math.floorMod(settings.dashAccent + 1, OverviewScreen.ACCENT_NAMES.length);
+                });
                 this.picker("Dashboard theme", () -> Scenes.THEMES[Math.floorMod(settings.dashTheme, Scenes.THEMES.length)], () -> {
                     settings.dashTheme = Math.floorMod(settings.dashTheme - 1, Scenes.THEMES.length);
                 }, () -> {

@@ -235,9 +235,14 @@ extends Screen {
         return super.mouseClicked(mouseButtonEvent, bl);
     }
 
+    /** Accent colors (Settings \u2192 General \u2192 Accent color): tabs, buttons, charts and highlights. */
+    public static final String[] ACCENT_NAMES = {"Purple", "Blue", "Cyan", "Green", "Pink", "Red", "Orange", "Gold"};
+    private static final int[] ACCENTS = {0xFF6C5CE7, 0xFF3B82F6, 0xFF22C3E6, 0xFF2ECC71, 0xFFEC4899, 0xFFEF4444, 0xFFF97316, 0xFFF5B82E};
+
     private static void applyPalette() {
-        PURPLE = -9675545;
-        PURPLE_LIGHT = -7570714;
+        int i = Math.floorMod(Settings.S.dashAccent, ACCENTS.length);
+        PURPLE = i == 0 ? -9675545 : ACCENTS[i];
+        PURPLE_LIGHT = i == 0 ? -7570714 : OverviewScreen.mixColor(PURPLE, -1, 0.3f);
     }
 
     private static int onAccent() {

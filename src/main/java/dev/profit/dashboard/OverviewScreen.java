@@ -809,6 +809,7 @@ extends Screen {
         guiGraphicsExtractor.fill(0, 0, this.width, this.height, -15921644);
         OverviewScreen.round(guiGraphicsExtractor, this.ox, this.fy, this.ow, this.fh, 6, OverviewScreen.alpha(-14934485, 192));
         Scenes.draw(guiGraphicsExtractor, this.fx, this.fy + 27, this.fw - 1, this.fh - 28, Settings.S.dashTheme, 0L);
+        guiGraphicsExtractor.fill(this.fx, this.fy + 27, this.fx + this.fw - 1, this.fy + this.fh - 1, 0x990B0D12);   // dim the picture so it doesn't poke out between panels
         guiGraphicsExtractor.fill(this.fx, this.fy + 1, this.fx + this.fw - 1, this.fy + 26, OverviewScreen.alpha(-15526625, 244));
         guiGraphicsExtractor.fill(this.fx, this.fy + 26, this.fx + this.fw - 1, this.fy + 27, -14934485);
         guiGraphicsExtractor.fill(this.fx, this.fy + this.fh - 16, this.fx + this.fw - 1, this.fy + this.fh - 1, OverviewScreen.alpha(-15526625, 216));
@@ -1356,7 +1357,7 @@ extends Screen {
         }
         long l2 = PaymentLedger.balance();
         boolean bl2 = bl = lArray3.length > 1 && lArray3[lArray3.length - 1] < lArray3[0];
-        String string3 = l2 < 0L ? "type /bal to load" : (lArray3.length > 1 ? (bl ? "\u2193 " : "\u2191 ") + OverviewScreen.signedMoney(lArray3[lArray3.length - 1] - lArray3[0]) + " " + this.rangeWord() : "from /bal and the Balance HUD");
+        String string3 = l2 < 0L ? "type /bal to load" : (lArray3.length > 1 ? (bl ? "\u2193 " : "\u2191 ") + OverviewScreen.signedMoney(lArray3[lArray3.length - 1] - lArray3[0]) + " balance change (incl. tax, shop)" : "from /bal and the Balance HUD");
         this.card(guiGraphicsExtractor, n14, n10, n13, n11, "BALANCE (EST.)", l2 < 0L ? "$---" : Money.format(l2), string3, -932849, -1, bl ? -41385 : -13710223, lArray3);
         int n18 = switch (range) {
             case 0, 1 -> 1;
@@ -1369,6 +1370,9 @@ extends Screen {
         while (n19 < lArray4.length) {
             l3 += lArray4[n19];
             ++n19;
+        }
+        if (range == 0) {   // "this session" = since you pressed START SESSION, not since you joined
+            l3 = PaymentLedger.isSessionActive() ? Math.min(l3, PaymentLedger.sessionMillis()) : 0L;
         }
         String string4 = "+" + l3 / 3600000L + "h " + l3 % 3600000L / 60000L + "m " + this.rangeWord();
         this.card(guiGraphicsExtractor, n15, n10, n13, n11, "PLAYTIME", PaymentLedger.playTotal() / 3600000L + "h", string4, -8680193, -1, -7696482, lArray4);
@@ -1849,7 +1853,7 @@ extends Screen {
         }
         cacheAt = t;
         cacheRange = range;
-        cacheBal = BalanceTimeline.window(PaymentLedger.balanceSince(0L), this.since(), t);
+        cacheBal = OverviewScreen.dropSpikes(BalanceTimeline.window(PaymentLedger.balanceSince(0L), this.since(), t));
         int[] tw = PaymentLedger.totalWins();
         int wonBets = tw[0];
         int allBets = tw[1];
@@ -1864,6 +1868,24 @@ extends Screen {
 
     private static String winPct(int[] w) {
         return w == null || w[1] == 0 ? "-" : String.format(Locale.ROOT, "%.0f%%", w[0] * 100.0 / w[1]);
+    }
+
+    /** A reading that jumps far away and comes straight back (a bad /bal read) is a glitch, not a real change: skip it. */
+    private static List<long[]> dropSpikes(List<long[]> in) {
+        if (in == null || in.size() < 3) return in;
+        List<long[]> out = new ArrayList<long[]>(in.size());
+        out.add(in.get(0));
+        for (int i = 1; i < in.size() - 1; i++) {
+            long a = out.get(out.size() - 1)[1], b = in.get(i)[1], c = in.get(i + 1)[1];
+            double base = Math.max(1.0, Math.abs((double) a));
+            boolean away = Math.abs(b - a) > base * 0.15;          // jumped more than 15%
+            boolean back = Math.abs(c - a) < base * 0.03;          // and the next reading is right back where it was
+            boolean quick = in.get(i + 1)[0] - in.get(i)[0] < 120_000L;   // within 2 minutes
+            if (away && back && quick) continue;
+            out.add(in.get(i));
+        }
+        out.add(in.get(in.size() - 1));
+        return out;
     }
 
     private List<long[]> cachedBalance() {

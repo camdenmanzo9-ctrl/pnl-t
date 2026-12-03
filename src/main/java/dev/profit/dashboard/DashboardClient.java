@@ -127,7 +127,7 @@ implements ClientModInitializer {
         });
         HudElementRegistry.addLast((Identifier)Identifier.fromNamespaceAndPath((String)"bettors_dashboard", (String)"alerts"), (guiGraphicsExtractor, deltaTracker) -> Alerts.render(guiGraphicsExtractor));
         HudElementRegistry.addLast((Identifier)Identifier.fromNamespaceAndPath((String)"bettors_dashboard", (String)"spotify"), (guiGraphicsExtractor, deltaTracker) -> Spotify.render(guiGraphicsExtractor));
-        HudElementRegistry.addLast((Identifier)Identifier.fromNamespaceAndPath((String)"bettors_dashboard", (String)"auction_3d"), (guiGraphicsExtractor, deltaTracker) -> Auction3D.render(guiGraphicsExtractor));
+        net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents.COLLECT_SUBMITS.register(AuctionWorldItem::submit);   // 3D auction item in front of you
         Spotify.start();
         ClientReceiveMessageEvents.MODIFY_GAME.register((component, bl) -> bl ? component : Alerts.recolor(component));
         ClientSendMessageEvents.COMMAND.register(string -> {

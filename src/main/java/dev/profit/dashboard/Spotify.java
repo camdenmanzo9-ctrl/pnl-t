@@ -56,6 +56,7 @@ final class Spotify {
     private static volatile NativeImage pendingArt = null;
     private static volatile boolean hasArt = false;
     private static DynamicTexture artTex;
+    private static int artSize = 0;
     private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(8)).build();
 
     static synchronized void start() {
@@ -155,7 +156,7 @@ final class Spotify {
             if (res == null || res.size() == 0) return;
             JsonObject song = res.get(0).getAsJsonObject();
             if (!song.has("artworkUrl100")) return;
-            String url = song.get("artworkUrl100").getAsString().replace("100x100bb.jpg", "128x128bb.png");
+            String url = song.get("artworkUrl100").getAsString().replace("100x100bb.jpg", "300x300bb.png");
             HttpResponse<InputStream> img = HTTP.send(HttpRequest.newBuilder(URI.create(url)).header("User-Agent", "DonutGambleTracker (Minecraft mod)")
                     .timeout(Duration.ofSeconds(10)).GET().build(), HttpResponse.BodyHandlers.ofInputStream());
             if (img.statusCode() != 200) return;
@@ -174,13 +175,28 @@ final class Spotify {
         if (src == null) return;
         pendingArt = null;
         try {
-            if (artTex == null) {
-                artTex = new DynamicTexture("Spotify cover", 64, 64, true);
-                Minecraft.getInstance().getTextureManager().register(ART_ID, artTex);
+            Minecraft mc = Minecraft.getInstance();
+            int n = Math.max(32, Math.min(256, Math.round(ART * Settings.S.spotifySize) * Math.max(1, mc.getWindow().getGuiScale())));   // real screen pixels
+            if (artTex == null || artSize != n) {
+                if (artTex != null) mc.getTextureManager().release(ART_ID);
+                artTex = new DynamicTexture("Spotify cover", n, n, true);
+                mc.getTextureManager().register(ART_ID, artTex);
+                artSize = n;
             }
             NativeImage dst = artTex.getPixels();
             int sw = src.getWidth(), sh = src.getHeight();
-            for (int y = 0; y < 64; y++) for (int x = 0; x < 64; x++) dst.setPixel(x, y, src.getPixel(x * sw / 64, y * sh / 64) | 0xFF000000);
+            for (int y = 0; y < n; y++) {
+                int y0 = y * sh / n, y1 = Math.max(y0 + 1, (y + 1) * sh / n);
+                for (int x = 0; x < n; x++) {   // average the source pixels under each target pixel (smooth, not blocky)
+                    int x0 = x * sw / n, x1 = Math.max(x0 + 1, (x + 1) * sw / n);
+                    long a = 0, b = 0, c = 0, cnt = 0;
+                    for (int yy = y0; yy < y1; yy++) for (int xx = x0; xx < x1; xx++) {
+                        int p = src.getPixel(xx, yy);
+                        a += (p >> 16) & 255; b += (p >> 8) & 255; c += p & 255; cnt++;
+                    }
+                    dst.setPixel(x, y, 0xFF000000 | (int) (a / cnt) << 16 | (int) (b / cnt) << 8 | (int) (c / cnt));
+                }
+            }
             artTex.upload();
             hasArt = true;
         } catch (Throwable ignored) {
@@ -240,8 +256,8 @@ final class Spotify {
         if (hasArt) {
             g.pose().pushMatrix();
             g.pose().translate(ax, ay);
-            g.pose().scale(ART / 64f, ART / 64f);
-            g.blit(RenderPipelines.GUI_TEXTURED, ART_ID, 0, 0, 0f, 0f, 64, 64, 64, 64);
+            g.pose().scale((float) ART / artSize, (float) ART / artSize);
+            g.blit(RenderPipelines.GUI_TEXTURED, ART_ID, 0, 0, 0f, 0f, artSize, artSize, artSize, artSize);
             g.pose().popMatrix();
         } else {
             OverviewScreen.round(g, ax, ay, ART, ART, 5, 0xFF1C222B);

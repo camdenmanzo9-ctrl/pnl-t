@@ -39,7 +39,6 @@ final class OverlayLayout {
         arrayList.add(new NativePanel(2, "Win streak"));
         arrayList.add(new NativePanel(3, "Payment popup"));
         arrayList.add(new SpotifyPanel());
-        arrayList.add(new Auction3DPanel());
         String[] stringArray = new String[]{"Balance HUD", "Profit tracker", "Rakeback", "Auction log"};
         int n = 0;
         while (n < stringArray.length) {

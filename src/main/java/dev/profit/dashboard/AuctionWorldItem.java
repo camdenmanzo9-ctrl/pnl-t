@@ -1,0 +1,54 @@
+package dev.profit.dashboard;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.entity.state.ItemEntityRenderState;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * The auction item as a real 3D item in the world, floating right in front of you (it follows where you look),
+ * spinning and bobbing. Drawn only on your screen; nothing is sent to the server.
+ */
+final class AuctionWorldItem {
+    private AuctionWorldItem() {
+    }
+
+    private static ItemStack lastStack = ItemStack.EMPTY;
+    private static ItemEntityRenderState state;
+
+    static void submit(LevelRenderContext ctx) {
+        Minecraft mc = Minecraft.getInstance();
+        if (!Settings.S.auction3d || mc.player == null || mc.level == null || mc.options.hideGui) return;
+        boolean justEnded = Auction.ended && System.currentTimeMillis() - Auction.endAt < 6000L;
+        if (!Auction.running && !justEnded || Auction.item.isEmpty()) return;
+        try {
+            if (state == null || !ItemStack.matches(lastStack, Auction.item)) {   // build the item's 3D model once per item
+                ItemStack one = Auction.item.copy();
+                one.setCount(1);
+                ItemEntity e = new ItemEntity((Level) mc.level, 0.0, 0.0, 0.0, one, 0.0, 0.0, 0.0);
+                state = (ItemEntityRenderState) mc.getEntityRenderDispatcher().extractEntity((Entity) e, 0.0f);
+                lastStack = Auction.item.copy();
+            }
+            float partial = mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+            Vec3 look = mc.player.getViewVector(partial);
+            double dist = 1.7;
+            double time = (double) (System.currentTimeMillis() % 60_000L) / 1000.0;
+            float bob = (float) Math.sin(time * Math.PI * 0.8) * 0.05f;
+            PoseStack ps = ctx.poseStack();
+            ps.pushPose();
+            ps.translate(look.x * dist, look.y * dist - 0.12 + bob, look.z * dist);   // camera is the origin here
+            ps.mulPose(Axis.YP.rotationDegrees((float) (time * 90.0 % 360.0)));   // one turn every 4 seconds
+            ps.scale(1.6f, 1.6f, 1.6f);
+            state.item.submit(ps, ctx.submitNodeCollector(), 0xF000F0, OverlayTexture.NO_OVERLAY, 0);
+            ps.popPose();
+        } catch (Throwable ignored) {
+        }
+    }
+}

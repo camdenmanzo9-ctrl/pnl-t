@@ -612,9 +612,13 @@ public class BalanceHudClient implements ClientModInitializer {
     }
 
     static void panel(GuiGraphicsExtractor g, int x, int y, int w, int h, boolean transparent, int border) {
+        panel(g, x, y, w, h, transparent, border, 6);
+    }
+
+    static void panel(GuiGraphicsExtractor g, int x, int y, int w, int h, boolean transparent, int border, int radius) {
         int bg = transparent ? 0xE6101720 : 0xFF101720;
         int bd = border != 0 ? border : transparent ? 0x80515A67 : 0xFF515A67;
-        smoothBox(g, x, y, w, h, 10, bg, bd);   // rounder corners
+        smoothBox(g, x, y, w, h, radius, bg, bd);
     }
 
     /**
@@ -874,7 +878,7 @@ public class BalanceHudClient implements ClientModInitializer {
         int w = 220, h = 286;
         int x = profitX();
         int y = PROFIT_POS[1];
-        panel(g, x, y, w, h, true);
+        panel(g, x, y, w, h, true, 0, 10);   // profit HUD: rounder corners
 
         if (balance >= 0) {
             String bt = "Bal " + money2(balance);

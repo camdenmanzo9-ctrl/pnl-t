@@ -264,30 +264,34 @@ final class Spotify {
             Fonts.draw(g, font, "\u266a", ax + ART / 2 - 5, ay + ART / 2 - 8, GRAY, 1.6f, true);
         }
         int tx = ax + ART + 9;
-        int right = W - 9;
-        // one round play/pause button (shows the state, so no extra labels needed)
-        int bd = 15, bx = right - bd, by = 12;
-        button(g, bx, by, bd, playing ? 1 : 0, f);
+        int right = W - 8;
+        // top line: SPOTIFY ... PLAYING / PAUSED
+        Fonts.draw(g, font, "SPOTIFY", tx, 7, GRAY, 0.5f, true);
+        String state = playing ? "PLAYING" : "PAUSED";
+        Fonts.draw(g, font, state, right - Fonts.width(font, state, 0.5f, true), 7, playing ? GREEN : GRAY, 0.5f, true);
+        // round buttons (show play state; the card itself can't be clicked while you play)
+        int bx2 = right - 15, bx1 = bx2 - 19, by = 17;
+        button(g, bx1, by, 15, playing ? 1 : 0, f);
+        button(g, bx2, by, 15, 2, f);
         // song + artist
-        int textMax = bx - 6 - tx;
-        Fonts.draw(g, font, fit(font, t, textMax, 1.0f, true), tx, 11, 0xFFFFFFFF, 1.0f, true);
-        Fonts.draw(g, font, fit(font, artist, textMax, 0.72f, false), tx, 23, GRAY, 0.72f, false);
-        // progress bar with a small knob, lined up with the bottom of the cover
-        int barY = 39, bw = right - tx;
+        int textMax = bx1 - 6 - tx;
+        Fonts.draw(g, font, fit(font, t, textMax, 1.0f, true), tx, 16, 0xFFFFFFFF, 1.0f, true);
+        Fonts.draw(g, font, fit(font, artist, textMax, 0.72f, false), tx, 28, GRAY, 0.72f, false);
+        // progress bar with a knob
+        int barY = 40, bw = right - tx;
         g.fill(tx, barY, tx + bw, barY + 2, 0xFF2A2F36);
         long pos = elapsedMs + (lastTick > 0 ? Math.min(3000L, System.currentTimeMillis() - lastTick) : 0);   // smooth between checks
         long len = lengthMs;
-        int barCol = playing ? 0xFFE6E9EF : 0xFF8A9099;
         if (len > 0) {
             pos = Math.min(pos, len);
             int fill = (int) (bw * (double) pos / len);
-            if (fill > 0) g.fill(tx, barY, tx + fill, barY + 2, barCol);
-            OverviewScreen.round(g, tx + fill - 2, barY - 1, 4, 4, 2, barCol);
+            if (fill > 0) g.fill(tx, barY, tx + fill, barY + 2, 0xFFE6E9EF);
+            OverviewScreen.round(g, tx + fill - 2, barY - 1, 5, 5, 2, 0xFFFFFFFF);
             String left = "-" + time(len - pos);
-            Fonts.draw(g, font, time(pos), tx, barY + 5, GRAY, 0.55f, false);
-            Fonts.draw(g, font, left, right - Fonts.width(font, left, 0.55f, false), barY + 5, GRAY, 0.55f, false);
+            Fonts.draw(g, font, time(pos), tx, barY + 6, GRAY, 0.55f, false);
+            Fonts.draw(g, font, left, right - Fonts.width(font, left, 0.55f, false), barY + 6, GRAY, 0.55f, false);
         } else {
-            Fonts.draw(g, font, time(pos), tx, barY + 5, GRAY, 0.55f, false);
+            Fonts.draw(g, font, time(pos), tx, barY + 6, GRAY, 0.55f, false);
         }
         g.pose().popMatrix();
     }

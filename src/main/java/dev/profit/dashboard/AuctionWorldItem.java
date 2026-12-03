@@ -13,7 +13,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * The auction item as a real 3D item in the world, floating right in front of you (it follows where you look),
+ * The auction item as a real 3D item on the floor right in front of you (it turns with you),
  * spinning and bobbing. Drawn only on your screen; nothing is sent to the server.
  */
 final class AuctionWorldItem {
@@ -38,12 +38,15 @@ final class AuctionWorldItem {
             }
             float partial = mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
             Vec3 look = mc.player.getViewVector(partial);
-            double dist = 1.7;
+            double flat = Math.sqrt(look.x * look.x + look.z * look.z);
+            double fx = flat < 1.0E-4 ? 0.0 : look.x / flat, fz = flat < 1.0E-4 ? 1.0 : look.z / flat;   // straight ahead, ignoring up/down
+            double dist = 2.0;
             double time = (double) (System.currentTimeMillis() % 60_000L) / 1000.0;
-            float bob = (float) Math.sin(time * Math.PI * 0.8) * 0.05f;
+            float bob = (float) Math.sin(time * Math.PI * 0.8) * 0.04f;
+            double floor = -mc.player.getEyeHeight() + 0.25;   // just above the ground at your feet
             PoseStack ps = ctx.poseStack();
             ps.pushPose();
-            ps.translate(look.x * dist, look.y * dist - 0.12 + bob, look.z * dist);   // camera is the origin here
+            ps.translate(fx * dist, floor + bob, fz * dist);   // camera is the origin here
             ps.mulPose(Axis.YP.rotationDegrees((float) (time * 90.0 % 360.0)));   // one turn every 4 seconds
             ps.scale(1.6f, 1.6f, 1.6f);
             state.item.submit(ps, ctx.submitNodeCollector(), 0xF000F0, OverlayTexture.NO_OVERLAY, 0);

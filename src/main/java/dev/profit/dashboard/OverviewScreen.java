@@ -168,8 +168,6 @@ extends Screen {
     private Button smoothHigh;
     private Button smoothLight;
     private Button streamToolsButton;
-    private Button slowSlideOn;
-    private Button slowSlideOff;
 
     static {
         long[] lArray = new long[5];
@@ -459,9 +457,7 @@ extends Screen {
     protected void init() {
         int n;
         int n2;
-        if (Settings.S.slowSlideDown) {
-            OverviewScreen.reveal();
-        }
+        OverviewScreen.reveal();   // slow slide-down is always on
         OverviewScreen.applyPalette();
         int n3 = Math.max(6, this.width / 70);
         int n4 = Math.max(5, this.height / 60);
@@ -672,17 +668,6 @@ extends Screen {
         });
         this.smoothHigh.setHeight(20);
         this.smoothLight.setHeight(20);
-        this.slowSlideOn = this.btn("", this.fx + this.fw - 124, n + 57, 50, () -> {
-            Settings.S.slowSlideDown = true;
-            Settings.save();
-            OverviewScreen.reveal();
-        });
-        this.slowSlideOff = this.btn("", this.fx + this.fw - 70, n + 57, 50, () -> {
-            Settings.S.slowSlideDown = false;
-            Settings.save();
-        });
-        this.slowSlideOn.setHeight(20);
-        this.slowSlideOff.setHeight(20);
     }
 
     private void drawGeneral(GuiGraphicsExtractor guiGraphicsExtractor, int n, int n2) {
@@ -694,12 +679,6 @@ extends Screen {
         this.text(guiGraphicsExtractor, this.fitText(string, Math.max(40, this.fw - 180), 0.65f, false), this.fx + 22, n3 + 25, -7696482, 0.65f, false);
         this.segment(guiGraphicsExtractor, this.smoothHigh, "HIGH", Settings.S.highSmoothness, n, n2);
         this.segment(guiGraphicsExtractor, this.smoothLight, "LIGHT", !Settings.S.highSmoothness, n, n2);
-        int n6 = n3 + 48;   // background picker moved to the Streamer tab
-        this.box(guiGraphicsExtractor, this.fx + 10, n6, this.fw - 20, 40, -15526625, -14934485);
-        this.caps(guiGraphicsExtractor, "SLOW SLIDE-DOWN", this.fx + 22, n6 + 8, -1);
-        this.text(guiGraphicsExtractor, this.fitText("Gently lower content when opening or switching tabs.", Math.max(40, this.fw - 180), 0.65f, false), this.fx + 22, n6 + 25, -7696482, 0.65f, false);
-        this.segment(guiGraphicsExtractor, this.slowSlideOn, "ON", Settings.S.slowSlideDown, n, n2);
-        this.segment(guiGraphicsExtractor, this.slowSlideOff, "OFF", !Settings.S.slowSlideDown, n, n2);
     }
 
     private void onSession() {

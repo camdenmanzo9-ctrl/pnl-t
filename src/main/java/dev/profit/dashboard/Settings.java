@@ -23,7 +23,7 @@ import net.fabricmc.loader.api.FabricLoader;
 public final class Settings {
     public int settingsThemeAccent = 8313175;
     public boolean highSmoothness = true;
-    public boolean slowSlideDown = false;
+    public boolean slowSlideDown = true;   // always on (no switch anymore)
     public int accent = 9133302;
     public boolean auctionHud = true;
     public boolean auction3d = true;     // big 3D auction item floating in front of you
@@ -314,6 +314,7 @@ public final class Settings {
         } catch (Exception exception) {
             System.err.println("[Bettors] Could not read " + String.valueOf(FILE) + ": " + String.valueOf(exception));
         }
+        Settings.S.slowSlideDown = true;   // always on, even if an old save turned it off
         if (Settings.S.dailyHudStyleVersion < 1) {
             Settings.S.hudTitle = 15328981;
             Settings.S.hudGain = 0x7FFF22;

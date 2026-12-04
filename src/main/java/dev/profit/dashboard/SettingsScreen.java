@@ -214,9 +214,6 @@ extends Screen {
                 this.toggle("High smoothness", () -> settings.highSmoothness, bl -> {
                     settings.highSmoothness = bl;
                 });
-                this.toggle("Slow slide-down", () -> settings.slowSlideDown, bl -> {
-                    settings.slowSlideDown = bl;
-                });
                 this.toggle("3D auction item", () -> settings.auction3d, bl -> {
                     settings.auction3d = bl;
                 });

@@ -767,7 +767,6 @@ public class BalanceHudClient implements ClientModInitializer {
             try { renderProfit(g, f); } finally { profitFont = false; }
         });
         if (!rakeHidden && DashboardPanels.enabled(2)) scaledPanel(g, RAKE_POS[0], RAKE_POS[1], PANEL_SCALES[2], () -> renderRake(g, f));
-        if (!aucHidden) scaledPanel(g, AUC_POS[0], AUC_POS[1], PANEL_SCALES[3], () -> renderAuction(g, f));
         g.pose().popMatrix();
     }
 

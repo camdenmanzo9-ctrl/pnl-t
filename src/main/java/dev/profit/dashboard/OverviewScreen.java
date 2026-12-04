@@ -637,7 +637,7 @@ extends Screen {
             this.text(guiGraphicsExtractor, this.fitText("Dashboard: Profit HUD, Auction, Win streak, Payment popup", this.fw - 44, 0.8f, true), this.fx + 22, n3 + 120, -1, 0.8f, true);
         }
         if (n3 + 149 <= this.contentBottom()) {
-            this.text(guiGraphicsExtractor, this.fitText("Balance HUD: Balance, Profit tracker, Rakeback, Auction log", this.fw - 44, 0.8f, true), this.fx + 22, n3 + 140, -1, 0.8f, true);
+            this.text(guiGraphicsExtractor, this.fitText("Balance HUD: Balance, Profit tracker, Rakeback", this.fw - 44, 0.8f, true), this.fx + 22, n3 + 140, -1, 0.8f, true);
         }
         if (n3 + 171 <= this.contentBottom()) {
             this.text(guiGraphicsExtractor, this.fitText("Empty panels have placeholders. Tracking data stays unchanged.", this.fw - 44, 0.75f, false), this.fx + 22, n3 + 162, -7696482, 0.75f, false);

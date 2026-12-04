@@ -327,35 +327,6 @@ extends Screen {
                 });
                 break;
             }
-            case 4: {
-                this.toggle("Show streak", () -> settings.streakShow, bl -> {
-                    settings.streakShow = bl;
-                });
-                this.toggle("Separate HUD", () -> settings.streakSeparate, bl -> {
-                    settings.streakSeparate = bl;
-                });
-                this.toggle("/win and /lose", () -> settings.streakCommands, bl -> {
-                    settings.streakCommands = bl;
-                });
-                this.stepper("Size", () -> settings.streakSize + "x", () -> {
-                    settings.streakSize = SettingsScreen.clamp(settings.streakSize - 0.1f, 0.5f, 2.0f);
-                }, () -> {
-                    settings.streakSize = SettingsScreen.clamp(settings.streakSize + 0.1f, 0.5f, 2.0f);
-                });
-                this.toggle("Accent bar", () -> settings.streakAccent, bl -> {
-                    settings.streakAccent = bl;
-                });
-                this.toggle("Border", () -> settings.streakBorder, bl -> {
-                    settings.streakBorder = bl;
-                });
-                this.stepper("Opacity", () -> settings.streakOpacity + "%", () -> {
-                    settings.streakOpacity = SettingsScreen.clampI(settings.streakOpacity - 5, 0, 100);
-                }, () -> {
-                    settings.streakOpacity = SettingsScreen.clampI(settings.streakOpacity + 5, 0, 100);
-                });
-                this.action("Reset streak", Alerts::resetStreak);
-                break;
-            }
             case 6: {
                 String[] stringArray = new String[]{"Pop", "Slide", "Fade"};
                 this.picker("Animation", () -> stringArray[Math.floorMod(settings.popupAnim, 3)], () -> {
@@ -659,6 +630,10 @@ extends Screen {
         int n4 = 0;
         while (n4 < n3) {
             Section section = sectionArray[n4];
+            if (section == Section.STREAK) {   // win streak was removed
+                ++n4;
+                continue;
+            }
             Button button2 = (Button)this.addWidget(Button.builder((Component)Component.literal((String)section.label), button -> {
                 SettingsScreen.section = section;
                 this.rebuildWidgets();
@@ -744,13 +719,7 @@ extends Screen {
                         this.minecraft.setScreen((Screen)new ConfirmScreen(bl -> {
                             if (bl) {
                                 if (row.label.equals("Reset all settings")) {
-                                    int wins = Settings.S.wins;
-                                    int losses = Settings.S.losses;
-                                    int streak = Settings.S.streak;
                                     Settings.S = new Settings();
-                                    Settings.S.wins = wins;
-                                    Settings.S.losses = losses;
-                                    Settings.S.streak = streak;
                                     Settings.applyAccent(Settings.S.accent);
                                     Settings.save();
                                 } else {

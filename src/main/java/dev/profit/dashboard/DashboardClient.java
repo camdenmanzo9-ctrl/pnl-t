@@ -70,8 +70,6 @@ implements ClientModInitializer {
     private static final Pattern MONEY_RX = Pattern.compile("\\$\\s?([\\d,]+(?:\\.\\d+)?\\s?[KkMmBbTt]?)");
     private static final KeyMapping.Category CATEGORY = KeyMapping.Category.register((Identifier)Identifier.fromNamespaceAndPath((String)"bettors_dashboard", (String)"main"));
     private static KeyMapping openKey;
-    private static KeyMapping winKey;
-    private static KeyMapping loseKey;
     public static KeyMapping streamerKey;
     private static final Path BAL_HUD;
     private static long balHudChecked;
@@ -160,8 +158,6 @@ implements ClientModInitializer {
             }
         });
         openKey = KeyMappingHelper.registerKeyMapping((KeyMapping)new KeyMapping("key.bettors_dashboard.open", InputConstants.Type.KEYSYM, 66, CATEGORY));
-        winKey = KeyMappingHelper.registerKeyMapping((KeyMapping)new KeyMapping("key.bettors_dashboard.win", InputConstants.Type.KEYSYM, -1, CATEGORY));
-        loseKey = KeyMappingHelper.registerKeyMapping((KeyMapping)new KeyMapping("key.bettors_dashboard.lose", InputConstants.Type.KEYSYM, -1, CATEGORY));
         streamerKey = KeyMappingHelper.registerKeyMapping((KeyMapping)new KeyMapping("key.bettors_dashboard.streamer", InputConstants.Type.KEYSYM, -1, CATEGORY));
         ClientReceiveMessageEvents.ALLOW_GAME.register((component, bl) -> {
             long l;
@@ -198,14 +194,6 @@ implements ClientModInitializer {
         ClientTickEvents.END_CLIENT_TICK.register(minecraft -> {
             PaymentLedger.tickSave();
             Text3D.tick();   // puts 3D text back after joining or changing worlds
-            while (winKey.consumeClick()) {
-                if (minecraft.screen != null) continue;
-                Alerts.addWin();
-            }
-            while (loseKey.consumeClick()) {
-                if (minecraft.screen != null) continue;
-                Alerts.addLoss();
-            }
             while (openKey.consumeClick()) {
                 if (minecraft.screen != null) continue;
                 openNextTick = true;
@@ -235,24 +223,6 @@ implements ClientModInitializer {
                 PaymentLedger.addPlaytime(Math.min(1000L, l - lastTick));
             }
             lastTick = l;
-        });
-        ClientCommandRegistrationCallback.EVENT.register((commandDispatcher, commandBuildContext) -> {
-            commandDispatcher.register((LiteralArgumentBuilder)ClientCommands.literal((String)"win").executes(commandContext -> {
-                if (!Settings.S.streakCommands) {
-                    ((FabricClientCommandSource)commandContext.getSource()).sendFeedback((Component)Component.literal((String)"[Bettors] /win is turned off in Settings"));
-                    return 1;
-                }
-                Alerts.addWin();
-                return 1;
-            }));
-            commandDispatcher.register((LiteralArgumentBuilder)ClientCommands.literal((String)"lose").executes(commandContext -> {
-                if (!Settings.S.streakCommands) {
-                    ((FabricClientCommandSource)commandContext.getSource()).sendFeedback((Component)Component.literal((String)"[Bettors] /lose is turned off in Settings"));
-                    return 1;
-                }
-                Alerts.addLoss();
-                return 1;
-            }));
         });
         ClientCommandRegistrationCallback.EVENT.register((commandDispatcher, commandBuildContext) -> {
             LiteralCommandNode literalCommandNode = commandDispatcher.register((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)ClientCommands.literal((String)"bettors").executes(commandContext -> {

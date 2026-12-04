@@ -144,9 +144,6 @@ public final class Alerts {
         if (Settings.S.auctionHud) {
             Alerts.renderAuctionBox(guiGraphicsExtractor, font, minecraft);
         }
-        if (Settings.S.streakShow) {
-            Alerts.renderStreak(guiGraphicsExtractor, font, minecraft);
-        }
         if (current != null) {
             Alerts.renderPopup(guiGraphicsExtractor, font, minecraft);
         }
@@ -322,68 +319,6 @@ public final class Alerts {
             }
         };
         return 0xFF000000 | n2 << 16 | n << 8 | n6;
-    }
-
-    public static int[] streakRect(Minecraft minecraft) {
-        Settings settings = Settings.S;
-        int n = (int)(110.0f * settings.streakSize);
-        int n2 = (int)(40.0f * settings.streakSize);
-        if (!settings.streakSeparate && Settings.S.hudShow) {
-            return new int[]{lastProfitRect[0], lastProfitRect[1] + lastProfitRect[3] + 4, n, n2};
-        }
-        return new int[]{settings.streakX, settings.streakY, n, n2};
-    }
-
-    private static void renderStreak(GuiGraphicsExtractor guiGraphicsExtractor, Font font, Minecraft minecraft) {
-        int n;
-        Settings settings = Settings.S;
-        int[] nArray = Alerts.streakRect(minecraft);
-        int n2 = nArray[0];
-        int n3 = nArray[1];
-        float f = settings.streakSize;
-        guiGraphicsExtractor.pose().pushMatrix();
-        guiGraphicsExtractor.pose().translate((float)n2, (float)n3);
-        guiGraphicsExtractor.pose().scale(f, f);
-        int n4 = 110;
-        int n5 = 40;
-        int n6 = Alerts.argb(723732, Math.max(0, Math.min(255, settings.streakOpacity * 255 / 100)));
-        guiGraphicsExtractor.fill(0, 0, n4, n5, n6);
-        if (settings.streakBorder) {
-            Alerts.outline(guiGraphicsExtractor, 0, 0, n4, n5, 0x40FFFFFF);
-        }
-        n = settings.streak > 0 ? -11870592 : (settings.streak < 0 ? -42386 : -1);
-        int n7 = n;
-        if (settings.streakAccent) {
-            guiGraphicsExtractor.fill(0, 0, 2, n5, n);
-        }
-        Alerts.itext(guiGraphicsExtractor, font, "WIN STREAK", 8, 6, -4933432, 0.72f, true);
-        String string = settings.streak > 0 ? settings.streak + (settings.streak == 1 ? " WIN" : " WINS") : (settings.streak < 0 ? -settings.streak + (settings.streak == -1 ? " LOSS" : " LOSSES") : "0");
-        Alerts.itext(guiGraphicsExtractor, font, string, 8, 16, n, 1.3f, true);
-        String string2 = "W " + settings.wins + "  -  L " + settings.losses;
-        Alerts.itext(guiGraphicsExtractor, font, string2, n4 - 8 - Alerts.iw(font, string2, 0.7f, false), 8, -6643539, 0.7f, false);
-        guiGraphicsExtractor.pose().popMatrix();
-    }
-
-    public static void addWin() {
-        Settings settings = Settings.S;
-        ++settings.wins;
-        settings.streak = settings.streak >= 0 ? settings.streak + 1 : 1;
-        Settings.save();
-    }
-
-    public static void addLoss() {
-        Settings settings = Settings.S;
-        ++settings.losses;
-        settings.streak = settings.streak <= 0 ? settings.streak - 1 : -1;
-        Settings.save();
-    }
-
-    public static void resetStreak() {
-        Settings settings = Settings.S;
-        settings.wins = 0;
-        settings.losses = 0;
-        settings.streak = 0;
-        Settings.save();
     }
 
     public static boolean popupActive() {

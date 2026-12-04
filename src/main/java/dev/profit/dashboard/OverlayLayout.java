@@ -36,7 +36,6 @@ final class OverlayLayout {
         arrayList.add(new BoardPanel());
         arrayList.add(new NativePanel(0, "Profit HUD"));
         arrayList.add(new NativePanel(1, "Auction"));
-        arrayList.add(new NativePanel(2, "Win streak"));
         arrayList.add(new NativePanel(3, "Payment popup"));
         arrayList.add(new SpotifyPanel());
         arrayList.add(new CounterPanel(0, "CPS counter"));
@@ -481,10 +480,6 @@ final class OverlayLayout {
             if (this.kind == 1) {
                 return AuctionHudPanel.bounds(minecraft);
             }
-            if (this.kind == 2) {
-                int[] nArray = Alerts.streakRect(minecraft);
-                return new OverlayGeometry.Box(nArray[0], nArray[1], nArray[2], nArray[3]);
-            }
             return Alerts.popupBounds(minecraft);
         }
 
@@ -493,7 +488,6 @@ final class OverlayLayout {
             return switch (this.kind) {
                 case 0 -> Settings.S.hudSize;
                 case 1 -> Settings.S.auctionHudSize;
-                case 2 -> Settings.S.streakSize;
                 default -> Settings.S.popupSize;
             };
         }
@@ -507,11 +501,6 @@ final class OverlayLayout {
                 }
                 case 1: {
                     Settings.S.auctionHudSize = f;
-                    break;
-                }
-                case 2: {
-                    Settings.S.streakSize = f;
-                    Settings.S.streakSeparate = true;
                     break;
                 }
                 default: {
@@ -534,12 +523,6 @@ final class OverlayLayout {
                 case 1: {
                     settings.auctionOffX = Math.round((float)n + 208.0f * f / 2.0f - (float)minecraft.getWindow().getGuiScaledWidth() / 2.0f);
                     settings.auctionOffY = Math.round((float)n2 + 94.0f * f - (float)minecraft.getWindow().getGuiScaledHeight() / 2.0f - 14.0f);
-                    break;
-                }
-                case 2: {
-                    settings.streakSeparate = true;
-                    settings.streakX = n;
-                    settings.streakY = n2;
                     break;
                 }
                 default: {
@@ -566,13 +549,6 @@ final class OverlayLayout {
                     settings.auctionHudSize = 1.0f;
                     break;
                 }
-                case 2: {
-                    settings.streakX = 8;
-                    settings.streakY = 60;
-                    settings.streakSize = 0.9f;
-                    settings.streakSeparate = true;
-                    break;
-                }
                 default: {
                     settings.popupOffX = 0;
                     settings.popupOffY = 0;
@@ -596,7 +572,6 @@ final class OverlayLayout {
                     }
                     yield false;
                 }
-                case 2 -> Settings.S.streakShow;
                 default -> Settings.S.popupShow && Alerts.popupActive();
             };
         }

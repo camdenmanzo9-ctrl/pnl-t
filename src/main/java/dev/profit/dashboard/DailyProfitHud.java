@@ -35,9 +35,8 @@ final class DailyProfitHud {
             l2 += object2.paidYou - object2.youPaid;
         }
         String string = (l2 > 0L ? "+" : (l2 < 0L ? "-" : "")) + Money.format(Math.abs(l2));
-        String string2 = "Win streak: " + Math.max(0, Settings.S.streak);
-        int n = Math.max(150, Math.max(minecraft.font.width("PROFIT OF THE DAY") + 40, Math.max(minecraft.font.width(string) * 2 + 24, minecraft.font.width(string2) + 24)));
-        return new Data(l2, string, string2, n, 60);
+        int n = Math.max(150, Math.max(minecraft.font.width("PROFIT OF THE DAY") + 40, minecraft.font.width(string) * 2 + 24));
+        return new Data(l2, string, n, 46);
     }
 
     static OverlayGeometry.Box bounds(Minecraft minecraft) {
@@ -80,9 +79,6 @@ final class DailyProfitHud {
         guiGraphicsExtractor.pose().scale(2.0f, 2.0f);
         guiGraphicsExtractor.text(minecraft.font, data.value, 0, 0, n7, true);
         guiGraphicsExtractor.pose().popMatrix();
-        String string = "Win streak: ";
-        guiGraphicsExtractor.text(minecraft.font, string, n3 + 11, n4 + 46, -1448235, true);
-        guiGraphicsExtractor.text(minecraft.font, Integer.toString(Math.max(0, settings.streak)), n3 + 11 + minecraft.font.width(string), n4 + 46, n6, true);
         guiGraphicsExtractor.pose().pushMatrix();
         guiGraphicsExtractor.pose().translate((float)(n3 + data.w - 17), (float)(n4 + 4));
         guiGraphicsExtractor.pose().scale(0.75f, 0.75f);
@@ -91,7 +87,7 @@ final class DailyProfitHud {
         guiGraphicsExtractor.pose().popMatrix();
     }
 
-    private record Data(long profit, String value, String streak, int w, int h) {
+    private record Data(long profit, String value, int w, int h) {
     }
 }
 

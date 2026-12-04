@@ -630,7 +630,7 @@ extends Screen {
         this.text(guiGraphicsExtractor, this.fitText("Drag a panel to move it. Drag its corner to resize.", this.fw - 44, 0.8f, false), this.fx + 22, n3 + 62, -7696482, 0.8f, false);
         this.text(guiGraphicsExtractor, this.fitText("Size buttons, optional snapping, and reset for each panel.", this.fw - 44, 0.75f, false), this.fx + 22, n3 + 78, -9538685, 0.75f, false);
         if (n3 + 129 <= this.contentBottom()) {
-            this.text(guiGraphicsExtractor, this.fitText("Dashboard: Profit HUD, Auction, Win streak, Payment popup", this.fw - 44, 0.8f, true), this.fx + 22, n3 + 120, -1, 0.8f, true);
+            this.text(guiGraphicsExtractor, this.fitText("Dashboard: Profit HUD, Auction, Payment popup", this.fw - 44, 0.8f, true), this.fx + 22, n3 + 120, -1, 0.8f, true);
         }
         if (n3 + 149 <= this.contentBottom()) {
             this.text(guiGraphicsExtractor, this.fitText("Balance HUD: Balance, Profit tracker, Rakeback", this.fw - 44, 0.8f, true), this.fx + 22, n3 + 140, -1, 0.8f, true);

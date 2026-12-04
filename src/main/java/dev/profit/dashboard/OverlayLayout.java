@@ -38,6 +38,7 @@ final class OverlayLayout {
         arrayList.add(new NativePanel(1, "Auction"));
         arrayList.add(new NativePanel(3, "Payment popup"));
         arrayList.add(new SpotifyPanel());
+        arrayList.add(new ChatPanel());
         arrayList.add(new CounterPanel(0, "CPS counter"));
         arrayList.add(new CounterPanel(1, "FPS counter"));
         arrayList.add(new CounterPanel(2, "Keyboard"));
@@ -393,6 +394,52 @@ final class OverlayLayout {
         @Override
         boolean active() {
             return Settings.S.spotifyShow;
+        }
+    }
+
+    /** The stream chat box (Streamer tab > Stream chat). */
+    private static final class ChatPanel
+    extends Panel {
+        ChatPanel() {
+            super("Stream chat");
+        }
+
+        @Override
+        OverlayGeometry.Box bounds(Minecraft minecraft) {
+            return ChatHud.bounds(minecraft);
+        }
+
+        @Override
+        float size() {
+            return Settings.S.chatSize;
+        }
+
+        @Override
+        void setSize(float f) {
+            Settings.S.chatSize = f;
+        }
+
+        @Override
+        void move(Minecraft minecraft, int n, int n2) {
+            Settings.S.chatX = n;
+            Settings.S.chatY = n2;
+        }
+
+        @Override
+        void reset() {
+            Settings.S.chatX = 8;
+            Settings.S.chatY = 140;
+            Settings.S.chatSize = 1.0f;
+        }
+
+        @Override
+        void save() {
+            Settings.save();
+        }
+
+        @Override
+        boolean active() {
+            return Settings.S.chatOnScreen;
         }
     }
 

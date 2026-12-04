@@ -168,6 +168,7 @@ extends Screen {
     private Button smoothHigh;
     private Button smoothLight;
     private Button streamToolsButton;
+    private Button streamChatButton;
 
     static {
         long[] lArray = new long[5];
@@ -474,6 +475,7 @@ extends Screen {
         this.viewButtons.clear();
         this.streamButtons.clear();
         this.streamToolsButton = null;
+        this.streamChatButton = null;
         this.sessionButton = null;
         this.loadMoreBtn = null;
         this.searchBox = null;
@@ -2696,7 +2698,8 @@ extends Screen {
             ++n3;
         }
         // Stream tools (timer, text, picture, 3D text) in the strip under the list
-        this.streamToolsButton = this.btn("", n + n2 - 12 - 90, this.contentBottom() - 26, 90, () -> this.minecraft.setScreen((Screen)new StreamToolsScreen(this)));
+        this.streamToolsButton = this.btn("", n + n2 - 12 - 60, this.contentBottom() - 26, 60, () -> this.minecraft.setScreen((Screen)new StreamToolsScreen(this)));
+        this.streamChatButton = this.btn("", n + n2 / 2 - 12 - 60, this.contentBottom() - 26, 60, () -> this.minecraft.setScreen((Screen)new StreamChatScreen(this)));
     }
 
     private void drawStreamer(GuiGraphicsExtractor guiGraphicsExtractor, int n, int n2) {
@@ -2766,10 +2769,17 @@ extends Screen {
         }
         this.scrollbar(guiGraphicsExtractor, n3 + n4 + 3, this.stTop(), this.contentBottom() - 38 - this.stTop(), this.stVisible(), list.size());
         guiGraphicsExtractor.fill(n3, this.contentBottom() - 35, n3 + n4, this.contentBottom() - 34, -1723643301);
-        if (this.streamToolsButton != null) {
+        if (this.streamToolsButton != null && this.streamChatButton != null) {
             int ty = this.contentBottom() - 26;
-            this.caps(guiGraphicsExtractor, "STREAM TOOLS", n3 + 12, ty + 1, -1);
-            this.text(guiGraphicsExtractor, this.fitText("Timer, text on screen, a picture, and 3D text in the world.", n4 - 140 - this.capsW("STREAM TOOLS"), 0.7f, false), n3 + 20 + this.capsW("STREAM TOOLS"), ty + 2, -9538685, 0.7f, false);
+            int half = n4 / 2;
+            // left half: stream chat
+            this.caps(guiGraphicsExtractor, "STREAM CHAT", n3 + 12, ty + 1, -1);
+            this.text(guiGraphicsExtractor, this.fitText("Twitch chat on screen.", half - 100 - this.capsW("STREAM CHAT"), 0.7f, false), n3 + 18 + this.capsW("STREAM CHAT"), ty + 2, -9538685, 0.7f, false);
+            this.segment(guiGraphicsExtractor, this.streamChatButton, "OPEN", true, n, n2);
+            guiGraphicsExtractor.fill(n3 + half, ty - 4, n3 + half + 1, ty + 18, -1723643301);
+            // right half: stream tools
+            this.caps(guiGraphicsExtractor, "STREAM TOOLS", n3 + half + 12, ty + 1, -1);
+            this.text(guiGraphicsExtractor, this.fitText("Timer, text, picture, 3D text.", half - 100 - this.capsW("STREAM TOOLS"), 0.7f, false), n3 + half + 18 + this.capsW("STREAM TOOLS"), ty + 2, -9538685, 0.7f, false);
             this.segment(guiGraphicsExtractor, this.streamToolsButton, "OPEN", true, n, n2);
         }
     }

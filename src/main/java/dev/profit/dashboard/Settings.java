@@ -36,6 +36,12 @@ public final class Settings {
     public int spotifyX = 8;
     public int spotifyY = 120;
     public float spotifySize = 1.0f;
+    // Stream chat (Streamer tab > Stream chat): Twitch channel, and the chat box on screen
+    public String chatChannel = "";
+    public boolean chatOnScreen = true;
+    public int chatX = 8;
+    public int chatY = 140;
+    public float chatSize = 1.0f;
     // On-screen counters: CPS, FPS and keyboard (Settings > Counters, move them in the Overlay editor)
     public boolean cpsShow = false;
     public boolean fpsShow = false;

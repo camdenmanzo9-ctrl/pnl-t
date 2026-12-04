@@ -129,6 +129,10 @@ implements ClientModInitializer {
         Spotify.start();
         StreamTools.load();   // stream tools: timer, text, picture, 3D text
         HudElementRegistry.addLast((Identifier)Identifier.fromNamespaceAndPath((String)"bettors_dashboard", (String)"counters"), (guiGraphicsExtractor, deltaTracker) -> Counters.render(guiGraphicsExtractor));   // CPS, FPS, keyboard
+        HudElementRegistry.addLast((Identifier)Identifier.fromNamespaceAndPath((String)"bettors_dashboard", (String)"stream_chat"), (guiGraphicsExtractor, deltaTracker) -> ChatHud.render(guiGraphicsExtractor));   // Twitch chat box
+        if (!Settings.S.chatChannel.isBlank()) {
+            TwitchChat.connect(Settings.S.chatChannel);   // reconnect to the last channel
+        }
         HudElementRegistry.addLast((Identifier)Identifier.fromNamespaceAndPath((String)"bettors_dashboard", (String)"stream_tools"), (guiGraphicsExtractor, deltaTracker) -> StreamToolsHud.render(guiGraphicsExtractor));
         ClientReceiveMessageEvents.MODIFY_GAME.register((component, bl) -> bl ? component : Alerts.recolor(component));
         ClientSendMessageEvents.COMMAND.register(string -> {

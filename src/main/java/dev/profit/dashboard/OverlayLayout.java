@@ -39,6 +39,9 @@ final class OverlayLayout {
         arrayList.add(new NativePanel(2, "Win streak"));
         arrayList.add(new NativePanel(3, "Payment popup"));
         arrayList.add(new SpotifyPanel());
+        arrayList.add(new CounterPanel(0, "CPS counter"));
+        arrayList.add(new CounterPanel(1, "FPS counter"));
+        arrayList.add(new CounterPanel(2, "Keyboard"));
         String[] stringArray = new String[]{"Balance HUD", "Profit tracker", "Rakeback"};   // Auction log panel removed
         int n = 0;
         while (n < stringArray.length) {
@@ -391,6 +394,73 @@ final class OverlayLayout {
         @Override
         boolean active() {
             return Settings.S.spotifyShow;
+        }
+    }
+
+    /** CPS, FPS and keyboard boxes. They share one size (Settings > Counters). */
+    private static final class CounterPanel
+    extends Panel {
+        private final int which;
+
+        CounterPanel(int n, String string) {
+            super(string);
+            this.which = n;
+        }
+
+        @Override
+        OverlayGeometry.Box bounds(Minecraft minecraft) {
+            return this.which == 0 ? Counters.cpsBounds(minecraft) : this.which == 1 ? Counters.fpsBounds(minecraft) : Counters.keysBounds(minecraft);
+        }
+
+        @Override
+        float size() {
+            return Settings.S.counterSize;
+        }
+
+        @Override
+        void setSize(float f) {
+            Settings.S.counterSize = f;
+        }
+
+        @Override
+        void move(Minecraft minecraft, int n, int n2) {
+            Settings settings = Settings.S;
+            if (this.which == 0) {
+                settings.cpsX = n;
+                settings.cpsY = n2;
+            } else if (this.which == 1) {
+                settings.fpsX = n;
+                settings.fpsY = n2;
+            } else {
+                settings.keysX = n;
+                settings.keysY = n2;
+            }
+        }
+
+        @Override
+        void reset() {
+            Settings settings = Settings.S;
+            if (this.which == 0) {
+                settings.cpsX = 8;
+                settings.cpsY = 60;
+            } else if (this.which == 1) {
+                settings.fpsX = 8;
+                settings.fpsY = 80;
+            } else {
+                settings.keysX = 8;
+                settings.keysY = 100;
+            }
+            settings.counterSize = 1.0f;
+        }
+
+        @Override
+        void save() {
+            Settings.save();
+        }
+
+        @Override
+        boolean active() {
+            return this.which == 0 ? Settings.S.cpsShow : this.which == 1 ? Settings.S.fpsShow : Settings.S.keysShow;
         }
     }
 

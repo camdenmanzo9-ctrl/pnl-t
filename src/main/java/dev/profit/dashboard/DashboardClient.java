@@ -130,6 +130,7 @@ implements ClientModInitializer {
         net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents.COLLECT_SUBMITS.register(AuctionWorldItem::submit);   // 3D auction item in front of you
         Spotify.start();
         StreamTools.load();   // stream tools: timer, text, picture, 3D text
+        HudElementRegistry.addLast((Identifier)Identifier.fromNamespaceAndPath((String)"bettors_dashboard", (String)"counters"), (guiGraphicsExtractor, deltaTracker) -> Counters.render(guiGraphicsExtractor));   // CPS, FPS, keyboard
         HudElementRegistry.addLast((Identifier)Identifier.fromNamespaceAndPath((String)"bettors_dashboard", (String)"stream_tools"), (guiGraphicsExtractor, deltaTracker) -> StreamToolsHud.render(guiGraphicsExtractor));
         ClientReceiveMessageEvents.MODIFY_GAME.register((component, bl) -> bl ? component : Alerts.recolor(component));
         ClientSendMessageEvents.COMMAND.register(string -> {

@@ -596,6 +596,48 @@ extends Screen {
                         this.minecraft.setScreen((Screen)new PayConfirmScreen("", "ExamplePlayer", Math.max(settings.payFrom, 5000000000L), true));
                     }
                 });
+                break;
+            }
+            case 9: {   // On-screen counters
+                this.toggle("CPS counter", () -> settings.cpsShow, bl -> {
+                    settings.cpsShow = bl;
+                });
+                this.toggle("FPS counter", () -> settings.fpsShow, bl -> {
+                    settings.fpsShow = bl;
+                });
+                this.toggle("Keyboard", () -> settings.keysShow, bl -> {
+                    settings.keysShow = bl;
+                });
+                this.toggle("Right clicks in CPS", () -> settings.cpsRight, bl -> {
+                    settings.cpsRight = bl;
+                });
+                this.stepper("Size", () -> String.format("%.2fx", settings.counterSize), () -> {
+                    settings.counterSize = Math.max(0.5f, Math.round((settings.counterSize - 0.05f) * 100f) / 100f);
+                }, () -> {
+                    settings.counterSize = Math.min(3.0f, Math.round((settings.counterSize + 0.05f) * 100f) / 100f);
+                });
+                this.color("Box color", () -> settings.counterColor, n -> {
+                    settings.counterColor = n & 0xFFFFFF;
+                }, false);
+                this.toggle("CPS background", () -> settings.cpsBg, bl -> {
+                    settings.cpsBg = bl;
+                });
+                this.toggle("FPS background", () -> settings.fpsBg, bl -> {
+                    settings.fpsBg = bl;
+                });
+                this.toggle("Keyboard background", () -> settings.keysBg, bl -> {
+                    settings.keysBg = bl;
+                });
+                this.action("Reset color", () -> {
+                    settings.counterColor = 0xFFFFFF;
+                    Settings.save();
+                    this.rebuildWidgets();
+                });
+                this.action("Move boxes", () -> {
+                    if (this.minecraft != null) {
+                        this.minecraft.setScreen((Screen)new OverlayEditorScreen(this.returnScreen()));
+                    }
+                });
             }
         }
     }
@@ -1148,7 +1190,8 @@ extends Screen {
         POPUP("Popup alert", "The alert for big payments you receive"),
         STYLE("Popup style", "Animations and looks of the popup alert"),
         SOUNDS("Sounds", "Sound effects for alerts and confirmations"),
-        PAY("Pay confirm", "The screen that asks before a big /pay (you press Enter)");
+        PAY("Pay confirm", "The screen that asks before a big /pay (you press Enter)"),
+        COUNTERS("Counters", "CPS, FPS and keyboard on screen (move them with Move boxes)");
 
         final String label;
         final String about;
@@ -1170,6 +1213,7 @@ extends Screen {
                 case 6 -> -7451520;
                 case 7 -> -14714240;
                 case 8 -> -7721426;
+                case 9 -> -12417548;
             };
         }
     }

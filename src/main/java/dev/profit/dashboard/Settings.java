@@ -36,6 +36,22 @@ public final class Settings {
     public int spotifyX = 8;
     public int spotifyY = 120;
     public float spotifySize = 1.0f;
+    // On-screen counters: CPS, FPS and keyboard (Settings > Counters, move them in the Overlay editor)
+    public boolean cpsShow = false;
+    public boolean fpsShow = false;
+    public boolean keysShow = false;
+    public boolean cpsBg = true;
+    public boolean fpsBg = true;
+    public boolean keysBg = true;
+    public boolean cpsRight = true;
+    public int counterColor = 0xFFFFFF;
+    public float counterSize = 1.0f;
+    public int cpsX = 8;
+    public int cpsY = 60;
+    public int fpsX = 8;
+    public int fpsY = 80;
+    public int keysX = 8;
+    public int keysY = 100;
     public boolean skinFaces = true;
     public String displayName = "";
     public boolean chatColors = true;

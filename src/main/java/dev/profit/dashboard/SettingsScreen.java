@@ -1024,7 +1024,7 @@ extends Screen {
         int n6 = button.getWidth();
         int n7 = button.getHeight();
         boolean bl2 = SettingsScreen.over(n, n2, n4, n5, n6, n7);
-        int[] nArray = new int[]{-12894907, -14133732, -14923933, -9219064, -10340593, -10476969, -10078892, -15445672, -9886428};
+        int[] nArray = new int[]{-12894907, -14133732, -14923933, -9219064, -10340593, -10476969, -10078892, -15445672, -9886428, -14529176};   // last one: Counters
         int n8 = n3 = Settings.S.settingsColoredTabs ? nArray[section.ordinal()] : SettingsScreen.accent();
         int n9 = Settings.S.settingsColoredTabs ? (bl ? SettingsScreen.lighten(n3, 0.18f) : (bl2 ? SettingsScreen.lighten(n3, 0.1f) : n3)) : (bl ? SettingsScreen.theme(0.44f) : (bl2 ? SettingsScreen.theme(0.34f) : SettingsScreen.theme(0.23f)));
         this.soft(guiGraphicsExtractor, n4, n5, n6, n7, n9);

@@ -18,6 +18,9 @@ final class StreamToolsScreen extends Screen {
             GREEN = -13710223, RED = -41385;
     private static int page = 0;
     private static float scale3d = 1f;
+    private static String color3d = "FFFFFF";   // hex, or "rainbow"
+    private static final int[] SWATCHES = {0xFFFFFF, 0xAAAAAA, 0x555555, 0x000000, 0xFF5555, 0xAA0000, 0xFF9F1C,
+            0xFFD23F, 0xFFFF55, 0x55FF55, 0x00AA00, 0x55FFFF, 0x00AAAA, 0x5599FF, 0x0000AA, 0xB57BFF, 0xAA00AA, 0xFF77CC};
 
     private final Screen back;
     private int px, py, pw, ph, mx, my;
@@ -44,6 +47,7 @@ final class StreamToolsScreen extends Screen {
     private final Field timerSec = new Field("" + StreamTools.timerDur / 1000 % 60, "0", 2, Character::isDigit);
     private final Field newText = new Field("", "Type a line, press Enter", 60, c -> c >= 32);
     private final Field new3d = new Field("", "Text to float in the world", 60, c -> c >= 32);
+    private final Field hex3d = new Field("", "#hex", 7, c -> "0123456789abcdefABCDEF#".indexOf(c) >= 0);
 
     StreamToolsScreen(Screen back) {
         super(Component.literal("Stream tools"));
@@ -53,7 +57,11 @@ final class StreamToolsScreen extends Screen {
             if (!newText.value.isBlank()) { StreamTools.texts.add(newText.value.trim()); newText.value = ""; StreamTools.save(); }
         };
         new3d.onEnter = () -> {
-            if (!new3d.value.isBlank()) { Text3D.placeHere(new3d.value.trim(), scale3d); new3d.value = ""; }
+            if (!new3d.value.isBlank()) { Text3D.placeHere(new3d.value.trim(), scale3d, color3d); new3d.value = ""; }
+        };
+        hex3d.onChange = s -> {
+            String h = s.replace("#", "");
+            if (h.matches("[0-9a-fA-F]{6}")) color3d = h.toUpperCase();
         };
     }
 
@@ -304,17 +312,45 @@ final class StreamToolsScreen extends Screen {
             hit(sx, y + 24, ww, 15, () -> scale3d = v);
             sx += ww + 1;
         }
-        button(g, "PLACE WHERE I'M STANDING", x, y + 46, cw, 18, true, -1, new3d.onEnter);
-        int ly = y + 72;
+        // color: swatches, rainbow, or your own hex
+        caps(g, "COLOR", x, y + 50, SUB);
+        int cx0 = x + 40;
+        for (int c : SWATCHES) {
+            String hx = String.format("%06X", c);
+            boolean sel = color3d.equalsIgnoreCase(hx), hov = hover(cx0, y + 47, 12, 12);
+            if (sel || hov) OverviewScreen.round(g, cx0 - 1, y + 46, 14, 14, 3, sel ? -1 : 0x80FFFFFF);
+            OverviewScreen.round(g, cx0, y + 47, 12, 12, 2, 0xFF000000 | c);
+            hit(cx0, y + 47, 12, 12, () -> { color3d = hx; hex3d.value = ""; });
+            cx0 += 14;
+        }
+        boolean rb = color3d.equalsIgnoreCase("rainbow"), rbHov = hover(cx0 + 2, y + 46, 56, 14);
+        if (rb || rbHov) OverviewScreen.round(g, cx0 + 1, y + 45, 58, 16, 3, rb ? -1 : 0x80FFFFFF);
+        float hue = (System.currentTimeMillis() % 3000L) / 3000f;
+        for (int i = 0; i < 56; i++) g.fill(cx0 + 2 + i, y + 46, cx0 + 3 + i, y + 60, java.awt.Color.HSBtoRGB(hue + i / 56f, 0.75f, 1f) | 0xFF000000);
+        text(g, "RAINBOW", cx0 + 2 + (56 - w("RAINBOW", 0.6f, true)) / 2, y + 50, -15658735, 0.6f, true);
+        hit(cx0 + 2, y + 46, 56, 14, () -> { color3d = "rainbow"; hex3d.value = ""; });
+        int hx = cx0 + 66, hw = Math.max(50, x + cw - hx - 20);
+        if (hx + hw <= x + cw) {
+            boolean foc = focused == hex3d;
+            box(g, hx, y + 44, hw, 18, FIELD, foc ? accent : BORDER);
+            String shown = hex3d.value.isEmpty() && !foc ? (rb ? "#hex" : "#" + color3d) : hex3d.value;
+            text(g, shown, hx + 6, y + 49, hex3d.value.isEmpty() && !foc ? MUTED : -1, 0.74f, false);
+            if (!rb) OverviewScreen.round(g, hx + hw + 4, y + 46, 14, 14, 2, 0xFF000000 | parseHex(color3d));
+            hit(hx, y + 44, hw, 18, () -> focused = hex3d);
+        }
+
+        button(g, "PLACE WHERE I'M STANDING", x, y + 68, cw, 18, true, -1, new3d.onEnter);
+        int ly = y + 94;
         int bottom = py + ph - 34;
         for (int i = 0; i < StreamTools.text3d.size() && ly < bottom - 16; i++, ly += 18) {
-            String[] p = StreamTools.text3d.get(i).split(",", 5);
-            String label = StreamTools.text3d.get(i);
-            try {
-                label = p[4] + "   (" + Math.round(Double.parseDouble(p[0])) + ", " + Math.round(Double.parseDouble(p[1])) + ", " + Math.round(Double.parseDouble(p[2])) + ")";
-            } catch (Exception ignored) { }
+            Text3D.Entry en = Text3D.parse(StreamTools.text3d.get(i));
+            String label = en == null ? StreamTools.text3d.get(i)
+                    : en.text() + "   (" + Math.round(en.x()) + ", " + Math.round(en.y()) + ", " + Math.round(en.z()) + ")";
             box(g, x, ly, cw, 16, FIELD, BORDER);
-            text(g, fit(label, cw - 70, 0.74f), x + 7, ly + 4, -1, 0.74f, false);
+            int dot = en == null ? -1 : en.color().equalsIgnoreCase("rainbow")
+                    ? java.awt.Color.HSBtoRGB((System.currentTimeMillis() % 3000L) / 3000f, 0.75f, 1f) | 0xFF000000 : 0xFF000000 | parseHex(en.color());
+            OverviewScreen.round(g, x + 6, ly + 4, 8, 8, 2, dot);
+            text(g, fit(label, cw - 84, 0.74f), x + 19, ly + 4, -1, 0.74f, false);
             final int idx = i;
             button(g, "REMOVE", x + cw - 56, ly + 1, 54, 14, false, RED, () -> Text3D.remove(idx));
         }
@@ -326,6 +362,10 @@ final class StreamToolsScreen extends Screen {
                 if (armed.equals("clear3d")) { Text3D.clear(); armed = ""; } else armed = "clear3d";
             });
         }
+    }
+
+    private static int parseHex(String h) {
+        try { return Integer.parseInt(h, 16) & 0xFFFFFF; } catch (Exception e) { return 0xFFFFFF; }
     }
 
     // ---------- input ----------

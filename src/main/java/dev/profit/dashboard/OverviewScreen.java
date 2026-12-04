@@ -829,7 +829,7 @@ extends Screen {
             this.embeddedSettings.extractRenderState(guiGraphicsExtractor, n, n2, f);
             return;
         }
-        float f2 = OverviewScreen.ease(Math.min(1.0f, (float)(System.currentTimeMillis() - revealAt) / (Settings.S.slowSlideDown ? 350.0f : 260.0f)));
+        float f2 = OverviewScreen.ease(Math.min(1.0f, (float)(System.currentTimeMillis() - revealAt) / (Settings.S.slowSlideDown ? 420.0f : 260.0f)));
         guiGraphicsExtractor.pose().pushMatrix();
         guiGraphicsExtractor.pose().translate(0.0f, (1.0f - f2) * (Settings.S.slowSlideDown ? -12.0f : 6.0f));
         switch (tab) {
@@ -902,7 +902,7 @@ extends Screen {
     private static float ease(float f) {
         f = Math.max(0.0f, Math.min(1.0f, f));
         float f2 = 1.0f - f;
-        return 1.0f - f2 * f2 * f2;
+        return 1.0f - f2 * f2 * f2 * f2 * f2;   // fast start, long smooth slow-down at the end
     }
 
     private void revealCurtain(GuiGraphicsExtractor guiGraphicsExtractor) {

@@ -906,9 +906,11 @@ extends Screen {
     }
 
     private float rowProgress(int n) {
-        long l = System.currentTimeMillis() - this.openedAt - (long)n * (Settings.S.slowSlideDown ? 18L : 8L);
-        float f = Math.max(0.0f, Math.min(1.0f, (float)l / (Settings.S.slowSlideDown ? 300.0f : 160.0f)));
-        return 1.0f - (1.0f - f) * (1.0f - f) * (1.0f - f);
+        // every row moves in together (no waiting row by row) and slows down smoothly as it lands
+        long l = System.currentTimeMillis() - this.openedAt;
+        float f = Math.max(0.0f, Math.min(1.0f, (float)l / 380.0f));
+        float g = 1.0f - f;
+        return 1.0f - g * g * g * g * g;
     }
 
     public void extractRenderState(GuiGraphicsExtractor guiGraphicsExtractor, int n, int n2, float f) {

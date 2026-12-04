@@ -167,6 +167,7 @@ extends Screen {
     private Button overlayEditorButton;
     private Button smoothHigh;
     private Button smoothLight;
+    private Button streamToolsButton;
     private Button slowSlideOn;
     private Button slowSlideOff;
 
@@ -177,7 +178,7 @@ extends Screen {
         lArray[2] = 604800000L;
         lArray[3] = 2592000000L;
         RANGES = lArray;
-        TAB_LABELS = new String[]{"Dashboard", "Players", "Payments", "Auctions", "Streamer", "General", "Overlay", "Settings", "Sessions"};
+        TAB_LABELS = new String[]{"Dashboard", "Players", "Payments", "Auctions", "Streamer", "General", "Overlay", "Settings", "Sessions", "Calendar"};
         tab = 0;
         range = 2;
         filter = 0;
@@ -224,6 +225,9 @@ extends Screen {
         if (tab == 8 && mouseButtonEvent.button() == 0 && this.sessionDeleteClick(mouseButtonEvent.x(), mouseButtonEvent.y())) {
             return true;
         }
+        if (tab == 9 && mouseButtonEvent.button() == 0 && CalendarPage.click(mouseButtonEvent.x(), mouseButtonEvent.y())) {
+            return true;
+        }
         if (mouseButtonEvent.button() == 0) {
             for (Map.Entry<String, int[]> entry : this.counterBounds.entrySet()) {
                 int[] nArray = entry.getValue();
@@ -243,6 +247,12 @@ extends Screen {
         int i = Math.floorMod(Settings.S.dashAccent, ACCENTS.length);
         PURPLE = i == 0 ? -9675545 : ACCENTS[i];
         PURPLE_LIGHT = i == 0 ? -7570714 : OverviewScreen.mixColor(PURPLE, -1, 0.3f);
+    }
+
+    /** The dashboard's accent color (for other screens, like Stream tools). */
+    static int accentColor() {
+        OverviewScreen.applyPalette();
+        return PURPLE;
     }
 
     private static int onAccent() {
@@ -467,6 +477,7 @@ extends Screen {
         this.filterButtons.clear();
         this.viewButtons.clear();
         this.streamButtons.clear();
+        this.streamToolsButton = null;
         this.sessionButton = null;
         this.loadMoreBtn = null;
         this.searchBox = null;
@@ -495,8 +506,11 @@ extends Screen {
             if (n6 == 8) {
                 button.setY(this.fy + 36 + 4 * n5);   // Sessions sits above Streamer
             }
+            if (n6 == 9) {
+                button.setY(this.fy + 36 + 5 * n5);   // Calendar sits under Sessions
+            }
             if (n6 == 4) {
-                button.setY(this.fy + 36 + 5 * n5);   // Streamer is last
+                button.setY(this.fy + 36 + 6 * n5);   // Streamer is last
             }
             button.setHeight(18);
             this.tabButtons.add(button);
@@ -865,6 +879,10 @@ extends Screen {
                 this.drawSessions(guiGraphicsExtractor, n, n2);
                 break;
             }
+            case 9: {
+                this.drawCalendar(guiGraphicsExtractor, n, n2);
+                break;
+            }
             case 3: {
                 this.drawAuctions(guiGraphicsExtractor, n, n2);
                 break;
@@ -1013,6 +1031,14 @@ extends Screen {
                 guiGraphicsExtractor.fill(n2 + 3, n5 + 6, n2 + 5, n5 + 8, n4);
                 break;
             }
+            case 9: {   // calendar: page with two rings on top
+                guiGraphicsExtractor.fill(n2, n5 + 1, n2 + 8, n5 + 8, n4);
+                guiGraphicsExtractor.fill(n2 + 1, n5 + 3, n2 + 7, n5 + 7, -15526625);
+                guiGraphicsExtractor.fill(n2 + 2, n5, n2 + 3, n5 + 2, n4);
+                guiGraphicsExtractor.fill(n2 + 5, n5, n2 + 6, n5 + 2, n4);
+                guiGraphicsExtractor.fill(n2 + 2, n5 + 4, n2 + 4, n5 + 6, n4);
+                break;
+            }
             case 8: {   // smooth round clock
                 OverviewScreen.clockIcon(guiGraphicsExtractor, n2 + 4, n3, n4);
                 break;
@@ -1090,6 +1116,23 @@ extends Screen {
         g.fill(-t / 2, -2 * k, -t / 2 + t, t / 2 + 1, color);          // up
         g.fill(-t / 2, -t / 2, (int) (1.7 * k), -t / 2 + t, color);    // right
         g.pose().popMatrix();
+    }
+
+    /** Calendar tab: profit for every day of the year, plus profit by month. */
+    private void drawCalendar(GuiGraphicsExtractor g, int mx, int my) {
+        int top = this.pageTitle(g, "Calendar", "Profit for every day of the year. Hover or click a day to see it.");
+        CalendarPage.Year y = CalendarPage.load();
+        int gap = 8;
+        int bw = (this.fw - 20 - gap * 3) / 4;
+        int bx = this.fx + 10;
+        this.statBox(g, bx, top, bw, CalendarPage.year + " PROFIT", OverviewScreen.signedMoney(y.net), y.net >= 0L ? -13710223 : -41385, y.days.size() + (y.days.size() == 1 ? " day played" : " days played"));
+        this.statBox(g, bx + (bw + gap), top, bw, "UP DAYS", String.valueOf(y.up), -13710223, "days you made money");
+        this.statBox(g, bx + (bw + gap) * 2, top, bw, "DOWN DAYS", String.valueOf(y.down), -41385, "days you lost money");
+        long best = y.best == null ? 0L : y.days.get(y.best)[0];
+        this.statBox(g, bx + (bw + gap) * 3, top, bw, "BEST DAY", y.best == null ? "$---" : OverviewScreen.signedMoney(best), best >= 0L ? -13710223 : -41385, y.best == null ? "none yet" : CalendarPage.shortDate(y.best));
+        int[] p = this.payPanel();
+        this.box(g, p[0], p[1], p[2], p[3], -15526625, -14934485);
+        CalendarPage.panel(g, this.font, y, p[0], p[1], p[2], p[3], mx, my, PURPLE);
     }
 
     private void drawSessions(GuiGraphicsExtractor g, int mx, int my) {
@@ -2673,6 +2716,8 @@ extends Screen {
             this.streamButtons.add(buttonArray);
             ++n3;
         }
+        // Stream tools (timer, text, picture, 3D text) in the strip under the list
+        this.streamToolsButton = this.btn("", n + n2 - 12 - 90, this.contentBottom() - 26, 90, () -> this.minecraft.setScreen((Screen)new StreamToolsScreen(this)));
     }
 
     private void drawStreamer(GuiGraphicsExtractor guiGraphicsExtractor, int n, int n2) {
@@ -2742,6 +2787,12 @@ extends Screen {
         }
         this.scrollbar(guiGraphicsExtractor, n3 + n4 + 3, this.stTop(), this.contentBottom() - 38 - this.stTop(), this.stVisible(), list.size());
         guiGraphicsExtractor.fill(n3, this.contentBottom() - 35, n3 + n4, this.contentBottom() - 34, -1723643301);
+        if (this.streamToolsButton != null) {
+            int ty = this.contentBottom() - 26;
+            this.caps(guiGraphicsExtractor, "STREAM TOOLS", n3 + 12, ty + 1, -1);
+            this.text(guiGraphicsExtractor, this.fitText("Timer, text on screen, a picture, and 3D text in the world.", n4 - 140 - this.capsW("STREAM TOOLS"), 0.7f, false), n3 + 20 + this.capsW("STREAM TOOLS"), ty + 2, -9538685, 0.7f, false);
+            this.segment(guiGraphicsExtractor, this.streamToolsButton, "OPEN", true, n, n2);
+        }
     }
 
     /** Round on/off switch: accent with the knob on the right = on, gray with the knob on the left = off. */

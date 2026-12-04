@@ -129,6 +129,8 @@ implements ClientModInitializer {
         HudElementRegistry.addLast((Identifier)Identifier.fromNamespaceAndPath((String)"bettors_dashboard", (String)"spotify"), (guiGraphicsExtractor, deltaTracker) -> Spotify.render(guiGraphicsExtractor));
         net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents.COLLECT_SUBMITS.register(AuctionWorldItem::submit);   // 3D auction item in front of you
         Spotify.start();
+        StreamTools.load();   // stream tools: timer, text, picture, 3D text
+        HudElementRegistry.addLast((Identifier)Identifier.fromNamespaceAndPath((String)"bettors_dashboard", (String)"stream_tools"), (guiGraphicsExtractor, deltaTracker) -> StreamToolsHud.render(guiGraphicsExtractor));
         ClientReceiveMessageEvents.MODIFY_GAME.register((component, bl) -> bl ? component : Alerts.recolor(component));
         ClientSendMessageEvents.COMMAND.register(string -> {
             String string2 = string.trim().toLowerCase();
@@ -194,6 +196,7 @@ implements ClientModInitializer {
         net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> PaymentLedger.flush());
         ClientTickEvents.END_CLIENT_TICK.register(minecraft -> {
             PaymentLedger.tickSave();
+            Text3D.tick();   // puts 3D text back after joining or changing worlds
             while (winKey.consumeClick()) {
                 if (minecraft.screen != null) continue;
                 Alerts.addWin();

@@ -2600,7 +2600,6 @@ extends Screen {
             settings.spotifyLyrics = bl;
         }));
         arrayList.add(new SRow("SPOTIFY OUTLINE", "Outline color of the Spotify card.", 5, null, null));
-        arrayList.add(new SRow("OUTLINE COLOR (TEST)", "Outline color of your balance box. Testing only.", 3, null, null));
         return arrayList;
     }
 

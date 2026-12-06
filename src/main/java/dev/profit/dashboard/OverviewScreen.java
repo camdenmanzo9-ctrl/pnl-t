@@ -2009,41 +2009,54 @@ extends Screen {
         }
     }
 
+    /** Card chart line, drawn at real screen-pixel size with soft edges so it isn't blocky. */
     private void thinLine(GuiGraphicsExtractor guiGraphicsExtractor, long[] lArray, int n, int n2, int n3, int n4, int n5) {
         if (lArray.length < 2 || n3 < 2 || n4 < 3) {
             return;
         }
-        long l = Long.MAX_VALUE;
-        long l2 = Long.MIN_VALUE;
-        long[] lArray2 = lArray;
-        int n6 = lArray.length;
-        int n7 = 0;
-        while (n7 < n6) {
-            long l3 = lArray2[n7];
-            l = Math.min(l, l3);
-            l2 = Math.max(l2, l3);
-            ++n7;
+        long lo = Long.MAX_VALUE;
+        long hi = Long.MIN_VALUE;
+        for (long v : lArray) {
+            lo = Math.min(lo, v);
+            hi = Math.max(hi, v);
         }
-        double d = Math.max(1.0, (double)l2 - (double)l);
-        double d2 = (double)l - d * 0.12;
-        double d3 = (double)l2 + d * 0.12;
-        int n8 = Integer.MIN_VALUE;
-        int n9 = 0;
-        while (n9 < n3) {
-            double d4 = (double)n9 * (double)(lArray.length - 1) / (double)Math.max(1, n3 - 1);
-            int n10 = (int)d4;
-            int n11 = Math.min(lArray.length - 1, n10 + 1);
-            double d5 = d4 - (double)n10;
-            double d6 = (1.0 - Math.cos(Math.PI * d5)) / 2.0;
-            double d7 = (double)lArray[n10] + (double)(lArray[n11] - lArray[n10]) * d6;
-            int n12 = n2 + 1 + (int)Math.round((d3 - d7) / (d3 - d2) * (double)(n4 - 3));
-            n12 = Math.max(n2 + 1, Math.min(n2 + n4 - 2, n12));
-            int n13 = n8 == Integer.MIN_VALUE ? n12 : n8;
-            guiGraphicsExtractor.fill(n + n9, n12 + 1, n + n9 + 1, n2 + n4, OverviewScreen.alpha(n5, 18));
-            guiGraphicsExtractor.fill(n + n9, Math.min(n13, n12), n + n9 + 1, Math.max(n13, n12) + 1, n5);
-            n8 = n12;
-            ++n9;
+        double span = Math.max(1.0, (double)hi - (double)lo);
+        double top = (double)hi + span * 0.12;
+        double bottom = (double)lo - span * 0.12;
+        int k = Math.max(1, Minecraft.getInstance().getWindow().getGuiScale());
+        int w = n3 * k;
+        int h = n4 * k;
+        int rgb = n5 & 0xFFFFFF;
+        double thick = Math.max(1.0, k * 0.9);   // about one GUI pixel thick
+        guiGraphicsExtractor.pose().pushMatrix();
+        guiGraphicsExtractor.pose().translate((float)n, (float)n2);
+        guiGraphicsExtractor.pose().scale(1.0f / k, 1.0f / k);
+        double prev = Double.NaN;
+        for (int x = 0; x < w; x++) {
+            double t = (double)x * (double)(lArray.length - 1) / (double)Math.max(1, w - 1);
+            int i0 = (int)t;
+            int i1 = Math.min(lArray.length - 1, i0 + 1);
+            double f = t - (double)i0;
+            double ease = (1.0 - Math.cos(Math.PI * f)) / 2.0;
+            double v = (double)lArray[i0] + (double)(lArray[i1] - lArray[i0]) * ease;
+            double y = (top - v) / (top - bottom) * (double)(h - 1);
+            // soft fill under the line
+            guiGraphicsExtractor.fill(x, (int)y + 1, x + 1, h, OverviewScreen.alpha(n5, 18));
+            // the line: covers from the previous point to this one, with faded top and bottom pixels
+            double a = Double.isNaN(prev) ? y : prev;
+            double y0 = Math.min(a, y) - thick / 2.0;
+            double y1 = Math.max(a, y) + thick / 2.0;
+            int top0 = (int)Math.floor(y0);
+            int bot1 = (int)Math.ceil(y1);
+            for (int py = top0; py < bot1; py++) {
+                double cover = Math.min(py + 1.0, y1) - Math.max((double)py, y0);
+                if (cover <= 0.0) continue;
+                int alpha = (int)Math.round(255.0 * Math.min(1.0, cover));
+                guiGraphicsExtractor.fill(x, py, x + 1, py + 1, alpha << 24 | rgb);
+            }
+            prev = y;
         }
+        guiGraphicsExtractor.pose().popMatrix();
     }
 
     private void balanceChart(GuiGraphicsExtractor guiGraphicsExtractor, long[] lArray, long[] lArray2, int n, int n2, int n3, int n4, long l, long l2, int n5) {

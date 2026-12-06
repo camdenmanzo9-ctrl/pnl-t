@@ -10,14 +10,14 @@ import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 
-/** Draws the stream tools on your screen (timer, text, picture), and the screen to move / resize them. */
+/** Draws the stream tools on your screen (text, picture), and the screen to move / resize them. */
 final class StreamToolsHud {
     private StreamToolsHud() { }
 
     static final int PANEL = 0xE6101318, BORDER = -14934485;
     static boolean preview = false;   // while moving: show every plate, even empty ones
 
-    enum Plate { TIMER, TEXT, IMAGE }
+    enum Plate { TEXT, IMAGE }
 
     static Font font() { return Minecraft.getInstance().font; }
 
@@ -25,14 +25,6 @@ final class StreamToolsHud {
     static int[] bounds(Plate p) {
         Font f = font();
         switch (p) {
-            case TIMER: {
-                if (!StreamTools.timerShow) return null;
-                float s = StreamTools.timerSize;
-                int w = Math.round((Fonts.width(f, StreamTools.clock(Math.max(StreamTools.timerDur, 600_000L)), 2.25f, true) * 1.2f + 20) * s);
-                if (!StreamTools.timerLabel.isEmpty()) w = Math.max(w, Math.round((Fonts.width(f, StreamTools.timerLabel.toUpperCase(), 0.9f, true) + 20) * s));
-                int h = Math.round((StreamTools.timerLabel.isEmpty() ? 34 : 44) * s);
-                return new int[]{StreamTools.timerX, StreamTools.timerY, w, h};
-            }
             case TEXT: {
                 if (!StreamTools.textShow) return null;
                 float s = StreamTools.textSize;
@@ -53,7 +45,6 @@ final class StreamToolsHud {
 
     static void render(GuiGraphicsExtractor g) {
         Minecraft mc = Minecraft.getInstance();
-        StreamTools.tickTimer();
         if (mc.options.hideGui || mc.player == null) return;
         if (mc.screen instanceof EditScreen) return;   // the edit screen draws them itself
         draw(g);
@@ -66,25 +57,6 @@ final class StreamToolsHud {
             StreamTools.Tex t = StreamTools.picture(StreamTools.image);
             if (t != null) g.blit(RenderPipelines.GUI_TEXTURED, t.id(), b[0], b[1], 0f, 0f, b[2], b[3], t.w(), t.h(), t.w(), t.h());
             else if (preview) OverviewScreen.round(g, b[0], b[1], b[2], b[3], 4, 0x60FFFFFF);
-        }
-
-        b = bounds(Plate.TIMER);
-        boolean timerIdle = !StreamTools.timerRunning && StreamTools.timerLeft == StreamTools.timerDur;
-        if (b != null && (!timerIdle || preview)) {
-            panel(g, b);
-            g.pose().pushMatrix();
-            g.pose().translate(b[0], b[1]);
-            g.pose().scale(StreamTools.timerSize, StreamTools.timerSize);
-            boolean label = !StreamTools.timerLabel.isEmpty();
-            if (label) Fonts.draw(g, f, StreamTools.timerLabel.toUpperCase(), 10, 7, -7696482, 0.9f, true);
-            int color = StreamTools.timerLeft == 0 ? -41385 : -1;
-            float clockTop = label ? 19f : 9f;   // where the digits' tops should sit
-            g.pose().pushMatrix();
-            g.pose().translate(10f, clockTop - 1.2f * Fonts.capTop(2.25f));
-            g.pose().scale(1.2f, 1.2f);
-            Fonts.draw(g, f, StreamTools.clock(StreamTools.timerLeft), 0, 0, color, 2.25f, true);
-            g.pose().popMatrix();
-            g.pose().popMatrix();
         }
 
         b = bounds(Plate.TEXT);
@@ -128,7 +100,6 @@ final class StreamToolsHud {
         public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float f) {
             super.extractRenderState(g, mx, my, f);
             preview = true;
-            StreamTools.tickTimer();
             draw(g);
             for (Plate p : Plate.values()) {
                 int[] b = bounds(p);
@@ -140,7 +111,7 @@ final class StreamToolsHud {
                 g.fill(b[0] + b[2], b[1], b[0] + b[2] + 1, b[1] + b[3], c);
                 if (p == Plate.IMAGE) g.fill(b[0] + b[2] - 4, b[1] + b[3] - 4, b[0] + b[2] + 1, b[1] + b[3] + 1, c);
             }
-            String hint = "Drag to move. Drag the picture's corner to resize. Scroll over the timer or text to resize. Esc when done.";
+            String hint = "Drag to move. Drag the picture's corner to resize. Scroll over the text to resize. Esc when done.";
             Fonts.draw(g, this.font, hint, (this.width - Fonts.width(this.font, hint, 1f, false)) / 2, this.height - 16, -1, 1f, false);
         }
 
@@ -172,7 +143,6 @@ final class StreamToolsHud {
             int x = (int) Math.max(0, Math.min(this.width - b[2], e.x() - offX));
             int y = (int) Math.max(0, Math.min(this.height - b[3], e.y() - offY));
             switch (dragging) {
-                case TIMER -> { StreamTools.timerX = x; StreamTools.timerY = y; }
                 case TEXT -> { StreamTools.textX = x; StreamTools.textY = y; }
                 case IMAGE -> { StreamTools.imageX = x; StreamTools.imageY = y; }
             }
@@ -193,8 +163,7 @@ final class StreamToolsHud {
             for (Plate p : Plate.values()) {
                 int[] b = bounds(p);
                 if (b == null || !Ui.inside(mx, my, b)) continue;
-                if (p == Plate.TIMER) StreamTools.timerSize = clamp(StreamTools.timerSize + step, 0.5f, 3f);
-                else if (p == Plate.TEXT) StreamTools.textSize = clamp(StreamTools.textSize + step, 0.5f, 3f);
+                if (p == Plate.TEXT) StreamTools.textSize = clamp(StreamTools.textSize + step, 0.5f, 3f);
                 else continue;
                 StreamTools.save();
                 return true;

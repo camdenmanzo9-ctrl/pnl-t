@@ -36,7 +36,7 @@ final class DailyProfitHud {
         }
         String string = (l2 > 0L ? "+" : (l2 < 0L ? "-" : "")) + Money.format(Math.abs(l2));
         int n = Math.max(150, Math.max(minecraft.font.width("PROFIT OF THE DAY") + 40, minecraft.font.width(string) * 2 + 24));
-        return new Data(l2, string, n, 46);
+        return new Data(l2, string, n, 60);   // original height
     }
 
     static OverlayGeometry.Box bounds(Minecraft minecraft) {

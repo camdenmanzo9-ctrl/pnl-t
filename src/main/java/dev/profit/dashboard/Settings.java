@@ -22,7 +22,6 @@ import net.fabricmc.loader.api.FabricLoader;
 
 public final class Settings {
     public int settingsThemeAccent = 8313175;
-    public boolean highSmoothness = true;
     public boolean slowSlideDown = true;   // always on (no switch anymore)
     public int accent = 9133302;
     public boolean auctionHud = true;
@@ -108,7 +107,6 @@ public final class Settings {
     public boolean settingsAnimatedBackground = true;
     public int dashAccent = 0;  // dashboard accent color (see OverviewScreen.ACCENT_NAMES)
     public int dashTheme = 0;
-    public boolean santa = true;   // Santa flies through the top bar (Winter Pine theme)   // dashboard background theme (see Scenes.THEMES)
     public boolean settingsRainbowHeader = true;
     public boolean dashboardFullscreen = false;
     public boolean settingsBlackBackdrop = false;
@@ -297,6 +295,8 @@ public final class Settings {
             System.err.println("[Bettors] Could not read " + String.valueOf(FILE) + ": " + String.valueOf(exception));
         }
         Settings.S.slowSlideDown = true;   // always on, even if an old save turned it off
+        Settings.S.popupGlow = true;       // glow and sparkles are now set by their amount (0 = off)
+        Settings.S.popupSparkles = true;
         if (Settings.S.dailyHudStyleVersion < 1) {
             Settings.S.hudTitle = 15328981;
             Settings.S.hudGain = 0x7FFF22;

@@ -21,7 +21,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 
 public final class PaymentListener {
-    public static boolean debug = false;
     private static final String PRE = "^[^A-Za-z0-9_.]*";
     private static final String NAME = "([.A-Za-z0-9_]{2,20})";
     // SAME rules as Balance HUD (BalanceHudClient): a K/M/B/T suffix only counts when no letter follows it.
@@ -37,9 +36,6 @@ public final class PaymentListener {
 
     public static void handle(String text) {
         Parsed p;
-        if (debug && (text.contains("$") || text.toLowerCase(Locale.ROOT).contains("paid"))) {
-            PaymentListener.chat("debug raw: " + text, ChatFormatting.GRAY);
-        }
         if ((p = PaymentListener.parse(text)) != null) {
             PaymentListener.log(p.name(), p.amountText(), p.incoming());
             DashboardClient.tellBalanceHud(text);   // the one place payments are read; Balance HUD gets the same ones
@@ -78,9 +74,6 @@ public final class PaymentListener {
             }
             if (incoming && Auction.capturing()) {
                 Auction.bid(player, amt);
-                if (debug) {
-                    PaymentListener.chat("auction bid " + player + " " + Money.format(amt), ChatFormatting.LIGHT_PURPLE);
-                }
                 return;
             }
             if (incoming) {
@@ -90,13 +83,7 @@ public final class PaymentListener {
             }
             Alerts.onPayment(player, amt, incoming);
             PaymentLedger.adjustBalance(incoming ? amt : -amt);
-            if (debug) {
-                PaymentListener.chat("logged " + (incoming ? player + " paid you " : "you paid " + player + " ") + Money.format(amt), ChatFormatting.GREEN);
-            }
         } catch (Exception e) {
-            if (debug) {
-                PaymentListener.chat("couldn't read amount '" + amount + "'", ChatFormatting.RED);
-            }
         }
     }
 

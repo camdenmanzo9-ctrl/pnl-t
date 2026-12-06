@@ -53,16 +53,6 @@ public class BalanceHudClient implements ClientModInitializer {
     static final List<Bet> RECENT = new ArrayList<>();                // newest first
     static final Map<String, Double> RAKE_BASE = new LinkedHashMap<>();   // loss already "paid out" per player (set by /rake)
 
-    // auctions: viewers "bid" by paying you; the biggest single payment while the timer runs wins
-    record Auc(String item, String winner, double amount, long ts) {}
-    static final List<Auc> AUC_LOG = new ArrayList<>();              // finished auctions, newest first
-    static boolean aucActive = false;
-    static String aucItem = "";
-    static long aucEnd = 0, aucDur = 60_000, aucDefault = 60_000;
-    static String aucTopName = null;
-    static double aucTopAmt = 0;
-    static final int[] AUC_POS = {196, 8}, AUC_D = {196, 8};
-
     // DonutSMP payment messages. SAME rules as DonutGambleTracker's PaymentListener:
     // line must START with the message (no [..] prefixes, so whispers/chat can't fake a payment),
     // names 2-20 chars, "$" optional, and a K/M/B/T suffix only counts when no letter follows it.
@@ -86,7 +76,7 @@ public class BalanceHudClient implements ClientModInitializer {
     static final Pattern MONEY = Pattern.compile("\\$[\\s\\u00A0]*([\\d,]+(?:\\.\\d+)?)\\s*([kKmMbBtT])?");
     static final Pattern PAYMENT_TAX = rx("\\(\\+\\s*" + AMT_RE + "\\s*tax\\)");
     static float SCALE = 0.65f;   // overall size of all panels (change in game with /hudscale 0.5 ... 1.5)
-    static final float[] PANEL_SCALES = {1f, 1f, 1f, 1f}; // balance, profit, rakeback, auction
+    static final float[] PANEL_SCALES = {1f, 1f, 1f, 1f}; // balance, profit, rakeback (4th left over, unused)
 
     static int sw() {
         return (int) (Minecraft.getInstance().getWindow().getGuiScaledWidth() / SCALE);
@@ -107,9 +97,8 @@ public class BalanceHudClient implements ClientModInitializer {
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, access) -> registerPnlCommands(dispatcher));
 
         // Commands typed by you (never sent to the server):
-        //  /auclog start 60 Item | end | time 90 | clear   /auchud x y
         //  /rake remove Name | clear   (resets only rakeback)
-        //  /profit [profit|bets|nets|auto|rake|auction|balance|hide|show|reset|clear]
+        //  /profit [profit|bets|nets|auto|rake|balance|hide|show|reset|clear]
         //  /hudscale 0.75, /balhud, /profithud, /rakehud   <x> <y> | left|right|up|down [amt] | reset
         //  /nets <name> <amount> | set <name> <amount> | remove <name> | clear
         ClientSendMessageEvents.ALLOW_COMMAND.register(cmd -> {
@@ -119,12 +108,10 @@ public class BalanceHudClient implements ClientModInitializer {
                     case "balhud" -> move(BAL, BAL_D, a);
                     case "hudscale" -> { if (a.length > 1) SCALE = Math.max(0.4f, Math.min(1.5f, Float.parseFloat(a[1]))); }
                     case "nets" -> edit(NETS, a);
-                    case "auclog" -> auctionCmd(a);
                     case "profithud" -> move(PROFIT_POS, PROFIT_D, a);
                     case "profitpage" -> pinned = a.length > 1 && a[1].matches("[1-3]") ? Integer.parseInt(a[1]) - 1 : -1;
                     case "rakehud" -> move(RAKE_POS, RAKE_D, a);
                     case "rake" -> rakeCmd(a);
-                    case "auchud" -> move(AUC_POS, AUC_D, a);
                     case "profit" -> {
                         if (a.length < 2) {
                             profitHidden = !profitHidden;
@@ -137,10 +124,9 @@ public class BalanceHudClient implements ClientModInitializer {
                                 case "nets" -> { pinned = 2; profitHidden = false; }
                                 case "auto" -> { pinned = -1; profitHidden = false; }
                                 case "rake" -> rakeHidden = !rakeHidden;
-                                case "auction" -> aucHidden = !aucHidden;
                                 case "balance" -> balHidden = !balHidden;
-                                case "hide" -> { balHidden = true; profitHidden = true; rakeHidden = true; aucHidden = true; }
-                                case "show" -> { balHidden = false; profitHidden = false; rakeHidden = false; aucHidden = false; }
+                                case "hide" -> { balHidden = true; profitHidden = true; rakeHidden = true; }
+                                case "show" -> { balHidden = false; profitHidden = false; rakeHidden = false; }
                                 default -> { return true; }
                             }
                         }
@@ -239,7 +225,6 @@ public class BalanceHudClient implements ClientModInitializer {
         NETS.merge(key, in ? -v : v, Double::sum);
         double lossNow = -NETS.get(key);
         if (lossNow < RAKE_BASE.getOrDefault(key, 0.0)) RAKE_BASE.put(key, Math.max(0, lossNow));
-        if (in && aucActive && v > aucTopAmt) { aucTopAmt = v; aucTopName = name; }
         if (in) IN_TOTAL += v; else OUT_TOTAL += v;
         // Chat confirmations change the saved balance; no commands are sent.
         if (balance >= 0) {
@@ -269,7 +254,7 @@ public class BalanceHudClient implements ClientModInitializer {
 
     // Lines with a $ that we did NOT recognise are saved here, so the wording can be checked.
     static int pinned = -1;   // -1 = pages rotate by themselves
-    static boolean balHidden = false, profitHidden = false, rakeHidden = false, aucHidden = false;
+    static boolean balHidden = false, profitHidden = false, rakeHidden = false;
 
     static String lastLogged = "";
 
@@ -299,40 +284,6 @@ public class BalanceHudClient implements ClientModInitializer {
         }
     }
 
-    // ---------- auctions ----------
-    static void auctionCmd(String[] a) {
-        if (a.length < 2) return;
-        switch (a[1].toLowerCase()) {
-            case "start" -> {
-                int i = 2;
-                long secs = aucDefault / 1000;
-                if (a.length > 2 && a[2].matches("\\d+")) { secs = Long.parseLong(a[2]); i = 3; }
-                StringBuilder sb = new StringBuilder();
-                for (; i < a.length; i++) {
-                    if (sb.length() > 0) sb.append(' ');
-                    sb.append(a[i]);
-                }
-                aucItem = sb.length() == 0 ? "Auction" : sb.toString();
-                aucDur = Math.max(1, secs) * 1000;
-                aucEnd = System.currentTimeMillis() + aucDur;
-                aucTopName = null;
-                aucTopAmt = 0;
-                aucActive = true;
-            }
-            case "end" -> { if (aucActive) endAuction(); }
-            case "time" -> { if (a.length > 2) aucDefault = Math.max(1, Long.parseLong(a[2])) * 1000; }
-            case "clear" -> { aucActive = false; AUC_LOG.clear(); }
-            default -> { }
-        }
-    }
-
-    static void endAuction() {
-        aucActive = false;
-        AUC_LOG.add(0, new Auc(aucItem, aucTopName == null ? "-" : aucTopName, aucTopAmt, System.currentTimeMillis()));
-        while (AUC_LOG.size() > 20) AUC_LOG.remove(AUC_LOG.size() - 1);
-        save();
-    }
-
     // ---------- commands ----------
     static int pnlDone(CommandContext<FabricClientCommandSource> ctx, String message) {
         save();
@@ -343,12 +294,12 @@ public class BalanceHudClient implements ClientModInitializer {
     static void registerPnlCommands(CommandDispatcher<FabricClientCommandSource> dispatcher) {
         var root = ClientCommands.literal("pnl").executes(ctx -> {
             if (ctx.getSource() != null) ctx.getSource().sendFeedback(Component.literal(
-                    "/pnl <balance|profit|rakeback|auction> scale <0.25-3> | position <x> <y> | left/right/up/down [pixels]; /pnl rakeback reset <name>"));
+                    "/pnl <balance|profit|rakeback> scale <0.25-3> | position <x> <y> | left/right/up/down [pixels]; /pnl rakeback reset <name>"));
             return 1;
         });
-        String[] names = {"balance", "profit", "rakeback", "auction"};
-        int[][] positions = {BAL, PROFIT_POS, RAKE_POS, AUC_POS};
-        int[][] defaults = {BAL_D, PROFIT_D, RAKE_D, AUC_D};
+        String[] names = {"balance", "profit", "rakeback"};
+        int[][] positions = {BAL, PROFIT_POS, RAKE_POS};
+        int[][] defaults = {BAL_D, PROFIT_D, RAKE_D};
         for (int i = 0; i < names.length; i++) {
             final int index = i;
             String name = names[i];
@@ -480,9 +431,6 @@ public class BalanceHudClient implements ClientModInitializer {
         sb.append("base,").append(PROFIT_BASE).append('\n');
         for (double h : HISTORY) sb.append("hist,").append(h).append('\n');
         RAKE_BASE.forEach((n, v) -> sb.append("rbase,").append(n).append(',').append(v).append('\n'));
-        sb.append("pos,auc,").append(AUC_POS[0]).append(',').append(AUC_POS[1]).append('\n');
-        for (Auc au : AUC_LOG) sb.append("auc,").append(au.item().replace(',', ';')).append(',').append(au.winner())
-                .append(',').append(au.amount()).append(',').append(au.ts()).append('\n');
         sb.append("pos,rake,").append(RAKE_POS[0]).append(',').append(RAKE_POS[1]).append('\n');
         for (Bet b : RECENT) sb.append("rec,").append(b.name()).append(',').append(b.amount()).append(',').append(b.ts()).append('\n');
         NETS.forEach((n, v) -> sb.append("net,").append(n).append(',').append(v).append('\n'));
@@ -515,13 +463,12 @@ public class BalanceHudClient implements ClientModInitializer {
                             }
                         }
                         case "pos" -> {
-                            int[] t = p[1].equals("bal") ? BAL : p[1].equals("profit") ? PROFIT_POS : p[1].equals("rake") ? RAKE_POS : p[1].equals("auc") ? AUC_POS : null;
+                            int[] t = p[1].equals("bal") ? BAL : p[1].equals("profit") ? PROFIT_POS : p[1].equals("rake") ? RAKE_POS : null;
                             if (t != null) {
                                 t[0] = Integer.parseInt(p[2]);
                                 t[1] = Integer.parseInt(p[3]);
                             }
                         }
-                        case "auc" -> AUC_LOG.add(new Auc(p[1], p[2], Double.parseDouble(p[3]), Long.parseLong(p[4])));
                         case "scale" -> SCALE = Math.max(0.4f, Math.min(1.5f, Float.parseFloat(p[1])));
                         case "net" -> NETS.put(p[1], Double.parseDouble(p[2]));
                         case "tot" -> { IN_TOTAL = Double.parseDouble(p[1]); OUT_TOTAL = Double.parseDouble(p[2]); }
@@ -1010,59 +957,6 @@ public class BalanceHudClient implements ClientModInitializer {
             text(g, f, fit(f, e.getKey(), w - 24 - width(f, t)), x + 8, ry, WHITE, false);
             text(g, f, t, x + w - 8 - width(f, t), ry, e.getValue() >= 0 ? GREEN : RED, false);
             ry += 14;
-        }
-    }
-
-    // ---- auction log ----
-    static void renderAuction(GuiGraphicsExtractor g, Font f) {
-        long now = System.currentTimeMillis();
-        if (aucActive && now >= aucEnd) endAuction();
-        if (!aucActive && AUC_LOG.isEmpty()) return;
-        int w = 190;
-        int x = AUC_POS[0], y = AUC_POS[1];
-        int rows = Math.min(5, AUC_LOG.size());
-        int h = 22 + (aucActive ? 46 : 0) + (rows > 0 ? 12 + rows * 20 : 0) + 6;
-        panel(g, x, y, w, h);
-        spaced(g, f, "AUCTIONS", x + 8, y + 7, TITLE);
-        int ry = y + 22;
-
-        if (aucActive) {
-            long left = Math.max(0, aucEnd - now);
-            String t = String.format("%d:%02d", left / 60000, (left / 1000) % 60);
-            text(g, f, fit(f, aucItem, w - 70), x + 8, ry + 1, WHITE, false);
-            g.pose().pushMatrix();
-            g.pose().translate(x + w - 8 - (int) (width(f, t) * 1.5f), ry - 1);
-            g.pose().scale(1.5f, 1.5f);
-            text(g, f, t, 0, 0, PINK, false);
-            g.pose().popMatrix();
-            int by = ry + 14;
-            g.fill(x + 8, by, x + w - 8, by + 2, 0x28FFFFFF);
-            g.fill(x + 8, by, x + 8 + (int) ((w - 16) * (left / (double) aucDur)), by + 2, TITLE);
-            small(g, f, "TOP BID", x + 8, ry + 20, MUTED);
-            if (aucTopName == null) {
-                text(g, f, "No bids yet", x + 8, ry + 29, MUTED, false);
-            } else {
-                String amt = money2(aucTopAmt);
-                text(g, f, amt, x + w - 8 - width(f, amt), ry + 29, GREEN, false);
-                text(g, f, fit(f, aucTopName, w - 24 - width(f, amt)), x + 8, ry + 29, WHITE, false);
-            }
-            ry += 46;
-        }
-
-        if (rows > 0) {
-            small(g, f, "PAST AUCTIONS", x + 8, ry, MUTED);
-            ry += 11;
-            for (int i = 0; i < rows; i++) {
-                Auc au = AUC_LOG.get(i);
-                boolean sold = au.amount() > 0;
-                String amt = sold ? money2(au.amount()) : "no bids";
-                text(g, f, fit(f, au.item(), w - 24 - width(f, amt)), x + 8, ry, WHITE, false);
-                text(g, f, amt, x + w - 8 - width(f, amt), ry, sold ? GREEN : MUTED, false);
-                String t = ago(au.ts());
-                small(g, f, sold ? "won by " + au.winner() : "ended", x + 8, ry + 10, MUTED);
-                small(g, f, t, x + w - 8 - (int) (width(f, t) * 0.7f), ry + 10, MUTED);
-                ry += 20;
-            }
         }
     }
 

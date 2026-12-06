@@ -11,12 +11,12 @@ import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 
-/** Streamer tab -> Stream tools: timer, text on screen, picture on screen, 3D text. */
+/** Streamer tab -> Stream tools: text on screen, picture on screen, 3D text. */
 final class StreamToolsScreen extends Screen {
-    private static final String[] PAGES = {"Timer", "Text on screen", "Picture", "3D text"};
+    private static final String[] PAGES = {"Text on screen", "Picture", "3D text"};
     private static final int BG = -15526625, BORDER = -14934485, FIELD = -16053742, SUB = -7696482, MUTED = -9538685,
             GREEN = -13710223, RED = -41385;
-    private static int page = 0;
+    private static int page = 0;   // 0 text, 1 picture, 2 3D text
     private static float scale3d = 1f;
     private static String color3d = "FFFFFF";   // hex, or "rainbow"
     private static final int[] SWATCHES = {0xFFFFFF, 0xAAAAAA, 0x555555, 0x000000, 0xFF5555, 0xAA0000, 0xFF9F1C,
@@ -42,9 +42,6 @@ final class StreamToolsScreen extends Screen {
     }
 
     private Field focused;
-    private final Field timerLabel = new Field(StreamTools.timerLabel, "Label (optional)", 24, c -> c >= 32);
-    private final Field timerMin = new Field("" + StreamTools.timerDur / 60000, "5", 3, Character::isDigit);
-    private final Field timerSec = new Field("" + StreamTools.timerDur / 1000 % 60, "0", 2, Character::isDigit);
     private final Field newText = new Field("", "Type a line, press Enter", 60, c -> c >= 32);
     private final Field new3d = new Field("", "Text to float in the world", 60, c -> c >= 32);
     private final Field hex3d = new Field("", "#hex", 7, c -> "0123456789abcdefABCDEF#".indexOf(c) >= 0);
@@ -52,7 +49,6 @@ final class StreamToolsScreen extends Screen {
     StreamToolsScreen(Screen back) {
         super(Component.literal("Stream tools"));
         this.back = back;
-        timerLabel.onChange = s -> { StreamTools.timerLabel = s; StreamTools.save(); };
         newText.onEnter = () -> {
             if (!newText.value.isBlank()) { StreamTools.texts.add(newText.value.trim()); newText.value = ""; StreamTools.save(); }
         };
@@ -165,7 +161,6 @@ final class StreamToolsScreen extends Screen {
         mx = mouseX;
         my = mouseY;
         hits.clear();
-        StreamTools.tickTimer();
         pw = Math.min(470, this.width - 30);
         ph = Math.min(290, this.height - 30);
         px = (this.width - pw) / 2;
@@ -190,62 +185,16 @@ final class StreamToolsScreen extends Screen {
 
         int cx = px + 12, cy = py + 72, cw = pw - 24;
         switch (page) {
-            case 0 -> timer(g, cx, cy, cw);
-            case 1 -> textPage(g, cx, cy, cw);
-            case 2 -> picture(g, cx, cy, cw);
+            case 0 -> textPage(g, cx, cy, cw);
+            case 1 -> picture(g, cx, cy, cw);
             default -> text3d(g, cx, cy, cw);
         }
 
         // bottom bar
         int by = py + ph - 26;
         g.fill(px + 12, by - 6, px + pw - 12, by - 5, BORDER);
-        if (page != 3) button(g, "MOVE AND RESIZE", px + 12, by, 120, 16, false, -1, () -> this.minecraft.setScreen(new StreamToolsHud.EditScreen(this)));
+        if (page != 2) button(g, "MOVE AND RESIZE", px + 12, by, 120, 16, false, -1, () -> this.minecraft.setScreen(new StreamToolsHud.EditScreen(this)));
         button(g, "DONE", px + pw - 12 - 70, by, 70, 16, true, -1, this::onClose);
-    }
-
-    private void timer(GuiGraphicsExtractor g, int x, int y, int cw) {
-        int lw = Math.min(220, cw / 2 - 10);
-        caps(g, "LABEL", x, y, SUB);
-        field(g, timerLabel, x, y + 10, lw);
-        caps(g, "MINUTES", x, y + 36, SUB);
-        field(g, timerMin, x, y + 46, 54);
-        caps(g, "SECONDS", x + 64, y + 36, SUB);
-        field(g, timerSec, x + 64, y + 46, 54);
-        int bw = (lw - 6) / 2;
-        boolean paused = !StreamTools.timerRunning && StreamTools.timerLeft > 0 && StreamTools.timerLeft < StreamTools.timerDur;
-        button(g, StreamTools.timerRunning ? "PAUSE" : paused ? "RESUME" : "START", x, y + 74, bw, 18, true, -1, this::startPause);
-        button(g, "RESET", x + bw + 6, y + 74, bw, 18, false, -1, () -> {
-            StreamTools.timerRunning = false;
-            StreamTools.timerLeft = StreamTools.timerDur;
-        });
-        row(g, "Show on screen", x, y + 102, lw, StreamTools.timerShow, () -> { StreamTools.timerShow = !StreamTools.timerShow; StreamTools.save(); });
-
-        // big preview
-        int rx = x + lw + 24;
-        if (!StreamTools.timerLabel.isEmpty()) caps(g, StreamTools.timerLabel.toUpperCase(), rx, y + 4, SUB);
-        g.pose().pushMatrix();
-        g.pose().translate(rx, y + 20 - 1.6f * Fonts.capTop(2.25f));
-        g.pose().scale(1.6f, 1.6f);
-        Fonts.draw(g, this.font, StreamTools.clock(StreamTools.timerLeft), 0, 0, StreamTools.timerLeft == 0 ? RED : -1, 2.25f, true);
-        g.pose().popMatrix();
-        text(g, "Shows on screen while it runs.", rx, y + 50, MUTED, 0.66f, false);
-    }
-
-    private void startPause() {
-        if (StreamTools.timerRunning) {
-            StreamTools.timerRunning = false;
-            return;
-        }
-        if (StreamTools.timerLeft <= 0 || StreamTools.timerLeft >= StreamTools.timerDur) {
-            long m = timerMin.value.isEmpty() ? 0 : Long.parseLong(timerMin.value);
-            long s = timerSec.value.isEmpty() ? 0 : Long.parseLong(timerSec.value);
-            StreamTools.timerDur = Math.max(1, m * 60 + s) * 1000L;
-            StreamTools.timerLeft = StreamTools.timerDur;
-            StreamTools.save();
-        }
-        StreamTools.timerEnd = System.currentTimeMillis() + StreamTools.timerLeft;
-        StreamTools.timerRunning = true;
-        focused = null;
     }
 
     private void textPage(GuiGraphicsExtractor g, int x, int y, int cw) {

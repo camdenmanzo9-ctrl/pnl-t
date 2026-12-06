@@ -8,8 +8,6 @@
  *  net.minecraft.client.gui.components.PlayerFaceExtractor
  *  net.minecraft.client.multiplayer.ClientPacketListener
  *  net.minecraft.client.multiplayer.PlayerInfo
- *  net.minecraft.client.resources.sounds.SimpleSoundInstance
- *  net.minecraft.client.resources.sounds.SoundInstance
  *  net.minecraft.network.chat.Component
  *  net.minecraft.network.chat.FontDescription
  *  net.minecraft.network.chat.FontDescription$Resource
@@ -17,8 +15,6 @@
  *  net.minecraft.network.chat.Style
  *  net.minecraft.network.chat.TextColor
  *  net.minecraft.resources.Identifier
- *  net.minecraft.sounds.SoundEvent
- *  net.minecraft.sounds.SoundEvents
  *  net.minecraft.world.entity.player.PlayerSkin
  */
 package dev.profit.dashboard;
@@ -42,16 +38,12 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.PlayerFaceExtractor;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.multiplayer.PlayerInfo;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
-import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FontDescription;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
 import net.minecraft.network.chat.TextColor;
 import net.minecraft.resources.Identifier;
-import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.player.PlayerSkin;
 
 public final class Alerts {

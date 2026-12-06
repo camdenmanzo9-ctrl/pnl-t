@@ -281,11 +281,6 @@ public final class PaymentLedger {
         return PaymentLedger.data.sessionStart;
     }
 
-    public static void setChristmas(boolean on) {
-        PaymentLedger.data.theme = on ? "christmas" : "classic";
-        PaymentLedger.save();
-    }
-
     public static List<SessionRecord> history() {
         return new ArrayList<SessionRecord>(PaymentLedger.data.history);
     }
@@ -383,7 +378,6 @@ public final class PaymentLedger {
         long lastSessionLength = -1L;
         long lastSessionProfit = 0L;
         List<SessionRecord> history = new ArrayList<SessionRecord>();
-        String theme = "classic";
         List<Payment> log = new ArrayList<Payment>();
         long balance = -1L;
         List<long[]> balHist = new ArrayList<long[]>();

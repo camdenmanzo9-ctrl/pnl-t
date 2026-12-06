@@ -165,8 +165,6 @@ extends Screen {
     private static float sat;
     private static float val;
     private Button overlayEditorButton;
-    private Button smoothHigh;
-    private Button smoothLight;
     private Button streamToolsButton;
     private Button streamChatButton;
 
@@ -659,28 +657,10 @@ extends Screen {
     }
 
     private void initGeneral() {
-        int n = this.contentY() + 48;
-        this.smoothHigh = this.btn("", this.fx + this.fw - 124, n + 9, 50, () -> {
-            Settings.S.highSmoothness = true;
-            Settings.save();
-        });
-        this.smoothLight = this.btn("", this.fx + this.fw - 70, n + 9, 50, () -> {
-            Settings.S.highSmoothness = false;
-            Settings.save();
-        });
-        this.smoothHigh.setHeight(20);
-        this.smoothLight.setHeight(20);
     }
 
     private void drawGeneral(GuiGraphicsExtractor guiGraphicsExtractor, int n, int n2) {
         this.pageTitle(guiGraphicsExtractor, "General", "Dashboard appearance and performance");
-        int n3 = this.contentY() + 48;
-        this.box(guiGraphicsExtractor, this.fx + 10, n3, this.fw - 20, 40, -15526625, -14934485);
-        this.caps(guiGraphicsExtractor, "SMOOTHNESS", this.fx + 22, n3 + 8, -1);
-        String string = Settings.S.highSmoothness ? "High: animated scenery and decorative effects." : "Light: still scenery, decorative animation off.";
-        this.text(guiGraphicsExtractor, this.fitText(string, Math.max(40, this.fw - 180), 0.65f, false), this.fx + 22, n3 + 25, -7696482, 0.65f, false);
-        this.segment(guiGraphicsExtractor, this.smoothHigh, "HIGH", Settings.S.highSmoothness, n, n2);
-        this.segment(guiGraphicsExtractor, this.smoothLight, "LIGHT", !Settings.S.highSmoothness, n, n2);
     }
 
     private void onSession() {
@@ -886,17 +866,7 @@ extends Screen {
             }
         }
         guiGraphicsExtractor.pose().popMatrix();
-        boolean winter = Math.floorMod(Settings.S.dashTheme, Scenes.THEMES.length) == 0;
-        if (winter || Settings.S.highSmoothness) {   // lights always on with Winter Pine (and with High smoothness on any theme)
-            Scenes.stringLights(guiGraphicsExtractor, this.fx + 1, this.fy + 26, this.fw - 3, (double)(System.currentTimeMillis() % 600_000L) / 1000.0);   // bright, twinkling
-        }
-        if (winter && Settings.S.santa) {   // Santa flies through the empty part of the top bar: after the page title, before the buttons
-            int left = this.fx + 12 + this.capsW(TAB_LABELS[tab].toUpperCase(Locale.US)) + 14;
-            int right = this.rangeButtons.isEmpty() ? this.fx + this.fw - 12 : this.rangeButtons.get(0).getX() - 14;
-            if (right - left > 120) {
-                Scenes.santa(guiGraphicsExtractor, left, this.fy + 1, right - left, 0);
-            }
-        }
+        Scenes.stringLights(guiGraphicsExtractor, this.fx + 1, this.fy + 26, this.fw - 3, (double)(System.currentTimeMillis() % 600_000L) / 1000.0);   // bright, twinkling
         this.revealCurtain(guiGraphicsExtractor);
         this.text(guiGraphicsExtractor, "Display only. Data is read from your chat, nothing is sent to the server.", this.fx + 10, this.fy + this.fh - 11, -9538685, 0.7f, false);
     }
@@ -2779,7 +2749,7 @@ extends Screen {
             guiGraphicsExtractor.fill(n3 + half, ty - 4, n3 + half + 1, ty + 18, -1723643301);
             // right half: stream tools
             this.caps(guiGraphicsExtractor, "STREAM TOOLS", n3 + half + 12, ty + 1, -1);
-            this.text(guiGraphicsExtractor, this.fitText("Timer, text, picture, 3D text.", half - 100 - this.capsW("STREAM TOOLS"), 0.7f, false), n3 + half + 18 + this.capsW("STREAM TOOLS"), ty + 2, -9538685, 0.7f, false);
+            this.text(guiGraphicsExtractor, this.fitText("Text, picture, 3D text.", half - 100 - this.capsW("STREAM TOOLS"), 0.7f, false), n3 + half + 18 + this.capsW("STREAM TOOLS"), ty + 2, -9538685, 0.7f, false);
             this.segment(guiGraphicsExtractor, this.streamToolsButton, "OPEN", true, n, n2);
         }
     }

@@ -77,7 +77,7 @@ final class OverlayLayout {
 
         BalanceBridge() throws ReflectiveOperationException {
             this.hud = Class.forName("com.snowy.balancehud.BalanceHudClient");
-            String[] stringArray = new String[]{"SCALE", "PANEL_SCALES", "BAL", "PROFIT_POS", "RAKE_POS", "AUC_POS", "BAL_D", "PROFIT_D", "RAKE_D", "AUC_D", "NETS", "RAKE_BASE", "balance", "HISTORY", "AUC_LOG", "aucActive", "balHidden", "profitHidden", "rakeHidden", "aucHidden"};
+            String[] stringArray = new String[]{"SCALE", "PANEL_SCALES", "BAL", "PROFIT_POS", "RAKE_POS", "BAL_D", "PROFIT_D", "RAKE_D", "NETS", "RAKE_BASE", "balance", "HISTORY", "balHidden", "profitHidden", "rakeHidden"};
             int n = stringArray.length;
             int n2 = 0;
             while (n2 < n) {
@@ -112,11 +112,11 @@ final class OverlayLayout {
         }
 
         int[] position(int n) {
-            return (int[])this.value((new String[]{"BAL", "PROFIT_POS", "RAKE_POS", "AUC_POS"})[n]);
+            return (int[])this.value((new String[]{"BAL", "PROFIT_POS", "RAKE_POS"})[n]);
         }
 
         int[] defaults(int n) {
-            return (int[])this.value((new String[]{"BAL_D", "PROFIT_D", "RAKE_D", "AUC_D"})[n]);
+            return (int[])this.value((new String[]{"BAL_D", "PROFIT_D", "RAKE_D"})[n]);
         }
 
         int profitX() {
@@ -148,13 +148,8 @@ final class OverlayLayout {
             return Math.min(7, n);
         }
 
-        int auctionHeight() {
-            int n = Math.min(5, ((List)this.value("AUC_LOG")).size());
-            return 28 + ((Boolean)this.value("aucActive") != false ? 46 : 0) + (n > 0 ? 12 + n * 20 : 0);
-        }
-
         boolean visible(int n) {
-            if (((Boolean)this.value((new String[]{"balHidden", "profitHidden", "rakeHidden", "aucHidden"})[n])).booleanValue()) {
+            if (((Boolean)this.value((new String[]{"balHidden", "profitHidden", "rakeHidden"})[n])).booleanValue()) {
                 return false;
             }
             return switch (n) {
@@ -170,8 +165,7 @@ final class OverlayLayout {
                     }
                     yield false;
                 }
-                case 2 -> Panels.rakeback;
-                default -> (Boolean)this.value("aucActive") != false || !((List)this.value("AUC_LOG")).isEmpty();
+                default -> Panels.rakeback;
             };
         }
 
@@ -225,7 +219,7 @@ final class OverlayLayout {
                 n2 = this.bridge.profitX();
             }
             int n3 = this.slot == 0 ? this.bridge.balanceWidth(minecraft.font) : (this.slot == 1 ? 220 : (this.slot == 2 ? 180 : 190));
-            int n4 = this.slot == 0 ? 48 : (this.slot == 1 ? 286 : (this.slot == 2 ? 26 + 17 * Math.max(1, this.bridge.rakeRows()) : this.bridge.auctionHeight()));
+            int n4 = this.slot == 0 ? 48 : (this.slot == 1 ? 286 : 26 + 17 * Math.max(1, this.bridge.rakeRows()));
             return new OverlayGeometry.Box(Math.round((float)n2 * f), Math.round((float)nArray[1] * f), Math.max(12, Math.round((float)n3 * f2)), Math.max(12, Math.round((float)n4 * f2)));
         }
 

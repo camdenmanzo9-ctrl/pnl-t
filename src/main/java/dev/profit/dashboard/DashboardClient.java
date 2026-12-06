@@ -127,7 +127,7 @@ implements ClientModInitializer {
         HudElementRegistry.addLast((Identifier)Identifier.fromNamespaceAndPath((String)"bettors_dashboard", (String)"spotify"), (guiGraphicsExtractor, deltaTracker) -> Spotify.render(guiGraphicsExtractor));
         net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents.COLLECT_SUBMITS.register(AuctionWorldItem::submit);   // 3D auction item in front of you
         Spotify.start();
-        StreamTools.load();   // stream tools: timer, text, picture, 3D text
+        StreamTools.load();   // stream tools: text, picture, 3D text
         HudElementRegistry.addLast((Identifier)Identifier.fromNamespaceAndPath((String)"bettors_dashboard", (String)"counters"), (guiGraphicsExtractor, deltaTracker) -> Counters.render(guiGraphicsExtractor));   // CPS, FPS, keyboard
         HudElementRegistry.addLast((Identifier)Identifier.fromNamespaceAndPath((String)"bettors_dashboard", (String)"stream_chat"), (guiGraphicsExtractor, deltaTracker) -> ChatHud.render(guiGraphicsExtractor));   // Twitch chat box
         if (!Settings.S.chatChannel.isBlank()) {
@@ -204,7 +204,7 @@ implements ClientModInitializer {
             lastTick = l;
         });
         ClientCommandRegistrationCallback.EVENT.register((commandDispatcher, commandBuildContext) -> {
-            LiteralCommandNode literalCommandNode = commandDispatcher.register((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)ClientCommands.literal((String)"bettors").executes(commandContext -> {
+            LiteralCommandNode literalCommandNode = commandDispatcher.register((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)ClientCommands.literal((String)"bettors").executes(commandContext -> {
                 openNextTick = true;
                 return 1;
             })).then(ClientCommands.literal((String)"endsession").executes(commandContext -> {
@@ -218,13 +218,7 @@ implements ClientModInitializer {
             }))).then(ClientCommands.literal((String)"settings").executes(commandContext -> {
                 openSettingsNextTick = true;
                 return 1;
-            }))).then(((LiteralArgumentBuilder)ClientCommands.literal((String)"theme").then(ClientCommands.literal((String)"christmas").executes(commandContext -> {
-                PaymentLedger.setChristmas(true);
-                return 1;
-            }))).then(ClientCommands.literal((String)"classic").executes(commandContext -> {
-                PaymentLedger.setChristmas(false);
-                return 1;
-            })))).then(ClientCommands.literal((String)"clearsessions").executes(commandContext -> {
+            }))).then(ClientCommands.literal((String)"clearsessions").executes(commandContext -> {
                 PaymentLedger.clearHistory();
                 ((FabricClientCommandSource)commandContext.getSource()).sendFeedback((Component)Component.literal((String)"[Bettors] Session history cleared."));
                 return 1;
@@ -235,11 +229,7 @@ implements ClientModInitializer {
             }))).then(ClientCommands.literal((String)"session").executes(commandContext -> {
                 ((FabricClientCommandSource)commandContext.getSource()).sendFeedback((Component)Component.literal((String)(PaymentLedger.isSessionActive() ? "[Bettors] Session running for " + PaymentLedger.formatDuration(PaymentLedger.sessionMillis()) : "[Bettors] No session running (last one lasted " + PaymentLedger.formatDuration(PaymentLedger.sessionMillis()) + ")")));
                 return 1;
-            }))).then(ClientCommands.literal((String)"debug").executes(commandContext -> {
-                PaymentListener.debug = !PaymentListener.debug;
-                ((FabricClientCommandSource)commandContext.getSource()).sendFeedback((Component)Component.literal((String)("[Bettors] Debug " + (PaymentListener.debug ? "ON" : "OFF"))));
-                return 1;
-            }))).then(ClientCommands.literal((String)"add").then(ClientCommands.argument((String)"player", (ArgumentType)StringArgumentType.word()).then(ClientCommands.argument((String)"paidYou", (ArgumentType)StringArgumentType.word()).then(ClientCommands.argument((String)"youPaid", (ArgumentType)StringArgumentType.word()).executes(commandContext -> DashboardClient.manual((CommandContext<FabricClientCommandSource>)commandContext, false))))))).then(ClientCommands.literal((String)"import").then(ClientCommands.argument((String)"player", (ArgumentType)StringArgumentType.word()).then(ClientCommands.argument((String)"paidYou", (ArgumentType)StringArgumentType.word()).then(ClientCommands.argument((String)"youPaid", (ArgumentType)StringArgumentType.word()).executes(commandContext -> DashboardClient.manual((CommandContext<FabricClientCommandSource>)commandContext, true)))))));
+            }))).then(ClientCommands.literal((String)"add").then(ClientCommands.argument((String)"player", (ArgumentType)StringArgumentType.word()).then(ClientCommands.argument((String)"paidYou", (ArgumentType)StringArgumentType.word()).then(ClientCommands.argument((String)"youPaid", (ArgumentType)StringArgumentType.word()).executes(commandContext -> DashboardClient.manual((CommandContext<FabricClientCommandSource>)commandContext, false))))))));
         });
     }
 

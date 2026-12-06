@@ -10,8 +10,6 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 public final class Scenes {
     public static final String[] NAMES = new String[]{"Winter Pine & Lights"};
-    private static int clipL = Integer.MIN_VALUE;
-    private static int clipR = Integer.MAX_VALUE;
 
     private Scenes() {
     }
@@ -329,66 +327,6 @@ public final class Scenes {
     }
 
 
-    private static void cfill(Painter g, int x0, int y0, int x1, int y1, int c) {
-        x0 = Math.max(x0, clipL);
-        if ((x1 = Math.min(x1, clipR)) > x0) {
-            g.fill(x0, y0, x1, y1, c);
-        }
-    }
-
-    /** Santa's sleigh and reindeer flying across the sky (drawn live on top of the Winter Pine picture). */
-    public static void santa(GuiGraphicsExtractor g, int x, int y, int w, int h) {
-        double t = (double)(System.currentTimeMillis() % 2_400_000L) / 1000.0;
-        Scenes.sleighAcross((Painter) g::fill, x, y + 19, w, t, 0, 22.0);   // fits inside the top bar
-    }
-
-    public static void sleighAcross(Painter g, int x, int y, int w, double t, int unused, double cycle) {
-        double p = t % cycle / 16.0;   // flies for 16s, then a short break
-        if (p > 1.0) {
-            return;
-        }
-        clipL = x;
-        clipR = x + w;
-        int sx = x + w + 60 - (int)(p * (double)(w + 160));
-        int sy = y + (int)(Math.sin(p * Math.PI * 2.0) * 2.0);
-        int RED = 0xFFD7263D, GOLD = 0xFFF2C14E, BROWN = 0xFF8B5A2B, TAN = 0xFFD9B38C, WHITE = 0xFFF5F5F5, SKIN = 0xFFF1C27D;
-        // sleigh
-        Scenes.cfill(g, sx + 22, sy - 4, sx + 40, sy + 3, RED);
-        Scenes.cfill(g, sx + 20, sy - 1, sx + 23, sy + 3, RED);
-        Scenes.cfill(g, sx + 36, sy - 8, sx + 40, sy - 4, RED);
-        Scenes.cfill(g, sx + 22, sy - 1, sx + 40, sy, GOLD);
-        Scenes.cfill(g, sx + 19, sy + 5, sx + 42, sy + 6, GOLD);
-        Scenes.cfill(g, sx + 20, sy + 3, sx + 21, sy + 5, GOLD);
-        Scenes.cfill(g, sx + 39, sy + 3, sx + 40, sy + 5, GOLD);
-        // Santa
-        Scenes.cfill(g, sx + 27, sy - 10, sx + 33, sy - 4, RED);
-        Scenes.cfill(g, sx + 28, sy - 13, sx + 32, sy - 10, SKIN);
-        Scenes.cfill(g, sx + 28, sy - 11, sx + 32, sy - 9, WHITE);
-        Scenes.cfill(g, sx + 28, sy - 16, sx + 32, sy - 13, RED);
-        Scenes.cfill(g, sx + 32, sy - 16, sx + 34, sy - 14, WHITE);
-        // sack
-        Scenes.cfill(g, sx + 34, sy - 11, sx + 39, sy - 4, 0xFF7A5230);
-        // reins
-        Scenes.cfill(g, sx - 30, sy - 4, sx + 22, sy - 3, Scenes.alpha(GOLD, 170));
-        for (int k = 0; k < 3; ++k) {   // reindeer
-            int rx = sx - k * 16;
-            int ry = sy - 2 + (int)(Math.sin(t * 6.0 + (double)k) * 1.5);
-            Scenes.cfill(g, rx + 2, ry - 3, rx + 12, ry + 1, BROWN);   // body
-            Scenes.cfill(g, rx, ry - 7, rx + 3, ry - 2, BROWN);        // head
-            Scenes.cfill(g, rx - 1, ry - 11, rx, ry - 7, TAN);         // antlers
-            Scenes.cfill(g, rx + 2, ry - 11, rx + 3, ry - 7, TAN);
-            Scenes.cfill(g, rx - 2, ry - 10, rx - 1, ry - 9, TAN);
-            Scenes.cfill(g, rx + 3, ry - 10, rx + 4, ry - 9, TAN);
-            Scenes.cfill(g, rx - 1, ry - 5, rx, ry - 4, k == 2 ? 0xFFFF2B2B : 0xFF3A2414);   // nose (Rudolph leads)
-            if (k == 2) Scenes.cfill(g, rx - 3, ry - 6, rx + 1, ry - 3, Scenes.alpha(0xFF2B2B, 70));
-            boolean step = Math.sin(t * 10.0 + (double)k) > 0.0;
-            Scenes.cfill(g, rx + 3, ry + 1, rx + 4, ry + (step ? 4 : 3), BROWN);
-            Scenes.cfill(g, rx + 10, ry + 1, rx + 11, ry + (step ? 3 : 4), BROWN);
-            Scenes.cfill(g, rx + 12, ry - 2, rx + 15, ry - 1, BROWN);  // tail
-        }
-        clipL = Integer.MIN_VALUE;
-        clipR = Integer.MAX_VALUE;
-    }
 
 }
 

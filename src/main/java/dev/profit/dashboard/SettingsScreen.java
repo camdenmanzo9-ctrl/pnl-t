@@ -211,9 +211,6 @@ extends Screen {
         Settings settings = Settings.S;
         switch (section.ordinal()) {
             case 0: {
-                this.toggle("High smoothness", () -> settings.highSmoothness, bl -> {
-                    settings.highSmoothness = bl;
-                });
                 this.toggle("3D auction item", () -> settings.auction3d, bl -> {
                     settings.auction3d = bl;
                 });
@@ -221,9 +218,6 @@ extends Screen {
                     settings.dashAccent = Math.floorMod(settings.dashAccent - 1, OverviewScreen.ACCENT_NAMES.length);
                 }, () -> {
                     settings.dashAccent = Math.floorMod(settings.dashAccent + 1, OverviewScreen.ACCENT_NAMES.length);
-                });
-                this.toggle("Santa", () -> settings.santa, bl -> {
-                    settings.santa = bl;
                 });
                 this.picker("Dashboard theme", () -> Scenes.THEMES[Math.floorMod(settings.dashTheme, Scenes.THEMES.length)], () -> {
                     settings.dashTheme = Math.floorMod(settings.dashTheme - 1, Scenes.THEMES.length);
@@ -312,57 +306,7 @@ extends Screen {
                 });
                 break;
             }
-            case 6: {
-                String[] stringArray = new String[]{"Pop", "Slide", "Fade"};
-                this.picker("Animation", () -> stringArray[Math.floorMod(settings.popupAnim, 3)], () -> {
-                    settings.popupAnim = Math.floorMod(settings.popupAnim - 1, 3);
-                }, () -> {
-                    settings.popupAnim = Math.floorMod(settings.popupAnim + 1, 3);
-                });
-                this.stepper("Opacity", () -> settings.popupOpacity + "%", () -> {
-                    settings.popupOpacity = SettingsScreen.clampI(settings.popupOpacity - 5, 20, 100);
-                }, () -> {
-                    settings.popupOpacity = SettingsScreen.clampI(settings.popupOpacity + 5, 20, 100);
-                });
-                this.stepper("Border width", () -> settings.popupBorderW + "px", () -> {
-                    settings.popupBorderW = SettingsScreen.clampI(settings.popupBorderW - 1, 1, 4);
-                }, () -> {
-                    settings.popupBorderW = SettingsScreen.clampI(settings.popupBorderW + 1, 1, 4);
-                });
-                this.stepper("Glow", () -> settings.popupGlowPct + "%", () -> {
-                    settings.popupGlowPct = SettingsScreen.clampI(settings.popupGlowPct - 10, 0, 100);
-                }, () -> {
-                    settings.popupGlowPct = SettingsScreen.clampI(settings.popupGlowPct + 10, 0, 100);
-                });
-                this.stepper("Sparkles", () -> String.valueOf(settings.popupSparkleCount), () -> {
-                    settings.popupSparkleCount = SettingsScreen.clampI(settings.popupSparkleCount - 1, 0, 30);
-                }, () -> {
-                    settings.popupSparkleCount = SettingsScreen.clampI(settings.popupSparkleCount + 1, 0, 30);
-                });
-                this.toggle("+ before amount", () -> settings.popupPlus, bl -> {
-                    settings.popupPlus = bl;
-                });
-                this.toggle("Count-up amount", () -> settings.popupCountUp, bl -> {
-                    settings.popupCountUp = bl;
-                });
-                this.toggle("Face bounce", () -> settings.popupFaceBounce, bl -> {
-                    settings.popupFaceBounce = bl;
-                });
-                this.toggle("Timer bar", () -> settings.popupTimerBar, bl -> {
-                    settings.popupTimerBar = bl;
-                });
-                this.color("Timer color", () -> settings.popupTimerColor, n -> {
-                    settings.popupTimerColor = n;
-                }, false);
-                this.action("Test popup (closes menu)", () -> {
-                    Alerts.testPopup();
-                    if (this.minecraft != null) {
-                        this.minecraft.setScreen(null);
-                    }
-                });
-                break;
-            }
-            case 3: {
+            case 2: {
                 this.toggle("Show HUD", () -> settings.hudShow, bl -> {
                     settings.hudShow = bl;
                 });
@@ -408,7 +352,7 @@ extends Screen {
                 });
                 break;
             }
-            case 5: {
+            case 3: {
                 this.toggle("Show popup", () -> settings.popupShow, bl -> {
                     settings.popupShow = bl;
                 });
@@ -433,15 +377,51 @@ extends Screen {
                 this.toggle("Rainbow border", () -> settings.popupRainbow, bl -> {
                     settings.popupRainbow = bl;
                 });
-                this.toggle("Sparkles", () -> settings.popupSparkles, bl -> {
-                    settings.popupSparkles = bl;
-                });
-                this.toggle("Glow", () -> settings.popupGlow, bl -> {
-                    settings.popupGlow = bl;
-                });
                 this.toggle("Shine", () -> settings.popupShine, bl -> {
                     settings.popupShine = bl;
                 });
+                // (style options, from the old Popup style section; Glow and Sparkles at 0 = off)
+                String[] stringArray = new String[]{"Pop", "Slide", "Fade"};
+                this.picker("Animation", () -> stringArray[Math.floorMod(settings.popupAnim, 3)], () -> {
+                    settings.popupAnim = Math.floorMod(settings.popupAnim - 1, 3);
+                }, () -> {
+                    settings.popupAnim = Math.floorMod(settings.popupAnim + 1, 3);
+                });
+                this.stepper("Opacity", () -> settings.popupOpacity + "%", () -> {
+                    settings.popupOpacity = SettingsScreen.clampI(settings.popupOpacity - 5, 20, 100);
+                }, () -> {
+                    settings.popupOpacity = SettingsScreen.clampI(settings.popupOpacity + 5, 20, 100);
+                });
+                this.stepper("Border width", () -> settings.popupBorderW + "px", () -> {
+                    settings.popupBorderW = SettingsScreen.clampI(settings.popupBorderW - 1, 1, 4);
+                }, () -> {
+                    settings.popupBorderW = SettingsScreen.clampI(settings.popupBorderW + 1, 1, 4);
+                });
+                this.stepper("Glow", () -> settings.popupGlowPct + "%", () -> {
+                    settings.popupGlowPct = SettingsScreen.clampI(settings.popupGlowPct - 10, 0, 100);
+                }, () -> {
+                    settings.popupGlowPct = SettingsScreen.clampI(settings.popupGlowPct + 10, 0, 100);
+                });
+                this.stepper("Sparkles", () -> String.valueOf(settings.popupSparkleCount), () -> {
+                    settings.popupSparkleCount = SettingsScreen.clampI(settings.popupSparkleCount - 1, 0, 30);
+                }, () -> {
+                    settings.popupSparkleCount = SettingsScreen.clampI(settings.popupSparkleCount + 1, 0, 30);
+                });
+                this.toggle("+ before amount", () -> settings.popupPlus, bl -> {
+                    settings.popupPlus = bl;
+                });
+                this.toggle("Count-up amount", () -> settings.popupCountUp, bl -> {
+                    settings.popupCountUp = bl;
+                });
+                this.toggle("Face bounce", () -> settings.popupFaceBounce, bl -> {
+                    settings.popupFaceBounce = bl;
+                });
+                this.toggle("Timer bar", () -> settings.popupTimerBar, bl -> {
+                    settings.popupTimerBar = bl;
+                });
+                this.color("Timer color", () -> settings.popupTimerColor, n -> {
+                    settings.popupTimerColor = n;
+                }, false);
                 this.color("Amount", () -> settings.popupAmount, n -> {
                     settings.popupAmount = n;
                 }, false);
@@ -462,7 +442,7 @@ extends Screen {
                 });
                 break;
             }
-            case 8: {
+            case 4: {
                 this.toggle("Ask before /pay", () -> settings.payAsk, bl -> {
                     settings.payAsk = bl;
                 });
@@ -512,7 +492,7 @@ extends Screen {
                 });
                 break;
             }
-            case 9: {   // On-screen counters
+            case 5: {   // On-screen counters
                 this.toggle("CPS counter", () -> settings.cpsShow, bl -> {
                     settings.cpsShow = bl;
                 });
@@ -576,10 +556,6 @@ extends Screen {
         int n4 = 0;
         while (n4 < n3) {
             Section section = sectionArray[n4];
-            if (section == Section.STREAK || section == Section.FILTER || section == Section.SOUNDS) {   // removed features
-                ++n4;
-                continue;
-            }
             Button button2 = (Button)this.addWidget(Button.builder((Component)Component.literal((String)section.label), button -> {
                 SettingsScreen.section = section;
                 this.rebuildWidgets();
@@ -931,7 +907,7 @@ extends Screen {
         int n6 = button.getWidth();
         int n7 = button.getHeight();
         boolean bl2 = SettingsScreen.over(n, n2, n4, n5, n6, n7);
-        int[] nArray = new int[]{-12894907, -14133732, -14923933, -9219064, -10340593, -10476969, -10078892, -15445672, -9886428, -14529176};   // last one: Counters
+        int[] nArray = new int[]{-12894907, -14133732, -9219064, -10476969, -9886428, -14529176};   // General, Chat, Profit HUD, Popup alert, Pay confirm, Counters
         int n8 = n3 = Settings.S.settingsColoredTabs ? nArray[section.ordinal()] : SettingsScreen.accent();
         int n9 = Settings.S.settingsColoredTabs ? (bl ? SettingsScreen.lighten(n3, 0.18f) : (bl2 ? SettingsScreen.lighten(n3, 0.1f) : n3)) : (bl ? SettingsScreen.theme(0.44f) : (bl2 ? SettingsScreen.theme(0.34f) : SettingsScreen.theme(0.23f)));
         this.soft(guiGraphicsExtractor, n4, n5, n6, n7, n9);
@@ -1091,12 +1067,8 @@ extends Screen {
     private static enum Section {
         GENERAL("General", "Theme and general options"),
         CHAT("Chat", "How payment messages look in chat"),
-        FILTER("Chat filter", "Hide small payments in chat"),
         HUD("Profit HUD", "The profit of the day box"),
-        STREAK("Win streak", "Win streak counter (/win, /lose or keybinds)"),
         POPUP("Popup alert", "The alert for big payments you receive"),
-        STYLE("Popup style", "Animations and looks of the popup alert"),
-        SOUNDS("Sounds", "Sound effects for alerts and confirmations"),
         PAY("Pay confirm", "The screen that asks before a big /pay (you press Enter)"),
         COUNTERS("Counters", "CPS, FPS and keyboard on screen (move them with Move boxes)");
 
@@ -1113,14 +1085,10 @@ extends Screen {
                 default -> throw new MatchException(null, null);
                 case 0 -> -10854808;
                 case 1 -> -12613076;
-                case 2 -> -13802864;
-                case 3 -> -7374308;
-                case 4 -> -6663144;
-                case 5 -> -7458946;
-                case 6 -> -7451520;
-                case 7 -> -14714240;
-                case 8 -> -7721426;
-                case 9 -> -12417548;
+                case 2 -> -7374308;
+                case 3 -> -7458946;
+                case 4 -> -7721426;
+                case 5 -> -12417548;
             };
         }
     }

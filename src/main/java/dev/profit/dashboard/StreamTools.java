@@ -22,7 +22,7 @@ import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.Identifier;
 
 /**
- * Stream tools: an on-screen timer, text on screen, a picture on screen, and floating 3D text.
+ * Stream tools: text on screen, a picture on screen, and floating 3D text.
  * Settings are saved to config/bettors-dashboard-streamtools.properties. Display only.
  */
 final class StreamTools {
@@ -30,13 +30,6 @@ final class StreamTools {
 
     private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("bettors-dashboard-streamtools.properties");
     static final Path IMAGES = FabricLoader.getInstance().getConfigDir().resolve("bettors-dashboard-images");
-
-    // timer
-    static String timerLabel = "";
-    static long timerDur = 5 * 60_000L, timerEnd = 0, timerLeft = 5 * 60_000L;
-    static boolean timerRunning = false, timerShow = true;
-    static int timerX = 8, timerY = 40;
-    static float timerSize = 1f;
 
     // text on screen
     static final List<String> texts = new ArrayList<>();
@@ -51,18 +44,6 @@ final class StreamTools {
 
     // 3D text: "x,y,z,scale,text"
     static final List<String> text3d = new ArrayList<>();
-
-    static void tickTimer() {
-        if (!timerRunning) return;
-        timerLeft = Math.max(0, timerEnd - System.currentTimeMillis());
-        if (timerLeft == 0) timerRunning = false;
-    }
-
-    static String clock(long ms) {
-        long s = Math.max(0, (ms + 999) / 1000);
-        return s >= 3600 ? String.format(Locale.ROOT, "%d:%02d:%02d", s / 3600, s / 60 % 60, s % 60)
-                : String.format(Locale.ROOT, "%d:%02d", s / 60, s % 60);
-    }
 
     // ---------- pictures ----------
 
@@ -124,11 +105,6 @@ final class StreamTools {
 
     static void save() {
         Properties p = new Properties();
-        p.setProperty("timerLabel", timerLabel);
-        p.setProperty("timerDur", "" + timerDur);
-        p.setProperty("timerShow", "" + timerShow);
-        p.setProperty("timer", timerX + "," + timerY);
-        p.setProperty("timerSize", "" + timerSize);
         p.setProperty("texts", String.join("\u0001", texts));
         p.setProperty("textShow", "" + textShow);
         p.setProperty("text", textX + "," + textY);
@@ -150,13 +126,6 @@ final class StreamTools {
         } catch (Exception e) {
             return;
         }
-        timerLabel = p.getProperty("timerLabel", timerLabel);
-        try { timerDur = Long.parseLong(p.getProperty("timerDur", "" + timerDur)); } catch (Exception ignored) { }
-        timerLeft = timerDur;
-        timerShow = bool(p, "timerShow", timerShow);
-        int[] t = ints(p, "timer", 2);
-        if (t != null) { timerX = t[0]; timerY = t[1]; }
-        timerSize = num(p, "timerSize", timerSize);
         split(p.getProperty("texts", ""), texts);
         textShow = bool(p, "textShow", textShow);
         int[] tx = ints(p, "text", 2);

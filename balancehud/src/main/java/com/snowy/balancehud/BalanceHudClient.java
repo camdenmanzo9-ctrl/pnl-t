@@ -35,7 +35,7 @@ import java.util.regex.Pattern;
 
 public class BalanceHudClient implements ClientModInitializer {
     // ===== EDIT THESE =====
-    static final String NAME = "2amsnowy";
+    static final String NAME = "snowycpvp";
     static final double RAKE_TARGET = 1e9;
     static final String RAKE_LABEL = "$1B";
     static final double RAKE_PCT = 0.10;          // rakeback = 10% of what they lost...

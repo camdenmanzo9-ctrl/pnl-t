@@ -116,7 +116,7 @@ public final class Settings {
     public int boardY = 32;
     public float boardSize = 1.0f;
     public int boardOpacity = 60;
-    public String boardIgn = "2amsnowy";
+    public String boardIgn = "snowycpvp";
     public String boardMax = "2 BILLION MAX";
     public List<BoardTier> boardTiers = Settings.defaultTiers();
     public boolean bgGradient = true;
@@ -295,6 +295,9 @@ public final class Settings {
             System.err.println("[Bettors] Could not read " + String.valueOf(FILE) + ": " + String.valueOf(exception));
         }
         Settings.S.slowSlideDown = true;   // always on, even if an old save turned it off
+        if ("2amsnowy".equalsIgnoreCase(Settings.S.boardIgn)) {
+            Settings.S.boardIgn = "snowycpvp";   // name change
+        }
         Settings.S.popupGlow = true;       // glow and sparkles are now set by their amount (0 = off)
         Settings.S.popupSparkles = true;
         if (Settings.S.dailyHudStyleVersion < 1) {

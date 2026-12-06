@@ -342,7 +342,7 @@ final class OverlayLayout {
 
         @Override
         boolean active() {
-            return Settings.S.auction3d;
+            return true;
         }
     }
 

@@ -105,6 +105,9 @@ extends Screen {
     private static boolean paused;
     private static long frozenAt;
     private static long revealAt;
+    private static CalendarPage.Year calCache;
+    private static int calCacheYear;
+    private static long calCacheAt;
     private final List<Button> rangeButtons = new ArrayList<Button>();
     private final List<Button> tabButtons = new ArrayList<Button>();
     private final List<Button> filterButtons = new ArrayList<Button>();
@@ -557,11 +560,11 @@ extends Screen {
             this.wlBack.setHeight(18);
         } else if (tab == 1) {
             int n13;
-            String[] stringArray = new String[]{"RAKEBACK", "MOST DOWN", "ALL PLAYERS"};
-            int[] views = new int[]{1, 2, 0};
+            String[] stringArray = new String[]{"MOST DOWN", "ALL PLAYERS"};   // Rakeback view removed (stays in the Balance HUD)
+            int[] views = new int[]{2, 0};
             int n14 = this.fx + this.fw - 10;
             n2 = 0;
-            while (n2 < 3) {
+            while (n2 < 2) {
                 n = views[n2];
                 n13 = this.wb(stringArray[n2], 0.7f) + 16;
                 final int view = n;
@@ -1077,7 +1080,14 @@ extends Screen {
     /** Calendar tab: profit for every day of the year, plus profit by month. */
     private void drawCalendar(GuiGraphicsExtractor g, int mx, int my) {
         int top = this.pageTitle(g, "Calendar", "Profit for every day of the year. Hover or click a day to see it.");
-        CalendarPage.Year y = CalendarPage.load();
+        // recalculating the whole year every frame was laggy: reuse it for 1s, or until the year changes
+        long now = System.currentTimeMillis();
+        if (calCache == null || calCacheYear != CalendarPage.year || now - calCacheAt > 1000L) {
+            calCache = CalendarPage.load();
+            calCacheYear = CalendarPage.year;
+            calCacheAt = now;
+        }
+        CalendarPage.Year y = calCache;
         int gap = 8;
         int bw = (this.fw - 20 - gap * 3) / 4;
         int bx = this.fx + 10;

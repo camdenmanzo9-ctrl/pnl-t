@@ -211,9 +211,6 @@ extends Screen {
         Settings settings = Settings.S;
         switch (section.ordinal()) {
             case 0: {
-                this.toggle("3D auction item", () -> settings.auction3d, bl -> {
-                    settings.auction3d = bl;
-                });
                 this.picker("Accent color", () -> OverviewScreen.ACCENT_NAMES[Math.floorMod(settings.dashAccent, OverviewScreen.ACCENT_NAMES.length)], () -> {
                     settings.dashAccent = Math.floorMod(settings.dashAccent - 1, OverviewScreen.ACCENT_NAMES.length);
                 }, () -> {
@@ -582,7 +579,10 @@ extends Screen {
             int n8 = n7 % 2;
             int n9 = n7 / 2;
             row.x = n4 + n8 * (n5 + 8);
-            row.y = n6 + n9 * 25;
+            // squeeze the gap only when a tab has too many rows to fit in the menu
+            int lines = (this.rows.size() + 1) / 2;
+            int pitch = Math.min(25, Math.max(21, (this.wy + this.wh - 16 - n6) / Math.max(1, lines)));
+            row.y = n6 + n9 * pitch;
             row.w = n5;
             switch (row.kind.ordinal()) {
                 case 0: {
@@ -862,9 +862,9 @@ extends Screen {
         if (Settings.S.settingsRainbowHeader) {
             double d = (double)System.nanoTime() / 8.0E9;
             int n8 = 1;
-            while (n8 < this.ww - 1) {
-                guiGraphicsExtractor.fill(this.wx + n8, this.wy + 26, this.wx + n8 + 1, this.wy + 27, SettingsScreen.rainbow((double)n8 / (double)Math.max(1, this.ww - 2) + d));
-                ++n8;
+            while (n8 < this.ww - 1) {   // 4px pieces instead of 1px: same look, far fewer draws
+                guiGraphicsExtractor.fill(this.wx + n8, this.wy + 26, Math.min(this.wx + this.ww - 1, this.wx + n8 + 4), this.wy + 27, SettingsScreen.rainbow((double)n8 / (double)Math.max(1, this.ww - 2) + d));
+                n8 += 4;
             }
         } else {
             guiGraphicsExtractor.fill(this.wx + 1, this.wy + 26, this.wx + this.ww - 1, this.wy + 27, SettingsScreen.theme(0.65f));

@@ -24,7 +24,7 @@ final class Auction3D {
 
     static void render(GuiGraphicsExtractor g) {
         Minecraft mc = Minecraft.getInstance();
-        if (!Settings.S.auction3d || mc.options.hideGui || mc.player == null) return;
+        if (mc.options.hideGui || mc.player == null) return;
         boolean justEnded = Auction.ended && System.currentTimeMillis() - Auction.endAt < 6000L;
         boolean editing = mc.screen instanceof OverlayEditorScreen;
         if ((!Auction.running && !justEnded || Auction.item.isEmpty()) && !editing) return;

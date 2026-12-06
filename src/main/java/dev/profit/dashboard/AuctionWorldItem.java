@@ -25,7 +25,7 @@ final class AuctionWorldItem {
 
     static void submit(LevelRenderContext ctx) {
         Minecraft mc = Minecraft.getInstance();
-        if (!Settings.S.auction3d || mc.player == null || mc.level == null || mc.options.hideGui) return;
+        if (mc.player == null || mc.level == null || mc.options.hideGui) return;
         boolean justEnded = Auction.ended && System.currentTimeMillis() - Auction.endAt < 6000L;
         if (!Auction.running && !justEnded || Auction.item.isEmpty()) return;
         try {

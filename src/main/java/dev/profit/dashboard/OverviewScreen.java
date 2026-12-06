@@ -431,7 +431,7 @@ extends Screen {
 
     public boolean mouseScrolled(double d, double d2, double d3, double d4) {
         scroll = Math.max(0, scroll - (int)Math.signum(d4) * 3);
-        if (tab == 1 && wlPlayer == null && playersView == 0 || tab == 4) {
+        if (tab == 1 && wlPlayer == null && playersView != 1 || tab == 4) {
             this.rebuildWidgets();
         }
         return true;
@@ -557,11 +557,12 @@ extends Screen {
             this.wlBack.setHeight(18);
         } else if (tab == 1) {
             int n13;
-            String[] stringArray = new String[]{"RAKEBACK", "ALL PLAYERS"};
+            String[] stringArray = new String[]{"RAKEBACK", "MOST DOWN", "ALL PLAYERS"};
+            int[] views = new int[]{1, 2, 0};
             int n14 = this.fx + this.fw - 10;
             n2 = 0;
-            while (n2 < 2) {
-                n = 1 - n2;
+            while (n2 < 3) {
+                n = views[n2];
                 n13 = this.wb(stringArray[n2], 0.7f) + 16;
                 final int view = n;
                 this.viewButtons.add(0, this.btn(stringArray[n2], n14 - n13, this.contentY() + 6, n13, () -> {
@@ -584,7 +585,7 @@ extends Screen {
             this.searchBox.setResponder(string -> {
                 search = string;
                 scroll = 0;
-                if (playersView == 0 && wlPlayer == null) {
+                if (playersView != 1 && wlPlayer == null) {
                     // keep the clickable rows in sync with the filtered list
                     for (Button row : new ArrayList<Button>(this.wlRows.keySet())) this.removeWidget(row);
                     this.addWinLossRowButtons();
@@ -595,7 +596,7 @@ extends Screen {
                 this.pendingFocus = this.searchBox;
             });
             button.setHeight(20);
-            if (playersView == 0) {
+            if (playersView != 1) {
                 this.addWinLossRowButtons();
             }
         } else if (tab == 2) {
@@ -695,7 +696,11 @@ extends Screen {
             if (!string.isEmpty() && !entry.name.toLowerCase(Locale.US).contains(string)) continue;
             arrayList.add(entry);
         }
-        arrayList.sort(Comparator.comparingLong(PaymentLedger.Entry::net).reversed());
+        if (playersView == 2) {
+            arrayList.sort(Comparator.comparingLong(PaymentLedger.Entry::net));   // MOST DOWN: who lost the most first
+        } else {
+            arrayList.sort(Comparator.comparingLong(PaymentLedger.Entry::net).reversed());
+        }
         return arrayList;
     }
 
@@ -824,7 +829,7 @@ extends Screen {
                     this.drawPlayerPage(guiGraphicsExtractor, n, n2);
                     break;
                 }
-                if (playersView == 0) {
+                if (playersView != 1) {
                     this.drawWinLoss(guiGraphicsExtractor, n, n2);
                 } else {
                     this.drawRakeback(guiGraphicsExtractor);
@@ -2254,7 +2259,7 @@ extends Screen {
             ++n4;
             l2 -= l3;
         }
-        int n5 = this.pageTitle(guiGraphicsExtractor, "Players", "Everyone who has gambled with you. Top = won the most off you, bottom = lost the most.");
+        int n5 = this.pageTitle(guiGraphicsExtractor, "Players", playersView == 2 ? "Most down first: the players who lost the most to you are at the top." : "Everyone who has gambled with you. Top = won the most off you, bottom = lost the most.");
         int n6 = this.fx + 10;
         n6 += this.chip(guiGraphicsExtractor, n6, n5, "PLAYERS", String.valueOf(list.size()), -1) + 6;
         this.counterWidths.put("UP ON YOU", Math.max(this.capsW("UP ON YOU"), this.wb(n3 + " \u00b7 +" + Money.format(l), 0.95f)) + 22);
@@ -2387,7 +2392,8 @@ extends Screen {
         this.groupBar(guiGraphicsExtractor, this.viewButtons);
         int n3 = 0;
         while (n3 < this.viewButtons.size()) {
-            this.pill(guiGraphicsExtractor, this.viewButtons.get(n3), n3 == playersView, n, n2, 0.7f);
+            int[] viewOf = new int[]{0, 2, 1};   // buttons left to right: ALL PLAYERS, MOST DOWN, RAKEBACK
+            this.pill(guiGraphicsExtractor, this.viewButtons.get(n3), n3 < viewOf.length && viewOf[n3] == playersView, n, n2, 0.7f);
             ++n3;
         }
     }

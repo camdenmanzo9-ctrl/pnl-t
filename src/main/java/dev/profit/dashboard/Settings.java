@@ -91,14 +91,6 @@ public final class Settings {
     public int popupName = 9356799;
     public int popupBorder = 5088255;
     public int popupBg = 726056;
-    public boolean soundPopup = true;
-    public boolean soundWhenQueued = true;
-    public boolean soundConfirm = true;
-    public int soundIndex = 0;
-    public int confirmSoundIndex = 3;
-    public int soundVolume = 60;
-    public int soundRepeat = 1;
-    public float soundPitch = 1.0f;
     public boolean payAsk = true;
     public boolean payShowTax = true;
     public boolean payRainbow = false;
@@ -139,10 +131,6 @@ public final class Settings {
     public boolean colorTax = true;
     public int taxColor = 0x9E9E9E;
     public float taxPct = 2.0f;
-    public boolean filterOn = false;
-    public boolean filterReceived = true;
-    public boolean filterSent = true;
-    public long filterUnder = 1000000L;
     public int popupAnim = 0;
     public int popupOpacity = 92;
     public int popupBorderW = 1;

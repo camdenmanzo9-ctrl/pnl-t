@@ -113,11 +113,6 @@ public final class Auction {
         while (history.size() > 30) {
             history.remove(history.size() - 1);
         }
-        if (winner != null) {
-            try {
-                Alerts.playSound(2, 1);
-            } catch (Exception exception) {}
-        }
     }
 
     public static List<Map.Entry<String, Long>> sortedBids() {

@@ -163,31 +163,6 @@ implements ClientModInitializer {
         });
         openKey = KeyMappingHelper.registerKeyMapping((KeyMapping)new KeyMapping("key.bettors_dashboard.open", InputConstants.Type.KEYSYM, 66, CATEGORY));
         streamerKey = KeyMappingHelper.registerKeyMapping((KeyMapping)new KeyMapping("key.bettors_dashboard.streamer", InputConstants.Type.KEYSYM, -1, CATEGORY));
-        ClientReceiveMessageEvents.ALLOW_GAME.register((component, bl) -> {
-            long l;
-            Settings settings = Settings.S;
-            if (bl || !settings.filterOn) {
-                return true;
-            }
-            String string = component.getString();
-            PaymentListener.Parsed parsed = PaymentListener.parse(string);
-            if (parsed == null) {
-                return true;
-            }
-            if (parsed.incoming() ? !settings.filterReceived : !settings.filterSent) {
-                return true;
-            }
-            try {
-                l = Money.parse(parsed.amountText());
-            } catch (Exception exception) {
-                return true;
-            }
-            if (l >= settings.filterUnder) {
-                return true;
-            }
-            PaymentListener.handle(string);   // hidden from chat, but still counted (dashboard and Balance HUD)
-            return false;
-        });
         ClientReceiveMessageEvents.GAME.register((component, bl) -> {
             if (!bl) {
                 PaymentListener.handle(component.getString());

@@ -55,10 +55,6 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.player.PlayerSkin;
 
 public final class Alerts {
-    public static final String[] SOUND_NAMES = new String[]{"Arrow Ding", "XP Orb", "Level Up", "Pling", "Bubble"};
-    private static int repeatsLeft = 0;
-    private static int repeatSound = 0;
-    private static long nextRepeat = 0L;
     private static final Deque<Popup> queue = new ArrayDeque<Popup>();
     private static Popup current = null;
     public static int[] lastProfitRect = new int[4];
@@ -66,50 +62,14 @@ public final class Alerts {
     private Alerts() {
     }
 
-    private static SoundEvent soundFor(int n) {
-        return switch (Math.floorMod(n, SOUND_NAMES.length)) {
-            case 0 -> SoundEvents.ARROW_HIT_PLAYER;
-            case 1 -> SoundEvents.EXPERIENCE_ORB_PICKUP;
-            case 2 -> SoundEvents.PLAYER_LEVELUP;
-            case 3 -> SoundEvents.AMETHYST_BLOCK_CHIME;
-            default -> SoundEvents.BUBBLE_POP;
-        };
-    }
-
-    public static void playSound(int n, int n2) {
-        Settings settings = Settings.S;
-        Minecraft minecraft = Minecraft.getInstance();
-        float f = Math.max(0.0f, Math.min(1.0f, (float)settings.soundVolume / 100.0f));
-        minecraft.getSoundManager().play((SoundInstance)SimpleSoundInstance.forUI((SoundEvent)Alerts.soundFor(n), (float)settings.soundPitch, (float)f));
-        repeatsLeft = Math.max(0, n2 - 1);
-        repeatSound = n;
-        nextRepeat = System.currentTimeMillis() + 250L;
-    }
-
-    public static void playConfirmSound() {
-        if (Settings.S.soundConfirm) {
-            Alerts.playSound(Settings.S.confirmSoundIndex, 1);
-        }
-    }
-
     public static void tick() {
         long l = System.currentTimeMillis();
-        if (repeatsLeft > 0 && l >= nextRepeat) {
-            Settings settings = Settings.S;
-            float f = Math.max(0.0f, Math.min(1.0f, (float)settings.soundVolume / 100.0f));
-            Minecraft.getInstance().getSoundManager().play((SoundInstance)SimpleSoundInstance.forUI((SoundEvent)Alerts.soundFor(repeatSound), (float)settings.soundPitch, (float)f));
-            --repeatsLeft;
-            nextRepeat = l + 250L;
-        }
         if (current != null && l - Alerts.current.start > (long)(Settings.S.popupDuration * 1000.0f) + 300L) {
             current = null;
         }
         if (current == null && !queue.isEmpty()) {
             current = queue.poll();
             current = new Popup(Alerts.current.name, Alerts.current.amount, l);
-            if (Settings.S.soundPopup) {
-                Alerts.playSound(Settings.S.soundIndex, Settings.S.soundRepeat);
-            }
         }
     }
 
@@ -117,9 +77,6 @@ public final class Alerts {
         Settings settings = Settings.S;
         if (!bl || !settings.popupShow || l < settings.popupMin) {
             return;
-        }
-        if (current != null && settings.soundPopup && settings.soundWhenQueued) {
-            Alerts.playSound(settings.soundIndex, 1);
         }
         queue.add(new Popup(string, l, 0L));
     }

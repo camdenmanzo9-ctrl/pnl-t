@@ -312,21 +312,6 @@ extends Screen {
                 });
                 break;
             }
-            case 2: {
-                this.toggle("Hide small", () -> settings.filterOn, bl -> {
-                    settings.filterOn = bl;
-                });
-                this.textRow("Hide under", () -> Long.toString(settings.filterUnder), string -> TypedPayValues.money(string).ifPresent(l -> {
-                    long l2 = settings.filterUnder = l;
-                }));
-                this.toggle("Hide received", () -> settings.filterReceived, bl -> {
-                    settings.filterReceived = bl;
-                });
-                this.toggle("Hide sent", () -> settings.filterSent, bl -> {
-                    settings.filterSent = bl;
-                });
-                break;
-            }
             case 6: {
                 String[] stringArray = new String[]{"Pop", "Slide", "Fade"};
                 this.picker("Animation", () -> stringArray[Math.floorMod(settings.popupAnim, 3)], () -> {
@@ -477,45 +462,6 @@ extends Screen {
                 });
                 break;
             }
-            case 7: {
-                this.toggle("Popup sound", () -> settings.soundPopup, bl -> {
-                    settings.soundPopup = bl;
-                });
-                this.picker("Sound", () -> Alerts.SOUND_NAMES[Math.floorMod(settings.soundIndex, Alerts.SOUND_NAMES.length)], () -> {
-                    settings.soundIndex = Math.floorMod(settings.soundIndex - 1, Alerts.SOUND_NAMES.length);
-                }, () -> {
-                    settings.soundIndex = Math.floorMod(settings.soundIndex + 1, Alerts.SOUND_NAMES.length);
-                });
-                this.stepper("Volume", () -> settings.soundVolume + "%", () -> {
-                    settings.soundVolume = SettingsScreen.clampI(settings.soundVolume - 10, 0, 100);
-                }, () -> {
-                    settings.soundVolume = SettingsScreen.clampI(settings.soundVolume + 10, 0, 100);
-                });
-                this.stepper("Pitch", () -> String.valueOf(settings.soundPitch), () -> {
-                    settings.soundPitch = SettingsScreen.clamp(settings.soundPitch - 0.1f, 0.5f, 2.0f);
-                }, () -> {
-                    settings.soundPitch = SettingsScreen.clamp(settings.soundPitch + 0.1f, 0.5f, 2.0f);
-                });
-                this.stepper("Repeat", () -> settings.soundRepeat + "x", () -> {
-                    settings.soundRepeat = SettingsScreen.clampI(settings.soundRepeat - 1, 1, 5);
-                }, () -> {
-                    settings.soundRepeat = SettingsScreen.clampI(settings.soundRepeat + 1, 1, 5);
-                });
-                this.toggle("Also when queued", () -> settings.soundWhenQueued, bl -> {
-                    settings.soundWhenQueued = bl;
-                });
-                this.action("Preview popup sound", () -> Alerts.playSound(settings.soundIndex, settings.soundRepeat));
-                this.toggle("Confirm sound", () -> settings.soundConfirm, bl -> {
-                    settings.soundConfirm = bl;
-                });
-                this.picker("Confirm", () -> Alerts.SOUND_NAMES[Math.floorMod(settings.confirmSoundIndex, Alerts.SOUND_NAMES.length)], () -> {
-                    settings.confirmSoundIndex = Math.floorMod(settings.confirmSoundIndex - 1, Alerts.SOUND_NAMES.length);
-                }, () -> {
-                    settings.confirmSoundIndex = Math.floorMod(settings.confirmSoundIndex + 1, Alerts.SOUND_NAMES.length);
-                });
-                this.action("Preview confirm sound", () -> Alerts.playSound(settings.confirmSoundIndex, 1));
-                break;
-            }
             case 8: {
                 this.toggle("Ask before /pay", () -> settings.payAsk, bl -> {
                     settings.payAsk = bl;
@@ -630,7 +576,7 @@ extends Screen {
         int n4 = 0;
         while (n4 < n3) {
             Section section = sectionArray[n4];
-            if (section == Section.STREAK) {   // win streak was removed
+            if (section == Section.STREAK || section == Section.FILTER || section == Section.SOUNDS) {   // removed features
                 ++n4;
                 continue;
             }
@@ -974,13 +920,6 @@ extends Screen {
         }
         if (section == Section.CHAT) {
             this.drawChatPreview(guiGraphicsExtractor);
-        }
-        if (section == Section.FILTER) {
-            Settings settings = Settings.S;
-            int n14 = this.rows.isEmpty() ? this.wy + 52 : this.rows.get((int)(this.rows.size() - 1)).y + 32;
-            String string = settings.filterOn ? "Filter is on: payments under " + Money.format(settings.filterUnder) + " are hidden." : "Filter is off: all payments are shown.";
-            this.txt(guiGraphicsExtractor, string, this.wx + 130, n14, -986896);
-            this.txt(guiGraphicsExtractor, "Hidden payments still count for the profit and the popup.", this.wx + 130, n14 + 12, -7566196);
         }
         this.txt(guiGraphicsExtractor, "Click a color to choose, or type its hex code", n10, this.wy + this.wh - 12, -7566196);
     }

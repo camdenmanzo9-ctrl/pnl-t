@@ -62,7 +62,6 @@ extends Screen {
         if (this.waitLeft() > 0L) {
             return;
         }
-        Alerts.playConfirmSound();
         if (this.test || this.minecraft == null) {
             this.onClose();
             return;

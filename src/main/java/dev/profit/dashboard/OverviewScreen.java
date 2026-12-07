@@ -240,8 +240,8 @@ extends Screen {
     }
 
     /** Accent colors (Settings \u2192 General \u2192 Accent color): tabs, buttons, charts and highlights. */
-    public static final String[] ACCENT_NAMES = {"Purple", "Blue", "Cyan", "Green", "Pink", "Red", "Orange", "Gold"};
-    private static final int[] ACCENTS = {0xFF6C5CE7, 0xFF3B82F6, 0xFF22C3E6, 0xFF2ECC71, 0xFFEC4899, 0xFFEF4444, 0xFFF97316, 0xFFF5B82E};
+    public static final String[] ACCENT_NAMES = {"Purple", "Blue", "Cyan", "Green", "Pink", "Red", "Orange", "Gold", "Christmas"};
+    private static final int[] ACCENTS = {0xFF6C5CE7, 0xFF3B82F6, 0xFF22C3E6, 0xFF2ECC71, 0xFFEC4899, 0xFFEF4444, 0xFFF97316, 0xFFF5B82E, 0xFFD42A3C};
 
     private static void applyPalette() {
         int i = Math.floorMod(Settings.S.dashAccent, ACCENTS.length);
@@ -794,6 +794,11 @@ extends Screen {
         guiGraphicsExtractor.fill(0, 0, this.width, this.height, -15921644);
         OverviewScreen.round(guiGraphicsExtractor, this.ox, this.fy, this.ow, this.fh, 6, OverviewScreen.alpha(-14934485, 192));
         Scenes.draw(guiGraphicsExtractor, this.fx, this.fy + 27, this.fw - 1, this.fh - 28, Settings.S.dashTheme, 0L);
+        if (Math.floorMod(Settings.S.dashTheme, Scenes.THEMES.length) == Scenes.SAKURA) {   // animated cherry petals
+            guiGraphicsExtractor.enableScissor(this.fx, this.fy + 27, this.fx + this.fw - 1, this.fy + this.fh - 1);
+            Scenes.sakuraPetals(guiGraphicsExtractor, this.fx, this.fy + 27, this.fw - 1, this.fh - 28, (double)(System.currentTimeMillis() % 3_600_000L) / 1000.0);
+            guiGraphicsExtractor.disableScissor();
+        }
         guiGraphicsExtractor.fill(this.fx, this.fy + 27, this.fx + this.fw - 1, this.fy + this.fh - 1, 0x4D0B0D12);   // soften the picture a little between panels
         guiGraphicsExtractor.fill(this.fx, this.fy + 1, this.fx + this.fw - 1, this.fy + 26, OverviewScreen.alpha(-15526625, 244));
         guiGraphicsExtractor.fill(this.fx, this.fy + 26, this.fx + this.fw - 1, this.fy + 27, -14934485);

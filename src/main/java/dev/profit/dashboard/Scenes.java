@@ -43,7 +43,8 @@ public final class Scenes {
     private static int bgW = -1, bgH = -1, bgTheme = -1;
 
     /** Dashboard themes (Settings \u2192 General \u2192 Dashboard theme). */
-    public static final String[] THEMES = {"Winter Pine", "Aurora", "Sunset", "Deep Sea", "Midnight", "Plain"};
+    public static final String[] THEMES = {"Winter Pine", "Aurora", "Sunset", "Deep Sea", "Midnight", "Plain", "Sakura"};
+    public static final int SAKURA = 6;
 
     public static void draw(GuiGraphicsExtractor g, int x, int y, int w, int h, int idx, long now) {
         if (w <= 0 || h <= 0) {
@@ -95,6 +96,7 @@ public final class Scenes {
             case 3 -> deepSea(g, x, y, w, h);
             case 4 -> midnight(g, x, y, w, h);
             case 5 -> sky(g, x, y, w, h, 0x15171E, 0x0C0E12);
+            case 6 -> sakura(g, x, y, w, h);
             default -> winterPine(g, x, y, w, h, 0.0);
         }
     }
@@ -176,6 +178,44 @@ public final class Scenes {
             }
         }
         g.fill(x, y + h - h / 30, x + w, y + h, 0xFF0A2427);
+    }
+
+    /** Sakura: pink evening sky, cherry trees. The falling petals are drawn live on top (sakuraPetals). */
+    private static void sakura(Painter g, int x, int y, int w, int h) {
+        sky(g, x, y, w, h, 0x24142E, 0x8A4672);
+        glow(g, x + w / 5, y + h / 4, Math.max(8, h / 16), 0xFFD7E0, 70);
+        disc(g, x + w / 5, y + h / 4, Math.max(8, h / 16), 0xFFE8EE, 255);
+        hills(g, x, y + h * 74 / 100, w, y + h, 0xFF3A1F3A, h / 16, 0.010, 1);
+        g.fill(x, y + h * 88 / 100, x + w, y + h, 0xFF1E1020);
+        for (int i = 0; i < 5; ++i) {
+            int tx = x + (int)((double)w * (0.08 + (double)i * 0.22 + rnd(i, 3) * 0.06));
+            blossomTree(g, tx, y + h * 90 / 100, (int)((double)h * (0.32 + rnd(i, 4) * 0.12)), 0xFF1E1020, 0xFFE89AC0, i);
+        }
+    }
+
+    private static void blossomTree(Painter g, int cx, int baseY, int th, int trunk, int bloom, int seed) {
+        g.fill(cx - 2, baseY - th / 2, cx + 2, baseY, trunk);
+        g.fill(cx - th / 6, baseY - th * 5 / 8, cx - th / 6 + 2, baseY - th / 2, trunk);
+        for (int b = 0; b < 7; ++b) {
+            int bx = cx + (int)((rnd(seed * 7 + b, 81) - 0.5) * (double)th * 0.7);
+            int by = baseY - th / 2 - (int)(rnd(seed * 7 + b, 82) * (double)th * 0.45);
+            disc(g, bx, by, Math.max(4, th / 7), bloom & 0xFFFFFF, 200);
+        }
+    }
+
+    /** Falling cherry petals, drawn every frame on top of the Sakura background. */
+    public static void sakuraPetals(GuiGraphicsExtractor g, int x, int y, int w, int h, double t) {
+        int color = 0xF4B6D2;
+        for (int i = 0; i < 60; ++i) {
+            double speed = 10.0 + rnd(i, 51) * 12.0;
+            double sy = (rnd(i, 52) * (double)h + t * speed) % (double)h;
+            double sx = rnd(i, 53) * (double)w + t * speed * 0.6 + Math.sin(t + (double)i) * 10.0;
+            int px = x + (int)((sx % (double)w + (double)w) % (double)w);
+            int py = y + (int)sy;
+            boolean flat = Math.sin(t * 3.0 + (double)i) > 0.0;
+            int c = i % 3 == 0 ? mix(color, 0xFFFFFF, 0.25) : color;
+            g.fill(px, py, px + (flat ? 3 : 1), py + (flat ? 1 : 2), alpha(c, 220));
+        }
     }
 
     private static void midnight(Painter g, int x, int y, int w, int h) {

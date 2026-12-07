@@ -231,10 +231,7 @@ public final class PaymentLedger {
         e.youPaid += youPaid;
         if (isPayment) {
             ++e.payments;
-            if (paidYou > 0L || youPaid > 0L) {   // win counts kept forever (the payment log only keeps 5 weeks)
-                ++e.bets;
-                if (youPaid > 0L) ++e.wins;
-            }
+            PaymentLedger.countBet(e, paidYou, youPaid, System.currentTimeMillis());   // win counts kept forever (the log only keeps 5 weeks)
         }
     }
 
@@ -256,17 +253,38 @@ public final class PaymentLedger {
 
     /** First run with win counts: fill them in from the saved payments so nothing starts from zero. */
     private static void fillWinCounts() {
-        if (PaymentLedger.data.winsCounted) return;
-        for (Entry e : PaymentLedger.data.allTime.values()) { e.wins = 0; e.bets = 0; }
-        for (Payment p : PaymentLedger.data.log) {
-            if (p.name == null || p.paidYou <= 0L && p.youPaid <= 0L) continue;
+        if (PaymentLedger.data.winsCounted2) return;
+        // recount with the real-bet rule (older counts treated every payment as a bet)
+        for (Entry e : PaymentLedger.data.allTime.values()) { e.wins = 0; e.bets = 0; e.open = null; }
+        List<Payment> sorted = new ArrayList<Payment>(PaymentLedger.data.log);
+        sorted.sort((a, b) -> Long.compare(a.ts, b.ts));
+        for (Payment p : sorted) {
+            if (p.name == null) continue;
             Entry e = PaymentLedger.data.allTime.get(p.name.toLowerCase(Locale.ROOT));
             if (e == null) continue;
-            ++e.bets;
-            if (p.youPaid > 0L) ++e.wins;
+            PaymentLedger.countBet(e, p.paidYou, p.youPaid, p.ts);
         }
-        PaymentLedger.data.winsCounted = true;
+        for (Entry e : PaymentLedger.data.allTime.values()) e.open = null;
+        PaymentLedger.data.winsCounted2 = true;
         PaymentLedger.saveSoon();
+    }
+
+    /** A bet is money a player sends you. If you pay that player back within 2 minutes, they won it. */
+    static final long PAYBACK_WINDOW = 120_000L;
+
+    private static void countBet(Entry e, long paidYou, long youPaid, long ts) {
+        if (paidYou > 0L) {
+            ++e.bets;
+            if (e.open == null) e.open = new java.util.ArrayDeque<Long>();
+            e.open.addLast(ts);
+        }
+        if (youPaid > 0L && e.open != null) {
+            while (!e.open.isEmpty() && ts - e.open.peekFirst() > PAYBACK_WINDOW) e.open.pollFirst();
+            if (!e.open.isEmpty()) {
+                e.open.pollFirst();
+                ++e.wins;
+            }
+        }
     }
 
     public static List<Entry> entries(boolean session) {
@@ -384,6 +402,7 @@ public final class PaymentLedger {
         Map<String, Long> playByDay = new LinkedHashMap<String, Long>();
         long playTotal = 0L;
         boolean winsCounted = false;
+        boolean winsCounted2 = false;   // recounted with the real-bet rule
 
         private Data() {
         }
@@ -401,8 +420,9 @@ public final class PaymentLedger {
         public long paidYou;
         public long youPaid;
         public int payments;
-        public int wins;   // payouts you made to them (their wins)
-        public int bets;   // all their bets (payments either way)
+        public int wins;   // bets they won (you paid them back within 2 minutes)
+        public int bets;   // their bets (payments they sent you)
+        transient java.util.ArrayDeque<Long> open;   // their recent bets not paid back yet
 
         public long net() {
             return this.youPaid - this.paidYou;

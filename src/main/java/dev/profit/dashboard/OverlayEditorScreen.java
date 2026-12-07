@@ -73,7 +73,7 @@ extends Screen {
         int panelW = Math.max(90, Math.min(140, this.width - 360));
         this.barW = 8 + panelW + sep + 20 + 36 + 20 + sep + 60 + gap + 76 + gap + 50 + sep + 52 + 8;
         this.barX = (this.width - this.barW) / 2;
-        this.barY = this.height - 34;
+        this.barY = this.barCovers() ? 6 : this.height - 34;   // move the bar to the top if a HUD sits under it
         int x = this.barX + 8, y = this.barY + 5;
         this.panelButton = this.button(x, y, panelW, "", () -> this.selected = (this.selected + 1) % this.panels.size());
         x += panelW + sep;
@@ -178,7 +178,21 @@ extends Screen {
             this.dragging.save();
             this.dragging = null;
             this.guides.clear();
+            int wasY = this.barY;
+            if ((this.barCovers() ? 6 : this.height - 34) != wasY) this.rebuildWidgets();   // HUD dropped under the bar: move the bar
         }
+    }
+
+    /** True if any HUD on screen is under the bottom toolbar (or its hint line). */
+    private boolean barCovers() {
+        if (this.minecraft == null) return false;
+        int top = this.height - 34 - 14;
+        for (OverlayLayout.Panel p : this.panels) {
+            if (!p.available() || !p.active()) continue;
+            OverlayGeometry.Box b = p.bounds(this.minecraft);
+            if (b.y() + b.h() > top) return true;
+        }
+        return false;
     }
 
     public boolean mouseClicked(MouseButtonEvent mouseButtonEvent, boolean bl) {
@@ -349,7 +363,7 @@ extends Screen {
         this.text(guiGraphicsExtractor, pct, this.sizeLabelX + (36 - Fonts.width(this.font, pct, 0.8f, true)) / 2, this.barY + 11, 0xFFE6E9EF, 0.8f, true);
         if (this.dragging == null) {
             String hint = panel.available() ? "Drag to move \u00b7 corner to resize \u00b7 arrows nudge \u00b7 Ctrl+Z undo \u00b7 Alt skips guides" : "Install Balance HUD to edit this panel";
-            this.text(guiGraphicsExtractor, hint, (this.width - Fonts.width(this.font, hint, 0.6f, false)) / 2, this.barY - 11, 0x99FFFFFF, 0.6f, false);
+            this.text(guiGraphicsExtractor, hint, (this.width - Fonts.width(this.font, hint, 0.6f, false)) / 2, this.barY < this.height / 2 ? this.barY + 35 : this.barY - 11, 0x99FFFFFF, 0.6f, false);
         }
     }
 

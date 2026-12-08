@@ -247,11 +247,26 @@ extends Screen {
     private static void applyPalette() {
         int i = Math.floorMod(Settings.S.dashAccent, ACCENTS.length);
         PURPLE = i == 0 ? -9675545 : ACCENTS[i];
-        if (i == ACCENTS.length - 1) {   // Christmas: slowly fades between red and green
-            float k = (float)(0.5 + 0.5 * Math.sin((double)(System.currentTimeMillis() % 6_000L) / 6_000.0 * Math.PI * 2.0));
-            PURPLE = OverviewScreen.mixColor(0xFFD42A3C, 0xFF1F9E4A, k);
-        }
+
         PURPLE_LIGHT = i == 0 ? -7570714 : OverviewScreen.mixColor(PURPLE, -1, 0.3f);
+    }
+
+    static boolean christmasAccent() {
+        return Math.floorMod(Settings.S.dashAccent, ACCENTS.length) == ACCENTS.length - 1;
+    }
+
+    /** Christmas accent: green candy-cane stripes slowly sliding across a red button. */
+    private static void caneStripes(GuiGraphicsExtractor g, int x, int y, int w, int h) {
+        if (!OverviewScreen.christmasAccent() || w <= 0 || h <= 0) return;
+        int step = 6;
+        int off = (int)(System.currentTimeMillis() / 80L % (long)(step * 2));
+        g.enableScissor(x, y, x + w, y + h);
+        for (int i = -h - step * 2 + off; i < w; i += step * 2) {
+            for (int r = 0; r < h; ++r) {
+                g.fill(x + i + r, y + r, x + i + r + step, y + r + 1, 0xFF1F9E4A);
+            }
+        }
+        g.disableScissor();
     }
 
     /** The dashboard's accent color (for other screens, like Stream tools). */
@@ -1049,6 +1064,7 @@ extends Screen {
             bl = n3 == range;
             this.cover(guiGraphicsExtractor, button, -15526625);
             OverviewScreen.round(guiGraphicsExtractor, button.getX(), button.getY(), button.getWidth(), button.getHeight(), 2, bl ? PURPLE : (OverviewScreen.over(button, n, n2) ? OverviewScreen.mixColor(-15526625, PURPLE, 0.35f) : -15526625));
+            if (bl) OverviewScreen.caneStripes(guiGraphicsExtractor, button.getX() + 1, button.getY() + 1, button.getWidth() - 2, button.getHeight() - 2);
             String string = button.getMessage().getString();
             this.text(guiGraphicsExtractor, string, button.getX() + (button.getWidth() - this.wb(string, 0.7f)) / 2, button.getY() + (button.getHeight() - 7) / 2, bl ? OverviewScreen.onAccent() : -7696482, 0.7f, true);
             ++n3;
@@ -1801,6 +1817,7 @@ extends Screen {
         boolean bl2 = OverviewScreen.over(button, n, n2);
         this.cover(guiGraphicsExtractor, button, -15526625);
         OverviewScreen.round(guiGraphicsExtractor, n3, n4, n5, n6, 3, bl ? PURPLE : (bl2 ? OverviewScreen.mixColor(-15526625, PURPLE, 0.45f) : OverviewScreen.mixColor(-15526625, PURPLE, 0.25f)));
+        if (bl) OverviewScreen.caneStripes(guiGraphicsExtractor, n3 + 1, n4 + 1, n5 - 2, n6 - 2);
         String string = button.getMessage().getString();
         this.text(guiGraphicsExtractor, string, n3 + (n5 - this.wb(string, f)) / 2, n4 + (n6 - Math.round(9.0f * f)) / 2, bl ? OverviewScreen.onAccent() : (bl2 ? -1 : -7696482), f, true);
     }
@@ -2820,6 +2837,7 @@ extends Screen {
         int n6 = button.getHeight();
         boolean bl2 = OverviewScreen.over(button, n, n2);
         guiGraphicsExtractor.fill(n3, n4, n3 + n5, n4 + n6, bl ? PURPLE : (bl2 ? OverviewScreen.mixColor(-15526625, PURPLE, 0.3f) : -16053742));
+        if (bl) OverviewScreen.caneStripes(guiGraphicsExtractor, n3, n4, n5, n6);
         this.text(guiGraphicsExtractor, string, n3 + (n5 - this.wb(string, 0.7f)) / 2, n4 + (n6 - 7) / 2, bl ? OverviewScreen.onAccent() : -7696482, 0.7f, true);
     }
 

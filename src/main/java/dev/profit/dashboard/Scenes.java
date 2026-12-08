@@ -43,8 +43,9 @@ public final class Scenes {
     private static int bgW = -1, bgH = -1, bgTheme = -1;
 
     /** Dashboard themes (Settings \u2192 General \u2192 Dashboard theme). */
-    public static final String[] THEMES = {"Winter Pine", "Aurora", "Sunset", "Deep Sea", "Midnight", "Plain", "Sakura"};
+    public static final String[] THEMES = {"Winter Pine", "Aurora", "Sunset", "Deep Sea", "Midnight", "Plain", "Sakura", "Christmas"};
     public static final int SAKURA = 6;
+    public static final int CHRISTMAS = 7;
 
     public static void draw(GuiGraphicsExtractor g, int x, int y, int w, int h, int idx, long now) {
         if (w <= 0 || h <= 0) {
@@ -97,6 +98,7 @@ public final class Scenes {
             case 4 -> midnight(g, x, y, w, h);
             case 5 -> sky(g, x, y, w, h, 0x15171E, 0x0C0E12);
             case 6 -> sakura(g, x, y, w, h);
+            case 7 -> christmas(g, x, y, w, h);
             default -> winterPine(g, x, y, w, h, 0.0);
         }
     }
@@ -201,6 +203,43 @@ public final class Scenes {
             int by = baseY - th / 2 - (int)(rnd(seed * 7 + b, 82) * (double)th * 0.45);
             disc(g, bx, by, Math.max(4, th / 7), bloom & 0xFFFFFF, 200);
         }
+    }
+
+    /** Christmas: red and green on a snowy night. The falling snow is drawn live on top (fallingSnow). */
+    private static void christmas(Painter g, int x, int y, int w, int h) {
+        sky(g, x, y, w, h, 0x0B1630, 0x1B2B4F);
+        stars(g, x, y, w, h * 2 / 3, 60, 0.0, 0xFFFFFF);
+        int ground = y + h * 84 / 100;
+        hills(g, x, ground - h / 16, w, y + h, 0xFFDDE6F2, h / 30, 0.012, 5);
+        g.fill(x, ground, x + w, y + h, 0xFFEEF3FA);
+        // a row of green pines with red and gold ornaments
+        for (int i = 0; i < 9; ++i) {
+            int cx = x + (int)((double)w * ((double)i + 0.5) / 9.0 + (rnd(i, 71) - 0.5) * (double)w * 0.04);
+            int th = (int)((double)h * (0.22 + rnd(i, 72) * 0.10));
+            pine(g, cx, ground + 2, th, 0xFF1F7A3A, 0xFFEAF2F8);
+            for (int o = 0; o < 6; ++o) {
+                int ox = cx + (int)((rnd(i * 9 + o, 73) - 0.5) * (double)th * 0.35);
+                int oy = ground - th / 6 - (int)(rnd(i * 9 + o, 74) * (double)th * 0.6);
+                int oc = o % 3 == 0 ? 0xFFFFD35C : 0xFFD42A3C;
+                g.fill(ox - 1, oy - 1, ox + 1, oy + 1, oc);
+            }
+        }
+        // presents in red and green
+        int[] colors = {0xFFD42A3C, 0xFF1F9E4A, 0xFFD42A3C, 0xFF1F9E4A, 0xFFD42A3C};
+        for (int i = 0; i < 5; ++i) {
+            int bw = Math.max(8, h / 22), bh = Math.max(6, h / 28);
+            int bx = x + w / 2 - 3 * bw + i * (bw + bw / 4) + (int)(rnd(i, 75) * 4.0);
+            int by = ground + h / 40 - bh;
+            g.fill(bx, by, bx + bw, by + bh, colors[i]);
+            int ribbon = colors[i] == 0xFFD42A3C ? 0xFF1F9E4A : 0xFFD42A3C;
+            g.fill(bx + bw / 2 - 1, by, bx + bw / 2 + 1, by + bh, ribbon);
+            g.fill(bx, by + bh / 2 - 1, bx + bw, by + bh / 2 + 1, ribbon);
+        }
+    }
+
+    /** Falling snow, drawn every frame (Christmas theme, or the Christmas accent color). */
+    public static void fallingSnow(GuiGraphicsExtractor g, int x, int y, int w, int h, double t) {
+        snow((Painter) g::fill, x, y, w, h, 90, t, 7);
     }
 
     /** Falling cherry petals, drawn every frame on top of the Sakura background. */

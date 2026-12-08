@@ -247,6 +247,10 @@ extends Screen {
     private static void applyPalette() {
         int i = Math.floorMod(Settings.S.dashAccent, ACCENTS.length);
         PURPLE = i == 0 ? -9675545 : ACCENTS[i];
+        if (i == ACCENTS.length - 1) {   // Christmas: slowly fades between red and green
+            float k = (float)(0.5 + 0.5 * Math.sin((double)(System.currentTimeMillis() % 6_000L) / 6_000.0 * Math.PI * 2.0));
+            PURPLE = OverviewScreen.mixColor(0xFFD42A3C, 0xFF1F9E4A, k);
+        }
         PURPLE_LIGHT = i == 0 ? -7570714 : OverviewScreen.mixColor(PURPLE, -1, 0.3f);
     }
 
@@ -798,6 +802,13 @@ extends Screen {
         guiGraphicsExtractor.fill(0, 0, this.width, this.height, -15921644);
         OverviewScreen.round(guiGraphicsExtractor, this.ox, this.fy, this.ow, this.fh, 6, OverviewScreen.alpha(-14934485, 192));
         Scenes.draw(guiGraphicsExtractor, this.fx, this.fy + 27, this.fw - 1, this.fh - 28, Settings.S.dashTheme, 0L);
+        boolean christmasTheme = Math.floorMod(Settings.S.dashTheme, Scenes.THEMES.length) == Scenes.CHRISTMAS;
+        boolean christmasAccent = Math.floorMod(Settings.S.dashAccent, ACCENTS.length) == ACCENTS.length - 1;
+        if (christmasTheme || christmasAccent) {   // falling snow
+            guiGraphicsExtractor.enableScissor(this.fx, this.fy + 27, this.fx + this.fw - 1, this.fy + this.fh - 1);
+            Scenes.fallingSnow(guiGraphicsExtractor, this.fx, this.fy + 27, this.fw - 1, this.fh - 28, (double)(System.currentTimeMillis() % 3_600_000L) / 1000.0);
+            guiGraphicsExtractor.disableScissor();
+        }
         if (Math.floorMod(Settings.S.dashTheme, Scenes.THEMES.length) == Scenes.SAKURA) {   // animated cherry petals
             guiGraphicsExtractor.enableScissor(this.fx, this.fy + 27, this.fx + this.fw - 1, this.fy + this.fh - 1);
             Scenes.sakuraPetals(guiGraphicsExtractor, this.fx, this.fy + 27, this.fw - 1, this.fh - 28, (double)(System.currentTimeMillis() % 3_600_000L) / 1000.0);

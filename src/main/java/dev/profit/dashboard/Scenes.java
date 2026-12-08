@@ -239,7 +239,15 @@ public final class Scenes {
 
     /** Falling snow, drawn every frame (Christmas theme, or the Christmas accent color). */
     public static void fallingSnow(GuiGraphicsExtractor g, int x, int y, int w, int h, double t) {
-        snow((Painter) g::fill, x, y, w, h, 90, t, 7);
+        for (int i = 0; i < 90; ++i) {   // bigger flakes than the ones painted into the scenery
+            double speed = 8.0 + rnd(i, 47) * 14.0;
+            double sx = rnd(i, 48) * (double)w + Math.sin(t * 0.8 + (double)i) * 8.0;
+            double sy = (rnd(i, 49) * (double)h + t * speed) % (double)h;
+            int sz = rnd(i, 50) > 0.6 ? 3 : 2;
+            int px = x + (int)((sx % (double)w + (double)w) % (double)w);
+            int py = y + (int)sy;
+            g.fill(px, py, px + sz, py + sz, alpha(0xFFFFFF, 170 + (int)(rnd(i, 51) * 85.0)));
+        }
     }
 
     /** Falling cherry petals, drawn every frame on top of the Sakura background. */

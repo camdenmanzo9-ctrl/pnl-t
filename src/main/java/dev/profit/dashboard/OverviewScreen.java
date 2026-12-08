@@ -802,18 +802,6 @@ extends Screen {
         guiGraphicsExtractor.fill(0, 0, this.width, this.height, -15921644);
         OverviewScreen.round(guiGraphicsExtractor, this.ox, this.fy, this.ow, this.fh, 6, OverviewScreen.alpha(-14934485, 192));
         Scenes.draw(guiGraphicsExtractor, this.fx, this.fy + 27, this.fw - 1, this.fh - 28, Settings.S.dashTheme, 0L);
-        boolean christmasTheme = Math.floorMod(Settings.S.dashTheme, Scenes.THEMES.length) == Scenes.CHRISTMAS;
-        boolean christmasAccent = Math.floorMod(Settings.S.dashAccent, ACCENTS.length) == ACCENTS.length - 1;
-        if (christmasTheme || christmasAccent) {   // falling snow
-            guiGraphicsExtractor.enableScissor(this.fx, this.fy + 27, this.fx + this.fw - 1, this.fy + this.fh - 1);
-            Scenes.fallingSnow(guiGraphicsExtractor, this.fx, this.fy + 27, this.fw - 1, this.fh - 28, (double)(System.currentTimeMillis() % 3_600_000L) / 1000.0);
-            guiGraphicsExtractor.disableScissor();
-        }
-        if (Math.floorMod(Settings.S.dashTheme, Scenes.THEMES.length) == Scenes.SAKURA) {   // animated cherry petals
-            guiGraphicsExtractor.enableScissor(this.fx, this.fy + 27, this.fx + this.fw - 1, this.fy + this.fh - 1);
-            Scenes.sakuraPetals(guiGraphicsExtractor, this.fx, this.fy + 27, this.fw - 1, this.fh - 28, (double)(System.currentTimeMillis() % 3_600_000L) / 1000.0);
-            guiGraphicsExtractor.disableScissor();
-        }
         guiGraphicsExtractor.fill(this.fx, this.fy + 27, this.fx + this.fw - 1, this.fy + this.fh - 1, 0x4D0B0D12);   // soften the picture a little between panels
         guiGraphicsExtractor.fill(this.fx, this.fy + 1, this.fx + this.fw - 1, this.fy + 26, OverviewScreen.alpha(-15526625, 244));
         guiGraphicsExtractor.fill(this.fx, this.fy + 26, this.fx + this.fw - 1, this.fy + 27, -14934485);
@@ -833,6 +821,19 @@ extends Screen {
             this.pendingFocus = null;
         }
         super.extractRenderState(guiGraphicsExtractor, n, n2, f);
+        // moving background effects are drawn here, every frame (the background itself doesn't redraw every frame)
+        boolean christmasTheme = Math.floorMod(Settings.S.dashTheme, Scenes.THEMES.length) == Scenes.CHRISTMAS;
+        boolean christmasAccent = Math.floorMod(Settings.S.dashAccent, ACCENTS.length) == ACCENTS.length - 1;
+        if (christmasTheme || christmasAccent) {   // falling snow
+            guiGraphicsExtractor.enableScissor(this.fx, this.fy + 27, this.fx + this.fw - 1, this.fy + this.fh - 1);
+            Scenes.fallingSnow(guiGraphicsExtractor, this.fx, this.fy + 27, this.fw - 1, this.fh - 28, (double)(System.currentTimeMillis() % 3_600_000L) / 1000.0);
+            guiGraphicsExtractor.disableScissor();
+        }
+        if (Math.floorMod(Settings.S.dashTheme, Scenes.THEMES.length) == Scenes.SAKURA) {   // animated cherry petals
+            guiGraphicsExtractor.enableScissor(this.fx, this.fy + 27, this.fx + this.fw - 1, this.fy + this.fh - 1);
+            Scenes.sakuraPetals(guiGraphicsExtractor, this.fx, this.fy + 27, this.fw - 1, this.fh - 28, (double)(System.currentTimeMillis() % 3_600_000L) / 1000.0);
+            guiGraphicsExtractor.disableScissor();
+        }
         this.drawSidebar(guiGraphicsExtractor, n, n2);
         this.drawHeader(guiGraphicsExtractor, n, n2);
         if (tab == 7 && this.embeddedSettings != null) {

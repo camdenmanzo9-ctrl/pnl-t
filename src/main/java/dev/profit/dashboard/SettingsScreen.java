@@ -58,6 +58,7 @@ extends Screen {
     private int wh;
     private static final int TEXT = -1511169;
     private long openedAt = System.currentTimeMillis();
+    private Section shownSection = null;
     private Object pendingFocus;
     private static final int[] THEME_PRESETS = new int[]{0xFF8800, 8313175, 2733814, 9137151, 16742832, 0xFF5757, 16765786, 4249797};
     private static final String[] THEME_NAMES = new String[]{"Orange", "Green", "Blue", "Purple", "Pink", "Red", "Gold", "Teal"};
@@ -534,7 +535,10 @@ extends Screen {
     }
 
     protected void init() {
-        this.openedAt = System.currentTimeMillis();
+        if (this.shownSection != section) {   // slide rows in only when the section changes, not on every click
+            this.shownSection = section;
+            this.openedAt = System.currentTimeMillis();
+        }
         this.ww = Math.min(this.width - 24, 520);
         this.wh = Math.min(this.height - 16, 300);
         this.wx = (this.width - this.ww) / 2;

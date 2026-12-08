@@ -169,6 +169,7 @@ extends Screen {
     private static float val;
     private Button overlayEditorButton;
     private Button streamToolsButton;
+    private boolean revealedOnOpen = false;
     private Button streamChatButton;
 
     static {
@@ -459,7 +460,10 @@ extends Screen {
     protected void init() {
         int n;
         int n2;
-        OverviewScreen.reveal();   // slow slide-down is always on
+        if (!this.revealedOnOpen) {   // slide in when the screen opens; tab switches call reveal() themselves.
+            this.revealedOnOpen = true;   // (clicking a switch rebuilds the page, and that should NOT replay the slide)
+            OverviewScreen.reveal();
+        }
         OverviewScreen.applyPalette();
         int n3 = Math.max(6, this.width / 70);
         int n4 = Math.max(5, this.height / 60);
@@ -2061,14 +2065,15 @@ extends Screen {
             double a = Double.isNaN(prev) ? y : prev;
             double y0 = Math.min(a, y) - thick / 2.0;
             double y1 = Math.max(a, y) + thick / 2.0;
-            int top0 = (int)Math.floor(y0);
-            int bot1 = (int)Math.ceil(y1);
-            for (int py = top0; py < bot1; py++) {
-                double cover = Math.min(py + 1.0, y1) - Math.max((double)py, y0);
-                if (cover <= 0.0) continue;
-                int alpha = (int)Math.round(255.0 * Math.min(1.0, cover));
-                guiGraphicsExtractor.fill(x, py, x + 1, py + 1, alpha << 24 | rgb);
+            int solidTop = (int)Math.ceil(y0);
+            int solidBot = (int)Math.floor(y1);
+            if (solidBot > solidTop) {
+                guiGraphicsExtractor.fill(x, solidTop, x + 1, solidBot, 0xFF000000 | rgb);   // one fill for the middle
             }
+            double fTop = solidTop - y0;      // soft edge pixel above
+            if (fTop > 0.02) guiGraphicsExtractor.fill(x, solidTop - 1, x + 1, solidTop, (int)Math.round(255.0 * fTop) << 24 | rgb);
+            double fBot = y1 - solidBot;      // soft edge pixel below
+            if (fBot > 0.02 && solidBot >= solidTop) guiGraphicsExtractor.fill(x, solidBot, x + 1, solidBot + 1, (int)Math.round(255.0 * fBot) << 24 | rgb);
             prev = y;
         }
         guiGraphicsExtractor.pose().popMatrix();

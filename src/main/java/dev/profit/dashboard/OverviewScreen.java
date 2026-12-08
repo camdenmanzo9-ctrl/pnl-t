@@ -2057,11 +2057,51 @@ extends Screen {
         }
     }
 
-    /** Card chart line, drawn at real screen-pixel size with soft edges so it isn't blocky. */
+    /** Card charts are drawn once into a picture and reused every frame (redrawn only when the data or size changes). */
+    private static final Map<String, Object[]> CHART_CACHE = new java.util.HashMap<String, Object[]>();   // spot -> {texture id, data key}
+    private static int chartCounter = 0;
+
+    /** Card chart line: smooth, soft-edged, drawn at real screen-pixel size, cached so it costs almost nothing per frame. */
     private void thinLine(GuiGraphicsExtractor guiGraphicsExtractor, long[] lArray, int n, int n2, int n3, int n4, int n5) {
         if (lArray.length < 2 || n3 < 2 || n4 < 3) {
             return;
         }
+        int k = Math.max(1, Minecraft.getInstance().getWindow().getGuiScale());
+        int w = n3 * k;
+        int h = n4 * k;
+        String spot = n + ":" + n2;
+        String key = java.util.Arrays.hashCode(lArray) + ":" + lArray.length + ":" + w + "x" + h + ":" + n5;
+        Object[] cached = CHART_CACHE.get(spot);
+        try {
+            if (cached == null || !key.equals(cached[1])) {
+                int[] px = OverviewScreen.chartPixels(lArray, w, h, n5);
+                net.minecraft.client.renderer.texture.DynamicTexture tex = new net.minecraft.client.renderer.texture.DynamicTexture("Dashboard chart", w, h, true);
+                com.mojang.blaze3d.platform.NativeImage img = tex.getPixels();
+                for (int yy = 0; yy < h; yy++) for (int xx = 0; xx < w; xx++) img.setPixel(xx, yy, px[yy * w + xx]);
+                tex.upload();
+                net.minecraft.resources.Identifier id = net.minecraft.resources.Identifier.fromNamespaceAndPath("bettors_dashboard", "chart_" + (chartCounter++));
+                Minecraft.getInstance().getTextureManager().register(id, tex);
+                if (cached != null) Minecraft.getInstance().getTextureManager().release((net.minecraft.resources.Identifier)cached[0]);
+                cached = new Object[]{id, key};
+                CHART_CACHE.put(spot, cached);
+            }
+            guiGraphicsExtractor.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, (net.minecraft.resources.Identifier)cached[0], n, n2, 0f, 0f, n3, n4, w, h, w, h);
+        } catch (Throwable t) {
+            // fallback: simple line, one GUI pixel per column
+            for (int x = 0; x < n3; x++) {
+                int i0 = (int)((long)x * (long)(lArray.length - 1) / (long)Math.max(1, n3 - 1));
+                long lo = Long.MAX_VALUE, hi = Long.MIN_VALUE;
+                for (long v : lArray) { lo = Math.min(lo, v); hi = Math.max(hi, v); }
+                double span = Math.max(1.0, (double)hi - (double)lo);
+                int y = (int)(((double)hi + span * 0.12 - (double)lArray[i0]) / (span * 1.24) * (double)(n4 - 1));
+                guiGraphicsExtractor.fill(n + x, n2 + y, n + x + 1, n2 + y + 1, n5);
+            }
+        }
+    }
+
+    /** The chart as pixels (ARGB, see-through background): soft line plus a faint fill under it. */
+    private static int[] chartPixels(long[] lArray, int w, int h, int color) {
+        int[] px = new int[w * h];
         long lo = Long.MAX_VALUE;
         long hi = Long.MIN_VALUE;
         for (long v : lArray) {
@@ -2071,14 +2111,9 @@ extends Screen {
         double span = Math.max(1.0, (double)hi - (double)lo);
         double top = (double)hi + span * 0.12;
         double bottom = (double)lo - span * 0.12;
+        int rgb = color & 0xFFFFFF;
         int k = Math.max(1, Minecraft.getInstance().getWindow().getGuiScale());
-        int w = n3 * k;
-        int h = n4 * k;
-        int rgb = n5 & 0xFFFFFF;
-        double thick = Math.max(1.0, k * 0.9);   // about one GUI pixel thick
-        guiGraphicsExtractor.pose().pushMatrix();
-        guiGraphicsExtractor.pose().translate((float)n, (float)n2);
-        guiGraphicsExtractor.pose().scale(1.0f / k, 1.0f / k);
+        double thick = Math.max(1.0, k * 0.9);
         double prev = Double.NaN;
         for (int x = 0; x < w; x++) {
             double t = (double)x * (double)(lArray.length - 1) / (double)Math.max(1, w - 1);
@@ -2088,24 +2123,20 @@ extends Screen {
             double ease = (1.0 - Math.cos(Math.PI * f)) / 2.0;
             double v = (double)lArray[i0] + (double)(lArray[i1] - lArray[i0]) * ease;
             double y = (top - v) / (top - bottom) * (double)(h - 1);
-            // soft fill under the line
-            guiGraphicsExtractor.fill(x, (int)y + 1, x + 1, h, OverviewScreen.alpha(n5, 18));
-            // the line: covers from the previous point to this one, with faded top and bottom pixels
+            for (int py = Math.max(0, (int)y + 1); py < h; py++) px[py * w + x] = 18 << 24 | rgb;   // faint fill
             double a = Double.isNaN(prev) ? y : prev;
             double y0 = Math.min(a, y) - thick / 2.0;
             double y1 = Math.max(a, y) + thick / 2.0;
-            int solidTop = (int)Math.ceil(y0);
-            int solidBot = (int)Math.floor(y1);
-            if (solidBot > solidTop) {
-                guiGraphicsExtractor.fill(x, solidTop, x + 1, solidBot, 0xFF000000 | rgb);   // one fill for the middle
+            for (int py = Math.max(0, (int)Math.floor(y0)); py < Math.min(h, (int)Math.ceil(y1)); py++) {
+                double cover = Math.min(py + 1.0, y1) - Math.max((double)py, y0);
+                if (cover <= 0.0) continue;
+                int al = (int)Math.round(255.0 * Math.min(1.0, cover));
+                int old = px[py * w + x] >>> 24;
+                px[py * w + x] = Math.max(al, old) << 24 | rgb;
             }
-            double fTop = solidTop - y0;      // soft edge pixel above
-            if (fTop > 0.02) guiGraphicsExtractor.fill(x, solidTop - 1, x + 1, solidTop, (int)Math.round(255.0 * fTop) << 24 | rgb);
-            double fBot = y1 - solidBot;      // soft edge pixel below
-            if (fBot > 0.02 && solidBot >= solidTop) guiGraphicsExtractor.fill(x, solidBot, x + 1, solidBot + 1, (int)Math.round(255.0 * fBot) << 24 | rgb);
             prev = y;
         }
-        guiGraphicsExtractor.pose().popMatrix();
+        return px;
     }
 
     private void balanceChart(GuiGraphicsExtractor guiGraphicsExtractor, long[] lArray, long[] lArray2, int n, int n2, int n3, int n4, long l, long l2, int n5) {

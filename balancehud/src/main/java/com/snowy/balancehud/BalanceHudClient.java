@@ -89,7 +89,41 @@ public class BalanceHudClient implements ClientModInitializer {
     static boolean awaiting = false;
     static long requestedAt = 0;
 
-    static final int TITLE = 0xFFE5A5C9, WHITE = 0xFFF2F3F7, MUTED = 0xFF9AA0AD, GREEN = 0xFF4DF58C, RED = 0xFFF2557D, PINK = 0xFFD985B3;
+    static final int D_TITLE = 0xFFE5A5C9, D_WHITE = 0xFFF2F3F7, D_MUTED = 0xFF9AA0AD, D_GREEN = 0xFF4DF58C, D_RED = 0xFFF2557D, D_PINK = 0xFFD985B3;
+    // colors can be changed in the dashboard (Streamer -> Panels); refreshed each frame in loadStyle()
+    static int TITLE = D_TITLE, WHITE = D_WHITE, MUTED = D_MUTED, GREEN = D_GREEN, RED = D_RED, PINK = D_PINK;
+    static int styleAlpha = -1, styleRadius = 6, styleOutline = 1, styleThick = 1, styleBg = -1;
+    static boolean showName = true, showBalLabel = true, showChange = true, showPlus = true, showBalLine = true,
+            showChart = true, showTops = true, showRecent = true, showDots = true, showRakeRule = true;
+
+    static void loadStyle() {
+        styleAlpha = DashboardPanels.style(0, -1);
+        styleRadius = DashboardPanels.style(1, 6);
+        styleOutline = DashboardPanels.style(2, 1);
+        styleThick = DashboardPanels.style(3, 1);
+        styleBg = DashboardPanels.style(4, -1);
+        int t = DashboardPanels.style(5, 0);
+        TITLE = t != 0 ? t : D_TITLE;
+        PINK = t != 0 ? t : D_PINK;
+        int c = DashboardPanels.style(6, 0);
+        WHITE = c != 0 ? c : D_WHITE;
+        c = DashboardPanels.style(7, 0);
+        MUTED = c != 0 ? c : D_MUTED;
+        c = DashboardPanels.style(8, 0);
+        GREEN = c != 0 ? c : D_GREEN;
+        c = DashboardPanels.style(9, 0);
+        RED = c != 0 ? c : D_RED;
+        showName = DashboardPanels.style(10, 1) != 0;
+        showBalLabel = DashboardPanels.style(11, 1) != 0;
+        showChange = DashboardPanels.style(12, 1) != 0;
+        showPlus = DashboardPanels.style(13, 1) != 0;
+        showBalLine = DashboardPanels.style(14, 1) != 0;
+        showChart = DashboardPanels.style(15, 1) != 0;
+        showTops = DashboardPanels.style(16, 1) != 0;
+        showRecent = DashboardPanels.style(17, 1) != 0;
+        showDots = DashboardPanels.style(18, 1) != 0;
+        showRakeRule = DashboardPanels.style(19, 1) != 0;
+    }
 
     @Override
     public void onInitializeClient() {
@@ -559,9 +593,20 @@ public class BalanceHudClient implements ClientModInitializer {
     }
 
     static void panel(GuiGraphicsExtractor g, int x, int y, int w, int h, boolean transparent, int border) {
-        int bg = transparent ? 0xE6101720 : 0xFF101720;
-        int bd = border != 0 ? border : transparent ? 0x80515A67 : 0xFF515A67;
-        smoothBox(g, x, y, w, h, 6, bg, bd);
+        int rgb = styleBg >= 0 ? styleBg & 0xFFFFFF : 0x101720;
+        int a = styleAlpha >= 0 ? styleAlpha : transparent ? 0xE6 : 0xFF;
+        int bg = a << 24 | rgb;
+        int bd;
+        if (styleOutline == 0) bd = 0;
+        else if (styleOutline != 1) bd = styleOutline;
+        else bd = border != 0 ? border : transparent ? 0x80515A67 : 0xFF515A67;
+        if (styleRadius <= 0) {
+            g.fill(x, y, x + w, y + h, bg);
+            if (bd != 0) for (int i = 0; i < styleThick; i++) box(g, x + i, y + i, w - 2 * i, h - 2 * i, bd);
+            return;
+        }
+        smoothBox(g, x, y, w, h, styleRadius, bg, bd);
+        if (bd != 0 && styleThick > 1) smoothBox(g, x + 1, y + 1, w - 2, h - 2, Math.max(1, styleRadius - 1), 0, bd);
     }
 
     /**
@@ -706,6 +751,7 @@ public class BalanceHudClient implements ClientModInitializer {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.options.hideGui) return;
         Font f = mc.font;
+        loadStyle();
         g.pose().pushMatrix();
         g.pose().scale(SCALE, SCALE);
         if (!balHidden && DashboardPanels.enabled(0)) scaledPanel(g, BAL[0], BAL[1], PANEL_SCALES[0], () -> renderBalance(g, f));
@@ -737,23 +783,25 @@ public class BalanceHudClient implements ClientModInitializer {
         String amount = balance < 0 ? "$---" : String.format(Locale.US, "$%,d", (long) BALANCE_COUNTER.value(System.nanoTime()));
         String finalAmount = balance < 0 ? amount : String.format(Locale.US, "$%,d", (long) balance);
         int w = Math.max(200, (int) (width(f, finalAmount) * 1.8f) + 48);
-        panel(g, X, Y, w, 48, false, DashboardPanels.balanceBorder());   // TEST outline color
-        spaced(g, f, NAME.toUpperCase(), X + 10, Y + 7, TITLE);
+        panel(g, X, Y, w, 48, false, 0);
+        if (showName) spaced(g, f, NAME.toUpperCase(), X + 10, Y + 7, TITLE);
         g.pose().pushMatrix();
         g.pose().translate(X + 10, Y + 18);
         g.pose().scale(1.8f, 1.8f);
         text(g, f, amount, 0, 0, GREEN, false);
         g.pose().popMatrix();
-        small(g, f, "B A L A N C E", X + 10, Y + 38, MUTED);
+        if (showBalLabel) small(g, f, "B A L A N C E", X + 10, Y + 38, MUTED);
         long age = System.currentTimeMillis() - LAST_DELTA_AT;
-        if (LAST_DELTA != 0 && age < 2500) {   // last change: green up, red down; shows 2s then fades out
-            int lx = X + 10 + Math.round(width(f, "B A L A N C E") * 0.7f) + 6;
+        if (showChange && LAST_DELTA != 0 && age < 2500) {   // last change: green up, red down; shows 2s then fades out
+            int lx = showBalLabel ? X + 10 + Math.round(width(f, "B A L A N C E") * 0.7f) + 6 : X + 10;
             int c = LAST_DELTA > 0 ? GREEN : RED;
             int a = age < 2000 ? 255 : (int) (255 * (2500 - age) / 500);
             if (a > 4) small(g, f, signed(LAST_DELTA), lx, Y + 38, (a << 24) | (c & 0xFFFFFF));
         }
-        box(g, X + w - 25, Y + 29, 15, 15, 0x555F6975);
-        text(g, f, "+", X + w - 21, Y + 31, WHITE, false);
+        if (showPlus) {
+            box(g, X + w - 25, Y + 29, 15, 15, 0x555F6975);
+            text(g, f, "+", X + w - 21, Y + 31, WHITE, false);
+        }
     }
 
     // ---- chart ----
@@ -817,12 +865,14 @@ public class BalanceHudClient implements ClientModInitializer {
 
     static void renderProfit(GuiGraphicsExtractor g, Font f) {
         if (HISTORY.isEmpty() && NETS.isEmpty()) return;
-        int w = 220, h = 286;
+        int w = 220;
+        // hidden parts free their space (other pages need about 230)
+        int h = Math.max(230, 286 - (showChart ? 0 : 89) - (showTops ? 0 : 89) - (showRecent ? 0 : 42) - (showDots ? 0 : 6));
         int x = profitX();
         int y = PROFIT_POS[1];
         panel(g, x, y, w, h, true);
 
-        if (balance >= 0) {
+        if (showBalLine && balance >= 0) {
             String bt = "Bal " + money2(balance);
             small(g, f, bt, x + w - 8 - (int) (width(f, bt) * 0.7f), y + 8, MUTED);
         }
@@ -834,6 +884,7 @@ public class BalanceHudClient implements ClientModInitializer {
         else if (page == 1) betsPage(g, f, x, y, w);
         else netsPage(g, f, x, y, w);
 
+        if (!showDots) return;
         int py = y + h - 11;
         // small sharp page dots; the current page is pink
         for (int i = 0; i < PAGES; i++) {
@@ -863,8 +914,10 @@ public class BalanceHudClient implements ClientModInitializer {
         text(g, f, "Out", ox, ry, MUTED, false);
         text(g, f, money2(OUT_TOTAL), ox + width(f, "Out "), ry, WHITE, false);
 
+        int at = y + 57;   // where the next part goes
         // chart box with high / low labels, solid end tag and LIVE
-        int cx = x + 8, cy = y + 57, cw = w - 16, ch = 74;
+        if (showChart) {
+        int cx = x + 8, cy = at, cw = w - 16, ch = 74;
         g.fill(cx, cy, cx + cw, cy + ch, 0x08101820);
         int lastY = drawChart(g, cx + 1, cy + 1, cw - 2, ch - 2);
         double mn = 0, mx = 0;
@@ -882,6 +935,8 @@ public class BalanceHudClient implements ClientModInitializer {
         int pyy = Math.max(cy + 1, Math.min(cy + ch - 10, lastY + (profit >= 0 ? -13 : 3)));
         roundedFill(g, px, pyy, pw, 9, 4, pc);
         small(g, f, pill, px + 4, pyy + 2, profit >= 0 ? 0xFF0E1016 : WHITE);
+        at += 89;
+        }
 
         // top winners / top losers cards
         List<Map.Entry<String, Double>> ups = new ArrayList<>();
@@ -894,7 +949,8 @@ public class BalanceHudClient implements ClientModInitializer {
         downs.sort(Map.Entry.<String, Double>comparingByValue());
 
         int gap = 6, colW = (w - 16 - gap) / 2;
-        int ty = y + 146, th = 80;
+        int ty = at, th = 80;
+        if (showTops) {
         int lx = x + 8, rx = x + 8 + colW + gap;
         small(g, f, "TOP WINNERS", lx + 5, ty + 5, GREEN);
         small(g, f, "TOP LOSERS", rx + 5, ty + 5, RED);
@@ -911,12 +967,14 @@ public class BalanceHudClient implements ClientModInitializer {
                 text(g, f, amt, rx + colW - 5 - width(f, amt), r, RED, false);
             }
         }
+        at += 89;
+        }
 
         // last 3 payments
-        for (int i = 0; i < 3 && i < RECENT.size(); i++) {
+        for (int i = 0; showRecent && i < 3 && i < RECENT.size(); i++) {
             Bet b = RECENT.get(i);
             boolean got = b.amount() >= 0;
-            int r = y + 235 + i * 14;
+            int r = at + i * 14;
             String amt = signed(b.amount());
             arrow(g, x + 9, r + 1, got, 0xFFBFC4D0);
             text(g, f, fit(f, b.name(), w - 62 - width(f, amt)), x + 22, r, WHITE, false);
@@ -973,7 +1031,7 @@ public class BalanceHudClient implements ClientModInitializer {
         int h = 24 + Math.max(1, rows.size()) * 17 + 2;
         panel(g, x, y, w, h, true);
         spaced(g, f, "RAKEBACK", x + 8, y + 7, TITLE);
-        small(g, f, RAKE_RULE, x + w - 8 - (int) (width(f, RAKE_RULE) * 0.7f), y + 8, MUTED);
+        if (showRakeRule) small(g, f, RAKE_RULE, x + w - 8 - (int) (width(f, RAKE_RULE) * 0.7f), y + 8, MUTED);
         int ry = y + 22;
         if (rows.isEmpty()) {
             text(g, f, "No rakeback yet", x + 8, ry, MUTED, false);

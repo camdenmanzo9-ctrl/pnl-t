@@ -729,19 +729,59 @@ extends Screen {
     }
 
     // Arrow color pickers in the Streamer tab: kind 3 = balance box outline, kind 4 = Balance chart color.
+    // picker kinds: 5 Spotify outline, 10-19 Balance HUD look
+    private static String[] pickNames(int kind) {
+        switch (kind) {
+            case 10: return Panels.HUD_OPACITY_NAMES;
+            case 11: return Panels.HUD_CORNER_NAMES;
+            case 13: return Panels.HUD_THICK_NAMES;
+            case 14: return Panels.HUD_BG_NAMES;
+            case 15: case 16: case 17: case 18: case 19: return Panels.HUD_COLOR_NAMES;
+            default: return Panels.BORDER_NAMES;
+        }
+    }
+
+    private static int pickValue(int kind) {
+        switch (kind) {
+            case 5: return Panels.spotifyBorder;
+            case 10: return Panels.hudOpacity;
+            case 11: return Panels.hudCorners;
+            case 13: return Panels.hudThick;
+            case 14: return Panels.hudBg;
+            case 15: return Panels.hudTitle;
+            case 16: return Panels.hudText;
+            case 17: return Panels.hudLabel;
+            case 18: return Panels.hudUp;
+            case 19: return Panels.hudDown;
+            default: return Panels.balBorder;
+        }
+    }
+
     private static int pickIndex(int kind) {
-        return Math.floorMod(kind == 5 ? Panels.spotifyBorder : Panels.balBorder, Panels.BORDER_NAMES.length);
+        return Math.floorMod(pickValue(kind), pickNames(kind).length);
     }
 
     private static void setPick(int kind, int i) {
-        i = Math.floorMod(i, Panels.BORDER_NAMES.length);
-        if (kind == 5) Panels.spotifyBorder = i; else Panels.balBorder = i;
+        i = Math.floorMod(i, pickNames(kind).length);
+        switch (kind) {
+            case 5: Panels.spotifyBorder = i; break;
+            case 10: Panels.hudOpacity = i; break;
+            case 11: Panels.hudCorners = i; break;
+            case 13: Panels.hudThick = i; break;
+            case 14: Panels.hudBg = i; break;
+            case 15: Panels.hudTitle = i; break;
+            case 16: Panels.hudText = i; break;
+            case 17: Panels.hudLabel = i; break;
+            case 18: Panels.hudUp = i; break;
+            case 19: Panels.hudDown = i; break;
+            default: Panels.balBorder = i;
+        }
         Panels.save();
     }
 
     private static String pickName(int kind, int i) {
         if (i == 0 && kind == 5) return "None";
-        return Panels.BORDER_NAMES[i];
+        return pickNames(kind)[i];
     }
 
     private void onSession() {
@@ -2746,6 +2786,50 @@ extends Screen {
         }));
         arrayList.add(new SRow("RAKEBACK", settings.rakePct + "% back once a player has lost " + Money.format(settings.rakeMin) + ". Who is close and what you owe (Balance HUD mod)", 0, () -> Panels.rakeback, bl -> {
             Panels.rakeback = bl;
+        }));
+        // Balance HUD look: one set for all three panels
+        arrayList.add(new SRow("HUD TRANSPARENCY", "How see-through the Balance HUD panels are.", 10, null, null));
+        arrayList.add(new SRow("HUD BACKGROUND", "Background color of the panels.", 14, null, null));
+        arrayList.add(new SRow("HUD CORNERS", "Round or square corners.", 11, null, null));
+        arrayList.add(new SRow("HUD OUTLINE", "Show the outline around the panels.", 0, () -> Panels.hudOutline, bl -> {
+            Panels.hudOutline = bl;
+        }));
+        arrayList.add(new SRow("HUD OUTLINE COLOR", "Color of the outline.", 12, null, null));
+        arrayList.add(new SRow("HUD OUTLINE SIZE", "Thin or thick outline.", 13, null, null));
+        arrayList.add(new SRow("HUD TITLE COLOR", "Your name and the panel titles.", 15, null, null));
+        arrayList.add(new SRow("HUD TEXT COLOR", "Player names and amounts.", 16, null, null));
+        arrayList.add(new SRow("HUD LABEL COLOR", "Small gray labels like BALANCE and In / Out.", 17, null, null));
+        arrayList.add(new SRow("HUD UP COLOR", "Money in, profit and winners.", 18, null, null));
+        arrayList.add(new SRow("HUD DOWN COLOR", "Money out, losses and losers.", 19, null, null));
+        arrayList.add(new SRow("SHOW NAME", "Your name on the balance box.", 0, () -> Panels.showName, bl -> {
+            Panels.showName = bl;
+        }));
+        arrayList.add(new SRow("SHOW BALANCE LABEL", "The small BALANCE word under your money.", 0, () -> Panels.showBalLabel, bl -> {
+            Panels.showBalLabel = bl;
+        }));
+        arrayList.add(new SRow("SHOW CHANGE", "The +/- amount that pops up when your balance changes.", 0, () -> Panels.showChange, bl -> {
+            Panels.showChange = bl;
+        }));
+        arrayList.add(new SRow("SHOW + BUTTON", "The little + box on the balance box.", 0, () -> Panels.showPlus, bl -> {
+            Panels.showPlus = bl;
+        }));
+        arrayList.add(new SRow("SHOW BAL ON PROFIT", "The Bal amount at the top of the profit tracker.", 0, () -> Panels.showBalLine, bl -> {
+            Panels.showBalLine = bl;
+        }));
+        arrayList.add(new SRow("SHOW CHART", "The profit chart.", 0, () -> Panels.showChart, bl -> {
+            Panels.showChart = bl;
+        }));
+        arrayList.add(new SRow("SHOW TOP WINNERS / LOSERS", "The two top 5 lists on the profit tracker.", 0, () -> Panels.showTops, bl -> {
+            Panels.showTops = bl;
+        }));
+        arrayList.add(new SRow("SHOW LAST PAYMENTS", "The last 3 payments on the profit tracker.", 0, () -> Panels.showRecent, bl -> {
+            Panels.showRecent = bl;
+        }));
+        arrayList.add(new SRow("SHOW PAGE DOTS", "The page dots and timer bar under the profit tracker.", 0, () -> Panels.showDots, bl -> {
+            Panels.showDots = bl;
+        }));
+        arrayList.add(new SRow("SHOW RAKEBACK RULE", "The rule text at the top of the rakeback panel.", 0, () -> Panels.showRakeRule, bl -> {
+            Panels.showRakeRule = bl;
         }));
         arrayList.add(new SRow("SPOTIFY", "Now Playing card. Reads the song from Spotify on this PC (no login).", 0, () -> settings.spotifyShow, bl -> {
             settings.spotifyShow = bl;

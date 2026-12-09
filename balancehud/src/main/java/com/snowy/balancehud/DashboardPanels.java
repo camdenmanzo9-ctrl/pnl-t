@@ -16,27 +16,7 @@ final class DashboardPanels {
         }
     }
 
-    // TEST: outline color picked in the dashboard's Streamer tab (0 = use default)
-    private static final java.lang.reflect.Method BORDER = findBorder();
-
-    private static java.lang.reflect.Method findBorder() {
-        try {
-            return Class.forName("dev.profit.dashboard.Panels").getMethod("balBorderColor");
-        } catch (ReflectiveOperationException | LinkageError e) {
-            return null;
-        }
-    }
-
-    static int balanceBorder() {
-        if (BORDER == null) return 0;
-        try {
-            return (int) BORDER.invoke(null);
-        } catch (ReflectiveOperationException | LinkageError e) {
-            return 0;
-        }
-    }
-
-    // Look picked in the dashboard's Streamer -> Panels (see Panels.hudStyle)
+    // Look picked in the dashboard's Streamer -> HUD STYLE (see Panels.hudStyle)
     private static final java.lang.reflect.Method STYLE = findStyle();
 
     private static java.lang.reflect.Method findStyle() {

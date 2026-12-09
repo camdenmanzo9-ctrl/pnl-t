@@ -169,9 +169,9 @@ extends Screen {
     private static float val;
     private Button overlayEditorButton;
     private boolean revealedOnOpen = false;
-    // Streamer tab sub-pages: 0 panels, 1 stream chat, 2 stream tools (shown inside the tab, no pop-up)
+    // Streamer tab sub-pages: 0 panels, 1 HUD style, 2 stream chat, 3 stream tools (shown inside the tab, no pop-up)
     private static int streamerPage = 0;
-    private static final String[] STREAMER_PAGES = {"PANELS", "CHAT", "TOOLS"};
+    private static final String[] STREAMER_PAGES = {"PANELS", "HUD STYLE", "CHAT", "TOOLS"};
     private final List<Button> streamerPageButtons = new ArrayList<Button>();
     private StreamChatScreen streamChat;
     private StreamToolsScreen streamTools;
@@ -421,10 +421,10 @@ extends Screen {
         if (tab == 7 && this.embeddedSettings != null) {
             return this.embeddedSettings.charTyped(characterEvent);
         }
-        if (tab == 4 && streamerPage == 1 && this.streamChat != null && this.streamChat.charTyped(characterEvent)) {
+        if (tab == 4 && streamerPage == 2 && this.streamChat != null && this.streamChat.charTyped(characterEvent)) {
             return true;
         }
-        if (tab == 4 && streamerPage == 2 && this.streamTools != null && this.streamTools.charTyped(characterEvent)) {
+        if (tab == 4 && streamerPage == 3 && this.streamTools != null && this.streamTools.charTyped(characterEvent)) {
             return true;
         }
         return super.charTyped(characterEvent);
@@ -452,10 +452,10 @@ extends Screen {
             }
             return this.embeddedSettings.keyPressed(keyEvent);
         }
-        if (tab == 4 && streamerPage == 1 && this.streamChat != null && this.streamChat.keyPressed(keyEvent)) {
+        if (tab == 4 && streamerPage == 2 && this.streamChat != null && this.streamChat.keyPressed(keyEvent)) {
             return true;
         }
-        if (tab == 4 && streamerPage == 2 && this.streamTools != null && this.streamTools.keyPressed(keyEvent)) {
+        if (tab == 4 && streamerPage == 3 && this.streamTools != null && this.streamTools.keyPressed(keyEvent)) {
             return true;
         }
         int n = keyEvent.key();
@@ -516,7 +516,7 @@ extends Screen {
             glideAt = System.currentTimeMillis();
             glideFrom = scroll > before ? 16 : -16;
         }
-        if (tab == 1 && wlPlayer == null && playersView != 1 || tab == 4 && streamerPage == 0) {
+        if (tab == 1 && wlPlayer == null && playersView != 1 || tab == 4 && streamerPage <= 1) {
             this.rebuildWidgets();
         }
         return true;
@@ -729,31 +729,25 @@ extends Screen {
     }
 
     // Arrow color pickers in the Streamer tab: kind 3 = balance box outline, kind 4 = Balance chart color.
-    // picker kinds: 5 Spotify outline, 10-19 Balance HUD look
+    // picker kinds: 5 Spotify outline, 10-14 Balance HUD look
     private static String[] pickNames(int kind) {
         switch (kind) {
             case 10: return Panels.HUD_OPACITY_NAMES;
-            case 11: return Panels.HUD_CORNER_NAMES;
-            case 13: return Panels.HUD_THICK_NAMES;
-            case 14: return Panels.HUD_BG_NAMES;
-            case 15: case 16: case 17: case 18: case 19: return Panels.HUD_COLOR_NAMES;
-            default: return Panels.BORDER_NAMES;
+            case 11: return Panels.HUD_BG_NAMES;
+            case 12: return Panels.HUD_CORNER_NAMES;
+            case 13: return Panels.HUD_OUTLINE_NAMES;
+            default: return Panels.BORDER_NAMES;   // 5 Spotify outline, 14 title color
         }
     }
 
     private static int pickValue(int kind) {
         switch (kind) {
-            case 5: return Panels.spotifyBorder;
             case 10: return Panels.hudOpacity;
-            case 11: return Panels.hudCorners;
-            case 13: return Panels.hudThick;
-            case 14: return Panels.hudBg;
-            case 15: return Panels.hudTitle;
-            case 16: return Panels.hudText;
-            case 17: return Panels.hudLabel;
-            case 18: return Panels.hudUp;
-            case 19: return Panels.hudDown;
-            default: return Panels.balBorder;
+            case 11: return Panels.hudBg;
+            case 12: return Panels.hudCorners;
+            case 13: return Panels.hudOutline;
+            case 14: return Panels.hudTitle;
+            default: return Panels.spotifyBorder;
         }
     }
 
@@ -764,17 +758,12 @@ extends Screen {
     private static void setPick(int kind, int i) {
         i = Math.floorMod(i, pickNames(kind).length);
         switch (kind) {
-            case 5: Panels.spotifyBorder = i; break;
             case 10: Panels.hudOpacity = i; break;
-            case 11: Panels.hudCorners = i; break;
-            case 13: Panels.hudThick = i; break;
-            case 14: Panels.hudBg = i; break;
-            case 15: Panels.hudTitle = i; break;
-            case 16: Panels.hudText = i; break;
-            case 17: Panels.hudLabel = i; break;
-            case 18: Panels.hudUp = i; break;
-            case 19: Panels.hudDown = i; break;
-            default: Panels.balBorder = i;
+            case 11: Panels.hudBg = i; break;
+            case 12: Panels.hudCorners = i; break;
+            case 13: Panels.hudOutline = i; break;
+            case 14: Panels.hudTitle = i; break;
+            default: Panels.spotifyBorder = i;
         }
         Panels.save();
     }
@@ -2154,7 +2143,7 @@ extends Screen {
         int n11 = n2 + 56;
         int n12 = Math.max(8, n4 - 64);
         if (lArray != null && lArray.length > 1) {
-            this.thinLine(guiGraphicsExtractor, lArray, n9, n11, n10, n12, n5);
+            this.thinLine(guiGraphicsExtractor, string, lArray, n9, n11, n10, n12, n5);
         }
     }
 
@@ -2168,22 +2157,25 @@ extends Screen {
     }
 
     /** Card charts are drawn once into a picture and reused every frame (redrawn only when the data or size changes). */
-    private static final Map<String, Object[]> CHART_CACHE = new java.util.HashMap<String, Object[]>();   // spot -> {texture id, data key}
+    private static final Map<String, Object[]> CHART_CACHE = new java.util.HashMap<String, Object[]>();   // card -> {texture id, data key, built at}
     private static int chartCounter = 0;
 
     /** Card chart line: smooth, soft-edged, drawn at real screen-pixel size, cached so it costs almost nothing per frame. */
-    private void thinLine(GuiGraphicsExtractor guiGraphicsExtractor, long[] lArray, int n, int n2, int n3, int n4, int n5) {
+    private void thinLine(GuiGraphicsExtractor guiGraphicsExtractor, String spot, long[] lArray, int n, int n2, int n3, int n4, int n5) {
         if (lArray.length < 2 || n3 < 2 || n4 < 3) {
             return;
         }
         int k = Math.max(1, Minecraft.getInstance().getWindow().getGuiScale());
         int w = n3 * k;
         int h = n4 * k;
-        String spot = n + ":" + n2;
-        String key = java.util.Arrays.hashCode(lArray) + ":" + lArray.length + ":" + w + "x" + h + ":" + n5;
+        // keyed by card (not position, which moves while the page slides in); a chart whose data keeps
+        // changing (playtime ticks every frame) is redrawn at most every 2 seconds
+        String size = w + "x" + h + ":" + n5;
+        String key = java.util.Arrays.hashCode(lArray) + ":" + lArray.length + ":" + size;
         Object[] cached = CHART_CACHE.get(spot);
+        long now = System.currentTimeMillis();
         try {
-            if (cached == null || !key.equals(cached[1])) {
+            if (cached == null || !((String)cached[1]).endsWith(":" + size) || !key.equals(cached[1]) && now - (Long)cached[2] > 2000L) {
                 int[] px = OverviewScreen.chartPixels(lArray, w, h, n5);
                 net.minecraft.client.renderer.texture.DynamicTexture tex = new net.minecraft.client.renderer.texture.DynamicTexture("Dashboard chart", w, h, true);
                 com.mojang.blaze3d.platform.NativeImage img = tex.getPixels();
@@ -2192,7 +2184,7 @@ extends Screen {
                 net.minecraft.resources.Identifier id = net.minecraft.resources.Identifier.fromNamespaceAndPath("bettors_dashboard", "chart_" + (chartCounter++));
                 Minecraft.getInstance().getTextureManager().register(id, tex);
                 if (cached != null) Minecraft.getInstance().getTextureManager().release((net.minecraft.resources.Identifier)cached[0]);
-                cached = new Object[]{id, key};
+                cached = new Object[]{id, key, now};
                 CHART_CACHE.put(spot, cached);
             }
             guiGraphicsExtractor.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, (net.minecraft.resources.Identifier)cached[0], n, n2, 0f, 0f, n3, n4, w, h, w, h);
@@ -2776,6 +2768,15 @@ extends Screen {
     }
 
     private List<SRow> streamerRows() {
+        if (streamerPage == 1) {   // Balance HUD look, one set for all three panels
+            ArrayList<SRow> style = new ArrayList<SRow>();
+            style.add(new SRow("TRANSPARENCY", "How see-through the Balance HUD panels are.", 10, null, null));
+            style.add(new SRow("BACKGROUND", "Background color of the panels.", 11, null, null));
+            style.add(new SRow("CORNERS", "Round or square corners.", 12, null, null));
+            style.add(new SRow("OUTLINE", "Outline color, or Off.", 13, null, null));
+            style.add(new SRow("TITLE COLOR", "Your name and the panel titles.", 14, null, null));
+            return style;
+        }
         Settings settings = Settings.S;
         ArrayList<SRow> arrayList = new ArrayList<SRow>();
         arrayList.add(new SRow("BALANCE BOX", "Your balance box with your name (Balance HUD mod)", 0, () -> Panels.balance, bl -> {
@@ -2786,50 +2787,6 @@ extends Screen {
         }));
         arrayList.add(new SRow("RAKEBACK", settings.rakePct + "% back once a player has lost " + Money.format(settings.rakeMin) + ". Who is close and what you owe (Balance HUD mod)", 0, () -> Panels.rakeback, bl -> {
             Panels.rakeback = bl;
-        }));
-        // Balance HUD look: one set for all three panels
-        arrayList.add(new SRow("HUD TRANSPARENCY", "How see-through the Balance HUD panels are.", 10, null, null));
-        arrayList.add(new SRow("HUD BACKGROUND", "Background color of the panels.", 14, null, null));
-        arrayList.add(new SRow("HUD CORNERS", "Round or square corners.", 11, null, null));
-        arrayList.add(new SRow("HUD OUTLINE", "Show the outline around the panels.", 0, () -> Panels.hudOutline, bl -> {
-            Panels.hudOutline = bl;
-        }));
-        arrayList.add(new SRow("HUD OUTLINE COLOR", "Color of the outline.", 12, null, null));
-        arrayList.add(new SRow("HUD OUTLINE SIZE", "Thin or thick outline.", 13, null, null));
-        arrayList.add(new SRow("HUD TITLE COLOR", "Your name and the panel titles.", 15, null, null));
-        arrayList.add(new SRow("HUD TEXT COLOR", "Player names and amounts.", 16, null, null));
-        arrayList.add(new SRow("HUD LABEL COLOR", "Small gray labels like BALANCE and In / Out.", 17, null, null));
-        arrayList.add(new SRow("HUD UP COLOR", "Money in, profit and winners.", 18, null, null));
-        arrayList.add(new SRow("HUD DOWN COLOR", "Money out, losses and losers.", 19, null, null));
-        arrayList.add(new SRow("SHOW NAME", "Your name on the balance box.", 0, () -> Panels.showName, bl -> {
-            Panels.showName = bl;
-        }));
-        arrayList.add(new SRow("SHOW BALANCE LABEL", "The small BALANCE word under your money.", 0, () -> Panels.showBalLabel, bl -> {
-            Panels.showBalLabel = bl;
-        }));
-        arrayList.add(new SRow("SHOW CHANGE", "The +/- amount that pops up when your balance changes.", 0, () -> Panels.showChange, bl -> {
-            Panels.showChange = bl;
-        }));
-        arrayList.add(new SRow("SHOW + BUTTON", "The little + box on the balance box.", 0, () -> Panels.showPlus, bl -> {
-            Panels.showPlus = bl;
-        }));
-        arrayList.add(new SRow("SHOW BAL ON PROFIT", "The Bal amount at the top of the profit tracker.", 0, () -> Panels.showBalLine, bl -> {
-            Panels.showBalLine = bl;
-        }));
-        arrayList.add(new SRow("SHOW CHART", "The profit chart.", 0, () -> Panels.showChart, bl -> {
-            Panels.showChart = bl;
-        }));
-        arrayList.add(new SRow("SHOW TOP WINNERS / LOSERS", "The two top 5 lists on the profit tracker.", 0, () -> Panels.showTops, bl -> {
-            Panels.showTops = bl;
-        }));
-        arrayList.add(new SRow("SHOW LAST PAYMENTS", "The last 3 payments on the profit tracker.", 0, () -> Panels.showRecent, bl -> {
-            Panels.showRecent = bl;
-        }));
-        arrayList.add(new SRow("SHOW PAGE DOTS", "The page dots and timer bar under the profit tracker.", 0, () -> Panels.showDots, bl -> {
-            Panels.showDots = bl;
-        }));
-        arrayList.add(new SRow("SHOW RAKEBACK RULE", "The rule text at the top of the rakeback panel.", 0, () -> Panels.showRakeRule, bl -> {
-            Panels.showRakeRule = bl;
         }));
         arrayList.add(new SRow("SPOTIFY", "Now Playing card. Reads the song from Spotify on this PC (no login).", 0, () -> settings.spotifyShow, bl -> {
             settings.spotifyShow = bl;
@@ -2855,10 +2812,10 @@ extends Screen {
     }
 
     private boolean streamerPanelClick(MouseButtonEvent e, boolean dbl) {
-        if (streamerPage == 1 && this.streamChat != null && this.streamChat.contains(e.x(), e.y())) {
+        if (streamerPage == 2 && this.streamChat != null && this.streamChat.contains(e.x(), e.y())) {
             return this.streamChat.mouseClicked(e, dbl);
         }
-        if (streamerPage == 2 && this.streamTools != null && this.streamTools.contains(e.x(), e.y())) {
+        if (streamerPage == 3 && this.streamTools != null && this.streamTools.contains(e.x(), e.y())) {
             return this.streamTools.mouseClicked(e, dbl);
         }
         return false;
@@ -2881,12 +2838,12 @@ extends Screen {
             px -= 4;
         }
         int ax = this.fx + 10, ay = this.stTop(), aw = this.fw - 20, ah = this.contentBottom() - this.stTop();
-        if (streamerPage == 1) {
+        if (streamerPage == 2) {
             if (this.streamChat == null) this.streamChat = new StreamChatScreen(this);
             this.streamChat.mount(ax, ay, aw, ah);
             return;
         }
-        if (streamerPage == 2) {
+        if (streamerPage == 3) {
             if (this.streamTools == null) this.streamTools = new StreamToolsScreen(this);
             this.streamTools.mount(ax, ay, aw, ah);
             return;
@@ -2962,16 +2919,16 @@ extends Screen {
     }
 
     private void drawStreamer(GuiGraphicsExtractor guiGraphicsExtractor, int n, int n2) {
-        String[] about = {"Turn your Balance HUD panels on or off.", "Show a Twitch chat on screen.", "Text, picture and 3D text for your stream."};
+        String[] about = {"Turn your Balance HUD panels on or off.", "How the Balance HUD panels look (all three).", "Show a Twitch chat on screen.", "Text, picture and 3D text for your stream."};
         this.pageTitle(guiGraphicsExtractor, "Streamer", about[streamerPage]);
         for (int i = 0; i < this.streamerPageButtons.size(); ++i) {
             this.segment(guiGraphicsExtractor, this.streamerPageButtons.get(i), STREAMER_PAGES[i], streamerPage == i, n, n2);
         }
-        if (streamerPage == 1 && this.streamChat != null) {
+        if (streamerPage == 2 && this.streamChat != null) {
             this.streamChat.extractRenderState(guiGraphicsExtractor, n, n2, 0.0f);
             return;
         }
-        if (streamerPage == 2 && this.streamTools != null) {
+        if (streamerPage == 3 && this.streamTools != null) {
             this.streamTools.extractRenderState(guiGraphicsExtractor, n, n2, 0.0f);
             return;
         }

@@ -327,7 +327,6 @@ extends Screen {
 
     public static void openTab(int n) {
         tab = Math.max(0, Math.min(TAB_LABELS.length - 1, n));
-        if (tab == 4) tab = 0;   // Streamer lives in Settings now
         scroll = 0;
         wlPlayer = null;
         OverviewScreen.reveal();
@@ -493,8 +492,7 @@ extends Screen {
         }
         if (n == 258) {
             int next = (tab + 1) % TAB_LABELS.length;
-            if (next == 4) next = 6;   // Streamer and General now live inside Settings
-            if (next == 5) next = 6;
+            if (next == 5) next = 6;   // General now lives inside Settings
             this.go(next == 7 ? 8 : next);   // 7 = Settings, opened from its own button
             return true;
         }
@@ -595,7 +593,7 @@ extends Screen {
                 button.setY(this.fy + 36 + 5 * n5);   // Calendar sits under Sessions
             }
             if (n6 == 4) {
-                button.visible = false;   // Streamer moved into Settings
+                button.setY(this.fy + 36 + 6 * n5);   // Streamer is last
             }
             button.setHeight(18);
             this.tabButtons.add(button);

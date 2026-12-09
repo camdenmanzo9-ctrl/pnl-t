@@ -546,19 +546,8 @@ extends Screen {
                 });
                 break;
             }
-            case 6: {   // Streamer: Balance HUD panels, Spotify and how the HUD looks
+            case 6: {   // Balance HUD look: one set for the balance box, profit tracker and rakeback
                 Panels.load();
-                this.header("Panels");
-                this.toggle("Balance box", () -> Panels.balance, bl -> { Panels.balance = bl; Panels.save(); });
-                this.toggle("Profit tracker", () -> Panels.profit, bl -> { Panels.profit = bl; Panels.save(); });
-                this.toggle("Rakeback", () -> Panels.rakeback, bl -> { Panels.rakeback = bl; Panels.save(); });
-                this.header("Spotify");
-                this.toggle("Spotify card", () -> settings.spotifyShow, bl -> { settings.spotifyShow = bl; });
-                this.toggle("Lyrics", () -> settings.spotifyLyrics, bl -> { settings.spotifyLyrics = bl; });
-                this.picker("Spotify outline", () -> { int i = Math.floorMod(Panels.spotifyBorder, Panels.BORDER_NAMES.length); return i == 0 ? "None" : Panels.BORDER_NAMES[i]; },
-                        () -> { Panels.spotifyBorder = Math.floorMod(Panels.spotifyBorder - 1, Panels.BORDER_NAMES.length); Panels.save(); },
-                        () -> { Panels.spotifyBorder = Math.floorMod(Panels.spotifyBorder + 1, Panels.BORDER_NAMES.length); Panels.save(); });
-                this.header("Balance HUD look");
                 this.picker("Transparency", () -> Panels.HUD_OPACITY_NAMES[Math.floorMod(Panels.hudOpacity, Panels.HUD_OPACITY_NAMES.length)],
                         () -> { Panels.hudOpacity = Math.floorMod(Panels.hudOpacity - 1, Panels.HUD_OPACITY_NAMES.length); Panels.save(); },
                         () -> { Panels.hudOpacity = Math.floorMod(Panels.hudOpacity + 1, Panels.HUD_OPACITY_NAMES.length); Panels.save(); });
@@ -576,46 +565,7 @@ extends Screen {
                         () -> { Panels.hudTitle = Math.floorMod(Panels.hudTitle + 1, Panels.BORDER_NAMES.length); Panels.save(); });
                 break;
             }
-            default: {   // Stream chat / Stream tools: their panel is shown in place of rows (see mountStream)
-            }
         }
-        this.mountStream();
-    }
-
-    // ---------- Stream chat / Stream tools shown inside Settings ----------
-    private StreamChatScreen streamChat;
-    private StreamToolsScreen streamTools;
-
-    private void mountStream() {
-        int x = this.wx + 130, y = this.wy + 52, w = this.ww - 140, h = this.wy + this.wh - 8 - y;
-        if (section == Section.STREAM_CHAT) {
-            if (this.streamChat == null) this.streamChat = new StreamChatScreen(this.returnScreen());
-            this.streamChat.mount(x, y, w, h);
-        } else if (section == Section.STREAM_TOOLS) {
-            if (this.streamTools == null) this.streamTools = new StreamToolsScreen(this.returnScreen());
-            this.streamTools.mount(x, y, w, h);
-        }
-    }
-
-    @Override
-    public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent e, boolean dbl) {
-        if (section == Section.STREAM_CHAT && this.streamChat != null && this.streamChat.contains(e.x(), e.y())) return this.streamChat.mouseClicked(e, dbl);
-        if (section == Section.STREAM_TOOLS && this.streamTools != null && this.streamTools.contains(e.x(), e.y())) return this.streamTools.mouseClicked(e, dbl);
-        return super.mouseClicked(e, dbl);
-    }
-
-    @Override
-    public boolean keyPressed(net.minecraft.client.input.KeyEvent e) {
-        if (section == Section.STREAM_CHAT && this.streamChat != null && this.streamChat.keyPressed(e)) return true;
-        if (section == Section.STREAM_TOOLS && this.streamTools != null && this.streamTools.keyPressed(e)) return true;
-        return super.keyPressed(e);
-    }
-
-    @Override
-    public boolean charTyped(net.minecraft.client.input.CharacterEvent e) {
-        if (section == Section.STREAM_CHAT && this.streamChat != null && this.streamChat.charTyped(e)) return true;
-        if (section == Section.STREAM_TOOLS && this.streamTools != null && this.streamTools.charTyped(e)) return true;
-        return super.charTyped(e);
     }
 
     protected void init() {
@@ -1015,14 +965,6 @@ extends Screen {
         if (section == Section.CHAT) {
             this.drawChatPreview(guiGraphicsExtractor);
         }
-        if (section == Section.STREAM_CHAT && this.streamChat != null) {
-            this.streamChat.extractRenderState(guiGraphicsExtractor, n, n2, f);
-            return;
-        }
-        if (section == Section.STREAM_TOOLS && this.streamTools != null) {
-            this.streamTools.extractRenderState(guiGraphicsExtractor, n, n2, f);
-            return;
-        }
         this.txt(guiGraphicsExtractor, "Click a color to choose, or type its hex code", n10, this.wy + this.wh - 12, -7566196);
     }
 
@@ -1033,7 +975,7 @@ extends Screen {
         int n6 = button.getWidth();
         int n7 = button.getHeight();
         boolean bl2 = SettingsScreen.over(n, n2, n4, n5, n6, n7);
-        int[] nArray = new int[]{-12894907, -14133732, -9219064, -10476969, -9886428, -14529176, -932849, -8680193, -13773633};   // General, Chat, Profit HUD, Popup alert, Pay confirm, Counters, Streamer, Stream chat, Stream tools
+        int[] nArray = new int[]{-12894907, -14133732, -9219064, -10476969, -9886428, -14529176, -932849};   // General, Chat, Profit HUD, Popup alert, Pay confirm, Counters, Balance HUD
         int n8 = n3 = Settings.S.settingsColoredTabs ? nArray[section.ordinal()] : SettingsScreen.accent();
         int n9 = Settings.S.settingsColoredTabs ? (bl ? SettingsScreen.lighten(n3, 0.18f) : (bl2 ? SettingsScreen.lighten(n3, 0.1f) : n3)) : (bl ? SettingsScreen.theme(0.44f) : (bl2 ? SettingsScreen.theme(0.34f) : SettingsScreen.theme(0.23f)));
         this.soft(guiGraphicsExtractor, n4, n5, n6, n7, n9);
@@ -1205,9 +1147,7 @@ extends Screen {
         POPUP("Popup alert", "The alert for big payments you receive"),
         PAY("Pay confirm", "The screen that asks before a big /pay (you press Enter)"),
         COUNTERS("Counters", "CPS, FPS and keyboard on screen (move them with Move boxes)"),
-        STREAMER("Streamer", "Balance HUD panels, Spotify and how the HUD looks"),
-        STREAM_CHAT("Stream chat", "Show a Twitch chat on screen"),
-        STREAM_TOOLS("Stream tools", "Text, picture and 3D text for your stream");
+        BALANCE("Balance HUD", "How the balance box, profit tracker and rakeback look");
 
         final String label;
         final String about;

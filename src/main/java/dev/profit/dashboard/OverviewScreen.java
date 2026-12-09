@@ -169,9 +169,9 @@ extends Screen {
     private static float val;
     private Button overlayEditorButton;
     private boolean revealedOnOpen = false;
-    // Streamer tab sub-pages: 0 panels, 1 stream chat, 2 stream tools (shown inside the tab, no pop-up)
+    // Streamer tab sub-pages: 0 panels, 1 HUD look, 2 Spotify, 3 stream chat, 4 stream tools (shown inside the tab, no pop-up)
     private static int streamerPage = 0;
-    private static final String[] STREAMER_PAGES = {"PANELS", "CHAT", "TOOLS"};
+    private static final String[] STREAMER_PAGES = {"PANELS", "LOOK", "SPOTIFY", "CHAT", "TOOLS"};
     private final List<Button> streamerPageButtons = new ArrayList<Button>();
     private StreamChatScreen streamChat;
     private StreamToolsScreen streamTools;
@@ -421,10 +421,10 @@ extends Screen {
         if (tab == 7 && this.embeddedSettings != null) {
             return this.embeddedSettings.charTyped(characterEvent);
         }
-        if (tab == 4 && streamerPage == 1 && this.streamChat != null && this.streamChat.charTyped(characterEvent)) {
+        if (tab == 4 && streamerPage == 3 && this.streamChat != null && this.streamChat.charTyped(characterEvent)) {
             return true;
         }
-        if (tab == 4 && streamerPage == 2 && this.streamTools != null && this.streamTools.charTyped(characterEvent)) {
+        if (tab == 4 && streamerPage == 4 && this.streamTools != null && this.streamTools.charTyped(characterEvent)) {
             return true;
         }
         return super.charTyped(characterEvent);
@@ -452,10 +452,10 @@ extends Screen {
             }
             return this.embeddedSettings.keyPressed(keyEvent);
         }
-        if (tab == 4 && streamerPage == 1 && this.streamChat != null && this.streamChat.keyPressed(keyEvent)) {
+        if (tab == 4 && streamerPage == 3 && this.streamChat != null && this.streamChat.keyPressed(keyEvent)) {
             return true;
         }
-        if (tab == 4 && streamerPage == 2 && this.streamTools != null && this.streamTools.keyPressed(keyEvent)) {
+        if (tab == 4 && streamerPage == 4 && this.streamTools != null && this.streamTools.keyPressed(keyEvent)) {
             return true;
         }
         int n = keyEvent.key();
@@ -516,7 +516,7 @@ extends Screen {
             glideAt = System.currentTimeMillis();
             glideFrom = scroll > before ? 16 : -16;
         }
-        if (tab == 1 && wlPlayer == null && playersView != 1 || tab == 4 && streamerPage == 0) {
+        if (tab == 1 && wlPlayer == null && playersView != 1 || tab == 4 && streamerPage <= 2) {
             this.rebuildWidgets();
         }
         return true;
@@ -729,18 +729,48 @@ extends Screen {
     }
 
     // Arrow color pickers in the Streamer tab: kind 3 = balance box outline, kind 4 = Balance chart color.
+    // picker kinds: 5 Spotify outline, 10-14 Balance HUD look
+    private static String[] pickNames(int kind) {
+        switch (kind) {
+            case 10: return Panels.HUD_OPACITY_NAMES;
+            case 11: return Panels.HUD_BG_NAMES;
+            case 12: return Panels.HUD_CORNER_NAMES;
+            case 13: return Panels.HUD_OUTLINE_NAMES;
+            default: return Panels.BORDER_NAMES;   // 5 Spotify outline, 14 title color
+        }
+    }
+
+    private static int pickValue(int kind) {
+        switch (kind) {
+            case 10: return Panels.hudOpacity;
+            case 11: return Panels.hudBg;
+            case 12: return Panels.hudCorners;
+            case 13: return Panels.hudOutline;
+            case 14: return Panels.hudTitle;
+            default: return Panels.spotifyBorder;
+        }
+    }
+
     private static int pickIndex(int kind) {
-        return Math.floorMod(Panels.spotifyBorder, Panels.BORDER_NAMES.length);
+        return Math.floorMod(pickValue(kind), pickNames(kind).length);
     }
 
     private static void setPick(int kind, int i) {
-        Panels.spotifyBorder = Math.floorMod(i, Panels.BORDER_NAMES.length);
+        i = Math.floorMod(i, pickNames(kind).length);
+        switch (kind) {
+            case 10: Panels.hudOpacity = i; break;
+            case 11: Panels.hudBg = i; break;
+            case 12: Panels.hudCorners = i; break;
+            case 13: Panels.hudOutline = i; break;
+            case 14: Panels.hudTitle = i; break;
+            default: Panels.spotifyBorder = i;
+        }
         Panels.save();
     }
 
     private static String pickName(int kind, int i) {
         if (i == 0 && kind == 5) return "None";
-        return Panels.BORDER_NAMES[i];
+        return pickNames(kind)[i];
     }
 
     private void onSession() {
@@ -2740,6 +2770,24 @@ extends Screen {
     private List<SRow> streamerRows() {
         Settings settings = Settings.S;
         ArrayList<SRow> arrayList = new ArrayList<SRow>();
+        if (streamerPage == 1) {   // Balance HUD look, one set for all three panels
+            arrayList.add(new SRow("TRANSPARENCY", "How see-through the panels are.", 10, null, null));
+            arrayList.add(new SRow("BACKGROUND", "Background color of the panels.", 11, null, null));
+            arrayList.add(new SRow("CORNERS", "Round or square corners.", 12, null, null));
+            arrayList.add(new SRow("OUTLINE", "Outline color, or Off.", 13, null, null));
+            arrayList.add(new SRow("TITLE COLOR", "Your name and the panel titles.", 14, null, null));
+            return arrayList;
+        }
+        if (streamerPage == 2) {   // Spotify
+            arrayList.add(new SRow("SPOTIFY", "Now Playing card. Reads the song from Spotify on this PC (no login).", 0, () -> settings.spotifyShow, bl -> {
+                settings.spotifyShow = bl;
+            }));
+            arrayList.add(new SRow("LYRICS", "Song lyrics under the Spotify card, timed from when the song starts.", 0, () -> settings.spotifyLyrics, bl -> {
+                settings.spotifyLyrics = bl;
+            }));
+            arrayList.add(new SRow("SPOTIFY OUTLINE", "Outline color of the Spotify card.", 5, null, null));
+            return arrayList;
+        }
         arrayList.add(new SRow("BALANCE BOX", "Your balance box with your name (Balance HUD mod)", 0, () -> Panels.balance, bl -> {
             Panels.balance = bl;
         }));
@@ -2749,13 +2797,6 @@ extends Screen {
         arrayList.add(new SRow("RAKEBACK", settings.rakePct + "% back once a player has lost " + Money.format(settings.rakeMin) + ". Who is close and what you owe (Balance HUD mod)", 0, () -> Panels.rakeback, bl -> {
             Panels.rakeback = bl;
         }));
-        arrayList.add(new SRow("SPOTIFY", "Now Playing card. Reads the song from Spotify on this PC (no login).", 0, () -> settings.spotifyShow, bl -> {
-            settings.spotifyShow = bl;
-        }));
-        arrayList.add(new SRow("LYRICS", "Song lyrics under the Spotify card, timed from when the song starts.", 0, () -> settings.spotifyLyrics, bl -> {
-            settings.spotifyLyrics = bl;
-        }));
-        arrayList.add(new SRow("SPOTIFY OUTLINE", "Outline color of the Spotify card.", 5, null, null));
         return arrayList;
     }
 
@@ -2773,10 +2814,10 @@ extends Screen {
     }
 
     private boolean streamerPanelClick(MouseButtonEvent e, boolean dbl) {
-        if (streamerPage == 1 && this.streamChat != null && this.streamChat.contains(e.x(), e.y())) {
+        if (streamerPage == 3 && this.streamChat != null && this.streamChat.contains(e.x(), e.y())) {
             return this.streamChat.mouseClicked(e, dbl);
         }
-        if (streamerPage == 2 && this.streamTools != null && this.streamTools.contains(e.x(), e.y())) {
+        if (streamerPage == 4 && this.streamTools != null && this.streamTools.contains(e.x(), e.y())) {
             return this.streamTools.mouseClicked(e, dbl);
         }
         return false;
@@ -2799,12 +2840,12 @@ extends Screen {
             px -= 4;
         }
         int ax = this.fx + 10, ay = this.stTop(), aw = this.fw - 20, ah = this.contentBottom() - this.stTop();
-        if (streamerPage == 1) {
+        if (streamerPage == 3) {
             if (this.streamChat == null) this.streamChat = new StreamChatScreen(this);
             this.streamChat.mount(ax, ay, aw, ah);
             return;
         }
-        if (streamerPage == 2) {
+        if (streamerPage == 4) {
             if (this.streamTools == null) this.streamTools = new StreamToolsScreen(this);
             this.streamTools.mount(ax, ay, aw, ah);
             return;
@@ -2880,16 +2921,16 @@ extends Screen {
     }
 
     private void drawStreamer(GuiGraphicsExtractor guiGraphicsExtractor, int n, int n2) {
-        String[] about = {"Turn your Balance HUD panels on or off.", "Show a Twitch chat on screen.", "Text, picture and 3D text for your stream."};
+        String[] about = {"Turn your Balance HUD panels on or off.", "How the Balance HUD panels look (all three).", "The Now Playing card.", "Show a Twitch chat on screen.", "Text, picture and 3D text for your stream."};
         this.pageTitle(guiGraphicsExtractor, "Streamer", about[streamerPage]);
         for (int i = 0; i < this.streamerPageButtons.size(); ++i) {
             this.segment(guiGraphicsExtractor, this.streamerPageButtons.get(i), STREAMER_PAGES[i], streamerPage == i, n, n2);
         }
-        if (streamerPage == 1 && this.streamChat != null) {
+        if (streamerPage == 3 && this.streamChat != null) {
             this.streamChat.extractRenderState(guiGraphicsExtractor, n, n2, 0.0f);
             return;
         }
-        if (streamerPage == 2 && this.streamTools != null) {
+        if (streamerPage == 4 && this.streamTools != null) {
             this.streamTools.extractRenderState(guiGraphicsExtractor, n, n2, 0.0f);
             return;
         }

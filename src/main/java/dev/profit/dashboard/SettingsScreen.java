@@ -546,25 +546,6 @@ extends Screen {
                 });
                 break;
             }
-            case 6: {   // Balance HUD look: one set for the balance box, profit tracker and rakeback
-                Panels.load();
-                this.picker("Transparency", () -> Panels.HUD_OPACITY_NAMES[Math.floorMod(Panels.hudOpacity, Panels.HUD_OPACITY_NAMES.length)],
-                        () -> { Panels.hudOpacity = Math.floorMod(Panels.hudOpacity - 1, Panels.HUD_OPACITY_NAMES.length); Panels.save(); },
-                        () -> { Panels.hudOpacity = Math.floorMod(Panels.hudOpacity + 1, Panels.HUD_OPACITY_NAMES.length); Panels.save(); });
-                this.picker("Background", () -> Panels.HUD_BG_NAMES[Math.floorMod(Panels.hudBg, Panels.HUD_BG_NAMES.length)],
-                        () -> { Panels.hudBg = Math.floorMod(Panels.hudBg - 1, Panels.HUD_BG_NAMES.length); Panels.save(); },
-                        () -> { Panels.hudBg = Math.floorMod(Panels.hudBg + 1, Panels.HUD_BG_NAMES.length); Panels.save(); });
-                this.picker("Corners", () -> Panels.HUD_CORNER_NAMES[Math.floorMod(Panels.hudCorners, Panels.HUD_CORNER_NAMES.length)],
-                        () -> { Panels.hudCorners = Math.floorMod(Panels.hudCorners - 1, Panels.HUD_CORNER_NAMES.length); Panels.save(); },
-                        () -> { Panels.hudCorners = Math.floorMod(Panels.hudCorners + 1, Panels.HUD_CORNER_NAMES.length); Panels.save(); });
-                this.picker("Outline", () -> Panels.HUD_OUTLINE_NAMES[Math.floorMod(Panels.hudOutline, Panels.HUD_OUTLINE_NAMES.length)],
-                        () -> { Panels.hudOutline = Math.floorMod(Panels.hudOutline - 1, Panels.HUD_OUTLINE_NAMES.length); Panels.save(); },
-                        () -> { Panels.hudOutline = Math.floorMod(Panels.hudOutline + 1, Panels.HUD_OUTLINE_NAMES.length); Panels.save(); });
-                this.picker("Title color", () -> Panels.BORDER_NAMES[Math.floorMod(Panels.hudTitle, Panels.BORDER_NAMES.length)],
-                        () -> { Panels.hudTitle = Math.floorMod(Panels.hudTitle - 1, Panels.BORDER_NAMES.length); Panels.save(); },
-                        () -> { Panels.hudTitle = Math.floorMod(Panels.hudTitle + 1, Panels.BORDER_NAMES.length); Panels.save(); });
-                break;
-            }
         }
     }
 
@@ -975,7 +956,7 @@ extends Screen {
         int n6 = button.getWidth();
         int n7 = button.getHeight();
         boolean bl2 = SettingsScreen.over(n, n2, n4, n5, n6, n7);
-        int[] nArray = new int[]{-12894907, -14133732, -9219064, -10476969, -9886428, -14529176, -932849};   // General, Chat, Profit HUD, Popup alert, Pay confirm, Counters, Balance HUD
+        int[] nArray = new int[]{-12894907, -14133732, -9219064, -10476969, -9886428, -14529176};   // General, Chat, Profit HUD, Popup alert, Pay confirm, Counters
         int n8 = n3 = Settings.S.settingsColoredTabs ? nArray[section.ordinal()] : SettingsScreen.accent();
         int n9 = Settings.S.settingsColoredTabs ? (bl ? SettingsScreen.lighten(n3, 0.18f) : (bl2 ? SettingsScreen.lighten(n3, 0.1f) : n3)) : (bl ? SettingsScreen.theme(0.44f) : (bl2 ? SettingsScreen.theme(0.34f) : SettingsScreen.theme(0.23f)));
         this.soft(guiGraphicsExtractor, n4, n5, n6, n7, n9);
@@ -1146,8 +1127,7 @@ extends Screen {
         HUD("Profit HUD", "The profit of the day box"),
         POPUP("Popup alert", "The alert for big payments you receive"),
         PAY("Pay confirm", "The screen that asks before a big /pay (you press Enter)"),
-        COUNTERS("Counters", "CPS, FPS and keyboard on screen (move them with Move boxes)"),
-        BALANCE("Balance HUD", "How the balance box, profit tracker and rakeback look");
+        COUNTERS("Counters", "CPS, FPS and keyboard on screen (move them with Move boxes)");
 
         final String label;
         final String about;

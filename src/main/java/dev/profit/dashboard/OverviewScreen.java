@@ -168,9 +168,13 @@ extends Screen {
     private static float sat;
     private static float val;
     private Button overlayEditorButton;
-    private Button streamToolsButton;
     private boolean revealedOnOpen = false;
-    private Button streamChatButton;
+    // Streamer tab sub-pages: 0 panels, 1 stream chat, 2 stream tools (shown inside the tab, no pop-up)
+    private static int streamerPage = 0;
+    private static final String[] STREAMER_PAGES = {"PANELS", "CHAT", "TOOLS"};
+    private final List<Button> streamerPageButtons = new ArrayList<Button>();
+    private StreamChatScreen streamChat;
+    private StreamToolsScreen streamTools;
 
     static {
         long[] lArray = new long[5];
@@ -222,6 +226,9 @@ extends Screen {
     public boolean mouseClicked(MouseButtonEvent mouseButtonEvent, boolean bl) {
         if (tab == 7 && this.embeddedSettings != null && this.embeddedSettings.contains(mouseButtonEvent.x(), mouseButtonEvent.y())) {
             return this.embeddedSettings.mouseClicked(mouseButtonEvent, bl);
+        }
+        if (tab == 4 && this.streamerPanelClick(mouseButtonEvent, bl)) {
+            return true;
         }
         if (tab == 8 && mouseButtonEvent.button() == 0 && this.sessionDeleteClick(mouseButtonEvent.x(), mouseButtonEvent.y())) {
             return true;
@@ -414,6 +421,12 @@ extends Screen {
         if (tab == 7 && this.embeddedSettings != null) {
             return this.embeddedSettings.charTyped(characterEvent);
         }
+        if (tab == 4 && streamerPage == 1 && this.streamChat != null && this.streamChat.charTyped(characterEvent)) {
+            return true;
+        }
+        if (tab == 4 && streamerPage == 2 && this.streamTools != null && this.streamTools.charTyped(characterEvent)) {
+            return true;
+        }
         return super.charTyped(characterEvent);
     }
 
@@ -438,6 +451,12 @@ extends Screen {
                 return true;
             }
             return this.embeddedSettings.keyPressed(keyEvent);
+        }
+        if (tab == 4 && streamerPage == 1 && this.streamChat != null && this.streamChat.keyPressed(keyEvent)) {
+            return true;
+        }
+        if (tab == 4 && streamerPage == 2 && this.streamTools != null && this.streamTools.keyPressed(keyEvent)) {
+            return true;
         }
         int n = keyEvent.key();
         if (this.bindingKey) {
@@ -497,7 +516,7 @@ extends Screen {
             glideAt = System.currentTimeMillis();
             glideFrom = scroll > before ? 16 : -16;
         }
-        if (tab == 1 && wlPlayer == null && playersView != 1 || tab == 4) {
+        if (tab == 1 && wlPlayer == null && playersView != 1 || tab == 4 && streamerPage == 0) {
             this.rebuildWidgets();
         }
         return true;
@@ -541,8 +560,7 @@ extends Screen {
         this.filterButtons.clear();
         this.viewButtons.clear();
         this.streamButtons.clear();
-        this.streamToolsButton = null;
-        this.streamChatButton = null;
+        this.streamerPageButtons.clear();
         this.sessionButton = null;
         this.loadMoreBtn = null;
         this.searchBox = null;
@@ -2744,7 +2762,7 @@ extends Screen {
     }
 
     private int stVisible() {
-        return Math.max(1, (this.contentBottom() - 38 - this.stTop() + 6) / 42);
+        return Math.max(1, (this.contentBottom() - this.stTop() + 6) / 42);
     }
 
     private static void saveAll() {
@@ -2752,7 +2770,43 @@ extends Screen {
         Settings.save();
     }
 
+    private boolean streamerPanelClick(MouseButtonEvent e, boolean dbl) {
+        if (streamerPage == 1 && this.streamChat != null && this.streamChat.contains(e.x(), e.y())) {
+            return this.streamChat.mouseClicked(e, dbl);
+        }
+        if (streamerPage == 2 && this.streamTools != null && this.streamTools.contains(e.x(), e.y())) {
+            return this.streamTools.mouseClicked(e, dbl);
+        }
+        return false;
+    }
+
     private void initStreamer() {
+        // sub-page switch, top right of the page
+        int px = this.fx + this.fw - 10;
+        for (int i = STREAMER_PAGES.length - 1; i >= 0; --i) {
+            int bw = this.wb(STREAMER_PAGES[i], 0.7f) + 18;
+            px -= bw;
+            final int idx = i;
+            this.streamerPageButtons.add(0, this.btn("", px, this.contentY() + 4, bw, () -> {
+                if (streamerPage != idx) {
+                    streamerPage = idx;
+                    scroll = 0;
+                    this.rebuildWidgets();
+                }
+            }));
+            px -= 4;
+        }
+        int ax = this.fx + 10, ay = this.stTop(), aw = this.fw - 20, ah = this.contentBottom() - this.stTop();
+        if (streamerPage == 1) {
+            if (this.streamChat == null) this.streamChat = new StreamChatScreen(this);
+            this.streamChat.mount(ax, ay, aw, ah);
+            return;
+        }
+        if (streamerPage == 2) {
+            if (this.streamTools == null) this.streamTools = new StreamToolsScreen(this);
+            this.streamTools.mount(ax, ay, aw, ah);
+            return;
+        }
         Panels.load();
         List<SRow> list = this.streamerRows();
         scroll = Math.max(0, Math.min(scroll, Math.max(0, list.size() - this.stVisible())));
@@ -2821,13 +2875,22 @@ extends Screen {
             this.streamButtons.add(buttonArray);
             ++n3;
         }
-        // Stream tools (timer, text, picture, 3D text) in the strip under the list
-        this.streamToolsButton = this.btn("", n + n2 - 12 - 60, this.contentBottom() - 26, 60, () -> this.minecraft.setScreen((Screen)new StreamToolsScreen(this)));
-        this.streamChatButton = this.btn("", n + n2 / 2 - 12 - 60, this.contentBottom() - 26, 60, () -> this.minecraft.setScreen((Screen)new StreamChatScreen(this)));
     }
 
     private void drawStreamer(GuiGraphicsExtractor guiGraphicsExtractor, int n, int n2) {
-        this.pageTitle(guiGraphicsExtractor, "Streamer", "Turn your Balance HUD panels on or off. Everything else is in Settings.");
+        String[] about = {"Turn your Balance HUD panels on or off.", "Show a Twitch chat on screen.", "Text, picture and 3D text for your stream."};
+        this.pageTitle(guiGraphicsExtractor, "Streamer", about[streamerPage]);
+        for (int i = 0; i < this.streamerPageButtons.size(); ++i) {
+            this.segment(guiGraphicsExtractor, this.streamerPageButtons.get(i), STREAMER_PAGES[i], streamerPage == i, n, n2);
+        }
+        if (streamerPage == 1 && this.streamChat != null) {
+            this.streamChat.extractRenderState(guiGraphicsExtractor, n, n2, 0.0f);
+            return;
+        }
+        if (streamerPage == 2 && this.streamTools != null) {
+            this.streamTools.extractRenderState(guiGraphicsExtractor, n, n2, 0.0f);
+            return;
+        }
         List<SRow> list = this.streamerRows();
         int n3 = this.fx + 10;
         int n4 = this.fw - 20;
@@ -2891,21 +2954,7 @@ extends Screen {
             }
             ++n5;
         }
-        this.scrollbar(guiGraphicsExtractor, n3 + n4 + 3, this.stTop(), this.contentBottom() - 38 - this.stTop(), this.stVisible(), list.size());
-        guiGraphicsExtractor.fill(n3, this.contentBottom() - 35, n3 + n4, this.contentBottom() - 34, -1723643301);
-        if (this.streamToolsButton != null && this.streamChatButton != null) {
-            int ty = this.contentBottom() - 26;
-            int half = n4 / 2;
-            // left half: stream chat
-            this.caps(guiGraphicsExtractor, "STREAM CHAT", n3 + 12, ty + 1, -1);
-            this.text(guiGraphicsExtractor, this.fitText("Twitch chat on screen.", half - 100 - this.capsW("STREAM CHAT"), 0.7f, false), n3 + 18 + this.capsW("STREAM CHAT"), ty + 2, -9538685, 0.7f, false);
-            this.segment(guiGraphicsExtractor, this.streamChatButton, "OPEN", true, n, n2);
-            guiGraphicsExtractor.fill(n3 + half, ty - 4, n3 + half + 1, ty + 18, -1723643301);
-            // right half: stream tools
-            this.caps(guiGraphicsExtractor, "STREAM TOOLS", n3 + half + 12, ty + 1, -1);
-            this.text(guiGraphicsExtractor, this.fitText("Text, picture, 3D text.", half - 100 - this.capsW("STREAM TOOLS"), 0.7f, false), n3 + half + 18 + this.capsW("STREAM TOOLS"), ty + 2, -9538685, 0.7f, false);
-            this.segment(guiGraphicsExtractor, this.streamToolsButton, "OPEN", true, n, n2);
-        }
+        this.scrollbar(guiGraphicsExtractor, n3 + n4 + 3, this.stTop(), this.contentBottom() - this.stTop(), this.stVisible(), list.size());
     }
 
     /** Round on/off switch: accent with the knob on the right = on, gray with the knob on the left = off. */

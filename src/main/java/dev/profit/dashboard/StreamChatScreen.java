@@ -21,6 +21,18 @@ final class StreamChatScreen extends Screen {
     private boolean typing = false;
     private String note = "";
 
+    private int[] mountAt;   // set when shown inside the dashboard's Streamer tab
+
+    /** Show this panel inside the dashboard at x, y, w, h instead of as its own screen. */
+    void mount(int x, int y, int w, int h) { this.mountAt = new int[]{x, y, w, h}; }
+
+    boolean contains(double x, double y) {
+        return mountAt != null && x >= mountAt[0] && x < mountAt[0] + mountAt[2] && y >= mountAt[1] && y < mountAt[1] + mountAt[3];
+    }
+
+    /** Where sub-screens (move and resize) go back to. */
+    private Screen self() { return mountAt != null ? back : this; }
+
     private record Hit(int x, int y, int w, int h, Runnable run) { }
     private final List<Hit> hits = new ArrayList<>();
 
@@ -89,14 +101,18 @@ final class StreamChatScreen extends Screen {
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float f) {
-        super.extractRenderState(g, mouseX, mouseY, f);
+        if (mountAt == null) super.extractRenderState(g, mouseX, mouseY, f);
         mx = mouseX;
         my = mouseY;
         hits.clear();
-        pw = Math.min(500, this.width - 30);
-        ph = Math.min(280, this.height - 30);
-        px = (this.width - pw) / 2;
-        py = (this.height - ph) / 2;
+        if (mountAt != null) {
+            px = mountAt[0]; py = mountAt[1]; pw = mountAt[2]; ph = mountAt[3];
+        } else {
+            pw = Math.min(500, this.width - 30);
+            ph = Math.min(280, this.height - 30);
+            px = (this.width - pw) / 2;
+            py = (this.height - ph) / 2;
+        }
         box(g, px, py, pw, ph, BG, BORDER);
         int accent = OverviewScreen.accentColor();
         int lw = Math.round((pw - 36) * 0.46f);
@@ -145,8 +161,8 @@ final class StreamChatScreen extends Screen {
         caps(g, "ON SCREEN", x, oy, -1);
         text(g, "Show chat on screen", x, oy + 18, SUB, 0.74f, false);
         toggle(g, x + lw - 36, oy + 14, Settings.S.chatOnScreen, () -> { Settings.S.chatOnScreen = !Settings.S.chatOnScreen; Settings.save(); });
-        button(g, "MOVE AND RESIZE", x, oy + 36, 120, 16, false, () -> this.minecraft.setScreen(new OverlayEditorScreen(this)));
-        button(g, "DONE", px + pw - 12 - 70, oy + 36, 70, 16, true, this::onClose);
+        button(g, "MOVE AND RESIZE", x, oy + 36, 120, 16, false, () -> this.minecraft.setScreen(new OverlayEditorScreen(self())));
+        if (mountAt == null) button(g, "DONE", px + pw - 12 - 70, oy + 36, 70, 16, true, this::onClose);
 
         // chat preview
         int rx = x + lw + 12, rw = px + pw - 12 - rx;
@@ -176,6 +192,7 @@ final class StreamChatScreen extends Screen {
 
     @Override
     public boolean mouseClicked(MouseButtonEvent e, boolean dbl) {
+        if (mountAt != null && (e.button() != 0 || !contains(e.x(), e.y()))) return false;
         if (e.button() != 0) return super.mouseClicked(e, dbl);
         List<Hit> list = new ArrayList<>(hits);
         for (int i = list.size() - 1; i >= 0; i--) {
@@ -206,13 +223,14 @@ final class StreamChatScreen extends Screen {
             }
             return true;
         }
+        if (mountAt != null) return false;
         if (key == 256) { onClose(); return true; }
         return super.keyPressed(e);
     }
 
     @Override
     public boolean charTyped(CharacterEvent e) {
-        if (!typing) return super.charTyped(e);
+        if (!typing) return mountAt != null ? false : super.charTyped(e);
         for (char c : Character.toString(e.codepoint()).toCharArray()) type(c);
         return true;
     }

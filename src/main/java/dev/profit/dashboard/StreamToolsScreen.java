@@ -26,6 +26,18 @@ final class StreamToolsScreen extends Screen {
     private int px, py, pw, ph, mx, my;
     private String armed = "";
 
+    private int[] mountAt;   // set when shown inside the dashboard's Streamer tab
+
+    /** Show this panel inside the dashboard at x, y, w, h instead of as its own screen. */
+    void mount(int x, int y, int w, int h) { this.mountAt = new int[]{x, y, w, h}; }
+
+    boolean contains(double x, double y) {
+        return mountAt != null && x >= mountAt[0] && x < mountAt[0] + mountAt[2] && y >= mountAt[1] && y < mountAt[1] + mountAt[3];
+    }
+
+    /** Where sub-screens (move and resize) go back to. */
+    private Screen self() { return mountAt != null ? back : this; }
+
     private record Hit(int x, int y, int w, int h, Runnable run) { }
     private final List<Hit> hits = new ArrayList<>();
 
@@ -157,14 +169,18 @@ final class StreamToolsScreen extends Screen {
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float f) {
-        super.extractRenderState(g, mouseX, mouseY, f);
+        if (mountAt == null) super.extractRenderState(g, mouseX, mouseY, f);
         mx = mouseX;
         my = mouseY;
         hits.clear();
-        pw = Math.min(470, this.width - 30);
-        ph = Math.min(290, this.height - 30);
-        px = (this.width - pw) / 2;
-        py = (this.height - ph) / 2;
+        if (mountAt != null) {
+            px = mountAt[0]; py = mountAt[1]; pw = mountAt[2]; ph = mountAt[3];
+        } else {
+            pw = Math.min(470, this.width - 30);
+            ph = Math.min(290, this.height - 30);
+            px = (this.width - pw) / 2;
+            py = (this.height - ph) / 2;
+        }
         box(g, px, py, pw, ph, BG, BORDER);
         text(g, "Stream tools", px + 12, py + 10, -1, 1.1f, true);
         text(g, "Only you and your stream see these. Nothing is sent to the server.", px + 12, py + 25, MUTED, 0.66f, false);
@@ -193,8 +209,8 @@ final class StreamToolsScreen extends Screen {
         // bottom bar
         int by = py + ph - 26;
         g.fill(px + 12, by - 6, px + pw - 12, by - 5, BORDER);
-        if (page != 2) button(g, "MOVE AND RESIZE", px + 12, by, 120, 16, false, -1, () -> this.minecraft.setScreen(new StreamToolsHud.EditScreen(this)));
-        button(g, "DONE", px + pw - 12 - 70, by, 70, 16, true, -1, this::onClose);
+        if (page != 2) button(g, "MOVE AND RESIZE", px + 12, by, 120, 16, false, -1, () -> this.minecraft.setScreen(new StreamToolsHud.EditScreen(self())));
+        if (mountAt == null) button(g, "DONE", px + pw - 12 - 70, by, 70, 16, true, -1, this::onClose);
     }
 
     private void textPage(GuiGraphicsExtractor g, int x, int y, int cw) {
@@ -321,6 +337,7 @@ final class StreamToolsScreen extends Screen {
 
     @Override
     public boolean mouseClicked(MouseButtonEvent e, boolean dbl) {
+        if (mountAt != null && (e.button() != 0 || !contains(e.x(), e.y()))) return false;
         if (e.button() != 0) return super.mouseClicked(e, dbl);
         List<Hit> list = new ArrayList<>(hits);
         for (int i = list.size() - 1; i >= 0; i--) {
@@ -358,13 +375,14 @@ final class StreamToolsScreen extends Screen {
             }
             return true;
         }
+        if (mountAt != null) return false;
         if (key == 256) { onClose(); return true; }
         return super.keyPressed(e);
     }
 
     @Override
     public boolean charTyped(CharacterEvent e) {
-        if (focused == null) return super.charTyped(e);
+        if (focused == null) return mountAt != null ? false : super.charTyped(e);
         for (char c : Character.toString(e.codepoint()).toCharArray()) type(focused, c);
         return true;
     }

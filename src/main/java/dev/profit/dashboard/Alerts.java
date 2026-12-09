@@ -102,13 +102,6 @@ public final class Alerts {
         return n2 << 24 | n & 0xFFFFFF;
     }
 
-    private static void outline(GuiGraphicsExtractor guiGraphicsExtractor, int n, int n2, int n3, int n4, int n5) {
-        guiGraphicsExtractor.fill(n, n2, n + n3, n2 + 1, n5);
-        guiGraphicsExtractor.fill(n, n2 + n4 - 1, n + n3, n2 + n4, n5);
-        guiGraphicsExtractor.fill(n, n2, n + 1, n2 + n4, n5);
-        guiGraphicsExtractor.fill(n + n3 - 1, n2, n + n3, n2 + n4, n5);
-    }
-
     private static void renderProfitBox(GuiGraphicsExtractor guiGraphicsExtractor, Font font, Minecraft minecraft) {
         DailyProfitHud.draw(guiGraphicsExtractor, minecraft);
     }

@@ -88,12 +88,6 @@ final class CalendarPage {
         }
     }
 
-    private static int capsW(Font f, String s) {
-        int w = 0;
-        for (char ch : s.toCharArray()) w += width(f, String.valueOf(ch), 0.76f, true);
-        return w;
-    }
-
     /** level -4..-1 red, 1..4 green. */
     private static int shade(int level) {
         if (level == 0) return EMPTY;

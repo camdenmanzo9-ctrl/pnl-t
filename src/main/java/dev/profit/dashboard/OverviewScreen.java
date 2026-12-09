@@ -309,10 +309,6 @@ extends Screen {
         return l == 0L ? 0L : this.now() - l;
     }
 
-    private static Component c(String string, boolean bl) {
-        return Component.literal((String)string).withStyle(bl ? INTER_BOLD : INTER);
-    }
-
     private void text(GuiGraphicsExtractor guiGraphicsExtractor, String string, int n, int n2, int n3, float f, boolean bl) {
         Fonts.draw(guiGraphicsExtractor, this.font, string, n, n2, n3, f * 1.25f, bl);
     }
@@ -632,7 +628,7 @@ extends Screen {
         } else if (tab == 4) {
             this.initStreamer();
         } else if (tab == 5) {
-            this.initGeneral();
+            // General lives in Settings now (this tab is hidden)
         } else if (tab == 7) {
             this.embeddedSettings = new SettingsScreen(this);
             n9 = Math.min(520, this.fw - 20);
@@ -681,13 +677,6 @@ extends Screen {
     private static String pickName(int kind, int i) {
         if (i == 0 && kind == 5) return "None";
         return Panels.BORDER_NAMES[i];
-    }
-
-    private void initGeneral() {
-    }
-
-    private void drawGeneral(GuiGraphicsExtractor guiGraphicsExtractor, int n, int n2) {
-        this.pageTitle(guiGraphicsExtractor, "General", "Dashboard appearance and performance");
     }
 
     private void onSession() {
@@ -894,10 +883,6 @@ extends Screen {
             }
             case 4: {
                 this.drawStreamer(guiGraphicsExtractor, n, n2);
-                break;
-            }
-            case 5: {
-                this.drawGeneral(guiGraphicsExtractor, n, n2);
                 break;
             }
             case 7: {

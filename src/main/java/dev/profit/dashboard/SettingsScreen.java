@@ -931,14 +931,15 @@ extends Screen {
         int n5 = 20;
         int n6 = row.y + (int)((1.0f - f) * (Settings.S.slowSlideDown ? -10.0f : -6.0f));
         boolean bl = SettingsScreen.over(n, n2, row.x, row.y, n4, n5);
+        float hv = OverviewScreen.hoverAmount(row, bl);   // hover fades in/out instead of snapping
         int n7 = n6 + (n5 - 8) / 2;
         if (row.kind == Kind.ACTION) {
-            this.soft(guiGraphicsExtractor, n3, n6, n4, n5, SettingsScreen.alpha(bl ? SettingsScreen.theme(0.34f) : SettingsScreen.theme(0.23f), f));
+            this.soft(guiGraphicsExtractor, n3, n6, n4, n5, SettingsScreen.alpha(OverviewScreen.mixColor(SettingsScreen.theme(0.23f), SettingsScreen.theme(0.34f), hv), f));
             this.txt(guiGraphicsExtractor, row.label, n3 + (n4 - this.textWidth(row.label)) / 2, n7, SettingsScreen.alpha(-4934476, f));
             return;
         }
         if (row.kind == Kind.TEXT) {
-            this.soft(guiGraphicsExtractor, n3, n6, n4, n5, SettingsScreen.alpha(bl ? -13618627 : -14342351, f));
+            this.soft(guiGraphicsExtractor, n3, n6, n4, n5, SettingsScreen.alpha(OverviewScreen.mixColor(-14342351, -13618627, hv), f));
             this.txt(guiGraphicsExtractor, row.label, n3 + 8, n7, SettingsScreen.alpha(-986896, f));
             int n8 = n3 + 72;
             int n9 = n4 - 80;
@@ -947,7 +948,7 @@ extends Screen {
             row.box.extractRenderState(guiGraphicsExtractor, n, n2, 0.0f);
             return;
         }
-        this.soft(guiGraphicsExtractor, n3, n6, n4, n5, SettingsScreen.alpha(bl ? -13618627 : -14342351, f));
+        this.soft(guiGraphicsExtractor, n3, n6, n4, n5, SettingsScreen.alpha(OverviewScreen.mixColor(-14342351, -13618627, hv), f));
         switch (row.kind.ordinal()) {
             case 0: {
                 this.txt(guiGraphicsExtractor, row.label, n3 + 8, n7, SettingsScreen.alpha(-986896, f));

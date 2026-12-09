@@ -251,6 +251,38 @@ extends Screen {
         PURPLE_LIGHT = i == 0 ? -7570714 : OverviewScreen.mixColor(PURPLE, -1, 0.3f);
     }
 
+    // ---------- one button style, with soft hover fades ----------
+
+    private static final Map<Object, double[]> HOVER = new java.util.WeakHashMap<Object, double[]>();
+
+    /** 0..1: how "hovered" this button looks right now; fades in/out over ~120 ms instead of snapping. */
+    static float hoverAmount(Object key, boolean over) {
+        long now = System.currentTimeMillis();
+        double[] v = HOVER.get(key);
+        if (v == null) {
+            v = new double[]{over ? 1.0 : 0.0, (double)now};
+            HOVER.put(key, v);
+        }
+        double step = Math.min(1.0, ((double)now - v[1]) / 120.0);
+        v[1] = now;
+        v[0] = over ? Math.min(1.0, v[0] + step) : Math.max(0.0, v[0] - step);
+        double t = v[0];
+        return (float)(t * t * (3.0 - 2.0 * t));
+    }
+
+    /** The one button look: dark with a thin border; hover glows toward the accent; selected = accent. */
+    private static void styledButton(GuiGraphicsExtractor g, int x, int y, int w, int h, boolean selected, float hover) {
+        if (selected) {
+            OverviewScreen.round(g, x, y, w, h, 3, PURPLE);
+            OverviewScreen.caneStripes(g, x + 1, y + 1, w - 2, h - 2);
+            return;
+        }
+        int edge = OverviewScreen.mixColor(-14934485, PURPLE, hover);
+        int fill = OverviewScreen.mixColor(-16053742, OverviewScreen.mixColor(-15526625, PURPLE, 0.3f), hover);
+        OverviewScreen.round(g, x, y, w, h, 3, edge);
+        OverviewScreen.round(g, x + 1, y + 1, w - 2, h - 2, 2, fill);
+    }
+
     static boolean christmasAccent() {
         return Math.floorMod(Settings.S.dashAccent, ACCENTS.length) == ACCENTS.length - 1;
     }
@@ -695,16 +727,37 @@ extends Screen {
         this.rebuildWidgets();
     }
 
+    private static long previewRefreshedAt = 0L;
+    private static List<PaymentLedger.Entry> wlCache = null;
+    private static String wlCacheKey = "";
+    private static long wlCacheAt = 0L;
+
     private PreviewPlayer preview() {
         if (previewPlayer == null || previewLevel != this.minecraft.level) {
             previewPlayer = new PreviewPlayer(this.minecraft.level, this.minecraft.player.getGameProfile());
             previewLevel = this.minecraft.level;
         }
-        previewPlayer.refreshParts();
+        long now = System.currentTimeMillis();
+        if (now - previewRefreshedAt > 1000L) {   // skin layers only need checking about once a second
+            previewRefreshedAt = now;
+            previewPlayer.refreshParts();
+        }
         return previewPlayer;
     }
 
+    /** The player list, rebuilt at most 4 times a second (it was being sorted every frame). */
     private List<PaymentLedger.Entry> winLossList() {
+        String key = search + "|" + playersView;
+        long now = System.currentTimeMillis();
+        if (wlCache == null || !key.equals(wlCacheKey) || now - wlCacheAt > 250L) {
+            wlCache = this.buildWinLossList();
+            wlCacheKey = key;
+            wlCacheAt = now;
+        }
+        return wlCache;
+    }
+
+    private List<PaymentLedger.Entry> buildWinLossList() {
         ArrayList<PaymentLedger.Entry> arrayList = new ArrayList<PaymentLedger.Entry>();
         String string = search.trim().toLowerCase(Locale.US);
         for (PaymentLedger.Entry entry : PaymentLedger.entries(false)) {
@@ -964,13 +1017,14 @@ extends Screen {
         int n6 = button.getWidth();
         int n7 = button.getHeight();
         boolean bl2 = OverviewScreen.over(button, n2, n3);
+        float hv = OverviewScreen.hoverAmount(button, bl2);
         if (bl) {
             OverviewScreen.round(guiGraphicsExtractor, n4, n5, n6, n7, 3, OverviewScreen.mixColor(-15526625, PURPLE, 0.22f));
             guiGraphicsExtractor.fill(n4, n5 + 2, n4 + 2, n5 + n7 - 2, PURPLE);
-        } else if (bl2) {
-            OverviewScreen.round(guiGraphicsExtractor, n4, n5, n6, n7, 3, OverviewScreen.mixColor(-15526625, PURPLE, 0.1f));
+        } else if (hv > 0.01f) {
+            OverviewScreen.round(guiGraphicsExtractor, n4, n5, n6, n7, 3, OverviewScreen.mixColor(-15526625, PURPLE, 0.1f * hv));
         }
-        int n8 = bl ? -1 : (bl2 ? -1 : -7696482);
+        int n8 = bl ? -1 : OverviewScreen.mixColor(-7696482, -1, hv);
         OverviewScreen.sideIcon(guiGraphicsExtractor, n, n4 + 8, n5 + n7 / 2, bl ? PURPLE_LIGHT : n8);
         this.text(guiGraphicsExtractor, string, n4 + 22, n5 + (n7 - 7) / 2, n8, 0.8f, bl);
     }
@@ -1048,8 +1102,7 @@ extends Screen {
             Button button = this.rangeButtons.get(n3);
             bl = n3 == range;
             this.cover(guiGraphicsExtractor, button, -15526625);
-            OverviewScreen.round(guiGraphicsExtractor, button.getX(), button.getY(), button.getWidth(), button.getHeight(), 2, bl ? PURPLE : (OverviewScreen.over(button, n, n2) ? OverviewScreen.mixColor(-15526625, PURPLE, 0.35f) : -15526625));
-            if (bl) OverviewScreen.caneStripes(guiGraphicsExtractor, button.getX() + 1, button.getY() + 1, button.getWidth() - 2, button.getHeight() - 2);
+            OverviewScreen.styledButton(guiGraphicsExtractor, button.getX(), button.getY(), button.getWidth(), button.getHeight(), bl, OverviewScreen.hoverAmount(button, OverviewScreen.over(button, n, n2)));
             String string = button.getMessage().getString();
             this.text(guiGraphicsExtractor, string, button.getX() + (button.getWidth() - this.wb(string, 0.7f)) / 2, button.getY() + (button.getHeight() - 7) / 2, bl ? OverviewScreen.onAccent() : -7696482, 0.7f, true);
             ++n3;
@@ -1799,15 +1852,14 @@ extends Screen {
         int n4 = button.getY();
         int n5 = button.getWidth();
         int n6 = button.getHeight();
-        boolean bl2 = OverviewScreen.over(button, n, n2);
+        float hv = OverviewScreen.hoverAmount(button, OverviewScreen.over(button, n, n2));
         this.cover(guiGraphicsExtractor, button, -15526625);
-        OverviewScreen.round(guiGraphicsExtractor, n3, n4, n5, n6, 3, bl ? PURPLE : (bl2 ? OverviewScreen.mixColor(-15526625, PURPLE, 0.45f) : OverviewScreen.mixColor(-15526625, PURPLE, 0.25f)));
-        if (bl) OverviewScreen.caneStripes(guiGraphicsExtractor, n3 + 1, n4 + 1, n5 - 2, n6 - 2);
+        OverviewScreen.styledButton(guiGraphicsExtractor, n3, n4, n5, n6, bl, hv);
         String string = button.getMessage().getString();
-        this.text(guiGraphicsExtractor, string, n3 + (n5 - this.wb(string, f)) / 2, n4 + (n6 - Math.round(9.0f * f)) / 2, bl ? OverviewScreen.onAccent() : (bl2 ? -1 : -7696482), f, true);
+        this.text(guiGraphicsExtractor, string, n3 + (n5 - this.wb(string, f)) / 2, n4 + (n6 - Math.round(9.0f * f)) / 2, bl ? OverviewScreen.onAccent() : OverviewScreen.mixColor(-7696482, -1, hv), f, true);
     }
 
-    private static int mixColor(int n, int n2, float f) {
+    static int mixColor(int n, int n2, float f) {
         f = Math.max(0.0f, Math.min(1.0f, f));
         int n3 = (int)((float)(n >> 16 & 0xFF) + (float)((n2 >> 16 & 0xFF) - (n >> 16 & 0xFF)) * f);
         int n4 = (int)((float)(n >> 8 & 0xFF) + (float)((n2 >> 8 & 0xFF) - (n >> 8 & 0xFF)) * f);
@@ -2851,18 +2903,17 @@ extends Screen {
         int n4 = button.getY();
         int n5 = button.getWidth();
         int n6 = button.getHeight();
-        boolean bl2 = OverviewScreen.over(button, n, n2);
-        guiGraphicsExtractor.fill(n3, n4, n3 + n5, n4 + n6, bl ? PURPLE : (bl2 ? OverviewScreen.mixColor(-15526625, PURPLE, 0.3f) : -16053742));
-        if (bl) OverviewScreen.caneStripes(guiGraphicsExtractor, n3, n4, n5, n6);
-        this.text(guiGraphicsExtractor, string, n3 + (n5 - this.wb(string, 0.7f)) / 2, n4 + (n6 - 7) / 2, bl ? OverviewScreen.onAccent() : -7696482, 0.7f, true);
+        float hv = OverviewScreen.hoverAmount(button, OverviewScreen.over(button, n, n2));
+        OverviewScreen.styledButton(guiGraphicsExtractor, n3, n4, n5, n6, bl, hv);
+        this.text(guiGraphicsExtractor, string, n3 + (n5 - this.wb(string, 0.7f)) / 2, n4 + (n6 - 7) / 2, bl ? OverviewScreen.onAccent() : OverviewScreen.mixColor(-7696482, -1, hv), 0.7f, true);
     }
 
     private void arrowBox(GuiGraphicsExtractor guiGraphicsExtractor, Button button, boolean bl, int n, int n2) {
         int n3 = button.getX();
         int n4 = button.getY();
-        boolean bl2 = OverviewScreen.over(button, n, n2);
-        this.box(guiGraphicsExtractor, n3, n4, 16, 16, bl2 ? OverviewScreen.mixColor(-15526625, PURPLE, 0.3f) : -16053742, bl2 ? PURPLE : -14934485);
-        int n5 = bl2 ? -1 : -7696482;
+        float hv = OverviewScreen.hoverAmount(button, OverviewScreen.over(button, n, n2));
+        OverviewScreen.styledButton(guiGraphicsExtractor, n3, n4, 16, 16, false, hv);
+        int n5 = OverviewScreen.mixColor(-7696482, -1, hv);
         int n6 = n3 + 8;
         int n7 = n4 + 8;
         int n8 = 0;

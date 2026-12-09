@@ -480,8 +480,23 @@ extends Screen {
         return super.keyPressed(keyEvent);
     }
 
+    // smooth scrolling: rows glide the last few pixels into place instead of jumping
+    private static long glideAt = 0L;
+    private static int glideFrom = 0;
+
+    static int glideY() {
+        float t = Math.min(1.0f, (float)(System.currentTimeMillis() - glideAt) / 170.0f);
+        float k = 1.0f - t;
+        return Math.round((float)glideFrom * k * k * k);
+    }
+
     public boolean mouseScrolled(double d, double d2, double d3, double d4) {
+        int before = scroll;
         scroll = Math.max(0, scroll - (int)Math.signum(d4) * 3);
+        if (scroll != before) {
+            glideAt = System.currentTimeMillis();
+            glideFrom = scroll > before ? 16 : -16;
+        }
         if (tab == 1 && wlPlayer == null && playersView != 1 || tab == 4) {
             this.rebuildWidgets();
         }
@@ -2421,11 +2436,12 @@ extends Screen {
         int n19 = Math.max(1, (n7 + n8 - 4 - n18) / n17);
         scroll = Math.max(0, Math.min(scroll, Math.max(0, list.size() - n19)));
         int n20 = 0;
-        while (n20 < n19 && scroll + n20 < list.size()) {
+        guiGraphicsExtractor.enableScissor(n10, n18 - 4, n10 + n9, n7 + n8 - 2);   // keep gliding rows inside the list
+                while (n20 < n19 && scroll + n20 < list.size()) {
             boolean bl;
             int n21 = scroll + n20;
             PaymentLedger.Entry entry = list.get(n21);
-            int n22 = n18 + n20 * n17;
+            int n22 = n18 + n20 * n17 + OverviewScreen.glideY();
             boolean bl2 = bl = n >= n10 + 4 && n < n10 + n9 - 8 && n2 >= n22 - 3 && n2 < n22 + n17 - 3;
             if (bl) {
                 guiGraphicsExtractor.fill(n10 + 4, n22 - 3, n10 + n9 - 8, n22 + n17 - 3, -14541514);
@@ -2447,6 +2463,7 @@ extends Screen {
             this.text(guiGraphicsExtractor, string, n15 - this.wb(string, 0.8f), n22, l4 > 0L ? -13710223 : (l4 < 0L ? -41385 : -7696482), 0.8f, true);
             ++n20;
         }
+        guiGraphicsExtractor.disableScissor();
         if (list.isEmpty()) {
             this.text(guiGraphicsExtractor, "No players yet", n12, n18, -9538685, 0.85f, false);
         } else {
@@ -2654,11 +2671,12 @@ extends Screen {
         int n20 = Math.max(1, (n19 - 4 - n18) / 20);
         scroll = Math.max(0, Math.min(scroll, Math.max(0, n17 - n20)));
         int n21 = 0;
-        while (n21 < n20 && scroll + n21 < n17) {
+        guiGraphicsExtractor.enableScissor(nArray[0], n18 - 5, nArray[0] + nArray[2], n19);   // keep gliding rows inside the list
+                while (n21 < n20 && scroll + n21 < n17) {
             boolean bl;
             PaymentLedger.Payment payment = list2.get(scroll + n21);
             boolean bl2 = payment.paidYou > 0L;
-            int n22 = n18 + n21 * 20;
+            int n22 = n18 + n21 * 20 + OverviewScreen.glideY();
             boolean bl3 = bl = n >= nArray[0] + 4 && n < nArray[0] + nArray[2] - 8 && n2 >= n22 - 4 && n2 < n22 + 20 - 4;
             if (bl) {
                 guiGraphicsExtractor.fill(nArray[0] + 4, n22 - 4, nArray[0] + nArray[2] - 8, n22 + 20 - 4, 0x14FFFFFF);
@@ -2683,6 +2701,7 @@ extends Screen {
             this.text(guiGraphicsExtractor, string3, n14 - this.w(string3, 0.72f), n22 + 2, -7696482, 0.72f, false);
             ++n21;
         }
+        guiGraphicsExtractor.disableScissor();
         if (n16 == 0) {
             this.text(guiGraphicsExtractor, (String)(paySearch.isBlank() ? "No payments in this range" : "No payments match \"" + paySearch.trim() + "\""), n11, n18 + 2, -9538685, 0.85f, false);
         }

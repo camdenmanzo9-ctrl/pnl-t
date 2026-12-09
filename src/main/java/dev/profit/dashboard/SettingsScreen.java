@@ -166,6 +166,15 @@ extends Screen {
         return row;
     }
 
+    /** A small heading that starts a new group of settings (full width). */
+    private Row header(String string) {
+        Row row = new Row();
+        row.kind = Kind.HEADER;
+        row.label = string;
+        this.rows.add(row);
+        return row;
+    }
+
     private Row action(String string, Runnable runnable) {
         Row row = new Row();
         row.kind = Kind.ACTION;
@@ -212,6 +221,7 @@ extends Screen {
         Settings settings = Settings.S;
         switch (section.ordinal()) {
             case 0: {
+                this.header("Colors");
                 this.picker("Accent color", () -> OverviewScreen.ACCENT_NAMES[Math.floorMod(settings.dashAccent, OverviewScreen.ACCENT_NAMES.length)], () -> {
                     settings.dashAccent = Math.floorMod(settings.dashAccent - 1, OverviewScreen.ACCENT_NAMES.length);
                 }, () -> {
@@ -222,23 +232,18 @@ extends Screen {
                 }, () -> {
                     settings.dashTheme = Math.floorMod(settings.dashTheme + 1, Scenes.THEMES.length);
                 });
-                this.picker("Background", () -> settings.settingsAnimatedBackground ? "Animated" : (settings.bgGradient ? "Gradient" : "Solid"), () -> SettingsScreen.cycleBackground(-1), () -> SettingsScreen.cycleBackground(1));
-                this.toggle("Black backdrop", () -> settings.settingsBlackBackdrop, bl -> {
-                    boolean bl2 = settings.settingsBlackBackdrop = bl.booleanValue();
-                });
-                this.toggle("Colored tabs", () -> settings.settingsColoredTabs, bl -> {
-                    boolean bl2 = settings.settingsColoredTabs = bl.booleanValue();
-                });
-                this.toggle("Rainbow header", () -> settings.settingsRainbowHeader, bl -> {
-                    boolean bl2 = settings.settingsRainbowHeader = bl.booleanValue();
-                });
                 this.picker("Color preset", () -> SettingsScreen.presetIndex() < 0 ? "Custom" : THEME_NAMES[SettingsScreen.presetIndex()], () -> SettingsScreen.cyclePreset(-1), () -> SettingsScreen.cyclePreset(1));
+                this.color("Theme color", () -> settings.settingsThemeAccent, n -> {
+                    settings.settingsThemeAccent = n & 0xFFFFFF;
+                }, false);
                 this.color("Top tint", () -> settings.bgTop, n -> {
                     settings.bgTop = n;
                 }, true);
                 this.color("Bottom tint", () -> settings.bgBottom, n -> {
                     settings.bgBottom = n;
                 }, true);
+                this.header("Background");
+                this.picker("Background", () -> settings.settingsAnimatedBackground ? "Animated" : (settings.bgGradient ? "Gradient" : "Solid"), () -> SettingsScreen.cycleBackground(-1), () -> SettingsScreen.cycleBackground(1));
                 this.stepper("Opacity", () -> settings.bgOpacity + "%", () -> {
                     settings.bgOpacity = SettingsScreen.clampI(settings.bgOpacity - 5, 30, 100);
                 }, () -> {
@@ -254,6 +259,16 @@ extends Screen {
                 }, () -> {
                     settings.dimGame = SettingsScreen.clampI(settings.dimGame + 5, 0, 95);
                 });
+                this.toggle("Black backdrop", () -> settings.settingsBlackBackdrop, bl -> {
+                    boolean bl2 = settings.settingsBlackBackdrop = bl.booleanValue();
+                });
+                this.toggle("Rainbow header", () -> settings.settingsRainbowHeader, bl -> {
+                    boolean bl2 = settings.settingsRainbowHeader = bl.booleanValue();
+                });
+                this.toggle("Colored tabs", () -> settings.settingsColoredTabs, bl -> {
+                    boolean bl2 = settings.settingsColoredTabs = bl.booleanValue();
+                });
+                this.header("Other");
                 this.toggle("Skin faces", () -> settings.skinFaces, bl -> {
                     settings.skinFaces = bl;
                 });
@@ -264,17 +279,18 @@ extends Screen {
                     Settings.resetAll();
                     this.rebuildWidgets();
                 });
-                this.color("Theme color", () -> settings.settingsThemeAccent, n -> {
-                    settings.settingsThemeAccent = n & 0xFFFFFF;
-                }, false);
                 break;
             }
             case 1: {
+                this.header("Chat colors");
                 this.toggle("Chat colors", () -> settings.chatColors, bl -> {
                     settings.chatColors = bl;
                 });
-                this.toggle("Count tax in profit", () -> settings.countTax, bl -> {
-                    settings.countTax = bl;
+                this.toggle("Bold names", () -> settings.boldNames, bl -> {
+                    settings.boldNames = bl;
+                });
+                this.toggle("Bold amounts", () -> settings.boldAmounts, bl -> {
+                    settings.boldAmounts = bl;
                 });
                 this.color("Name", () -> settings.nameColor, n -> {
                     settings.nameColor = n;
@@ -285,23 +301,21 @@ extends Screen {
                 this.color("Sent $", () -> settings.sentColor, n -> {
                     settings.sentColor = n;
                 }, false);
-                this.color("Tax text", () -> settings.taxColor, n -> {
-                    settings.taxColor = n;
-                }, false);
-                this.toggle("Color the tax", () -> settings.colorTax, bl -> {
-                    settings.colorTax = bl;
-                });
-                this.toggle("Bold names", () -> settings.boldNames, bl -> {
-                    settings.boldNames = bl;
-                });
-                this.toggle("Bold amounts", () -> settings.boldAmounts, bl -> {
-                    settings.boldAmounts = bl;
+                this.header("Tax");
+                this.toggle("Count tax in profit", () -> settings.countTax, bl -> {
+                    settings.countTax = bl;
                 });
                 this.stepper("Tax %", () -> String.valueOf(settings.taxPct), () -> {
                     settings.taxPct = SettingsScreen.clamp(settings.taxPct - 0.5f, 0.0f, 20.0f);
                 }, () -> {
                     settings.taxPct = SettingsScreen.clamp(settings.taxPct + 0.5f, 0.0f, 20.0f);
                 });
+                this.toggle("Color the tax", () -> settings.colorTax, bl -> {
+                    settings.colorTax = bl;
+                });
+                this.color("Tax text", () -> settings.taxColor, n -> {
+                    settings.taxColor = n;
+                }, false);
                 break;
             }
             case 2: {
@@ -577,17 +591,45 @@ extends Screen {
         n3 = this.ww - 140;
         int n5 = (n3 - 8) / 2;
         int n6 = this.wy + 52;
+        // count lines: two settings per line; a heading takes its own short line
+        int lines = 0;
+        int headers = 0;
+        int colCount = 0;
+        for (Row r : this.rows) {
+            if (r.kind == Kind.HEADER) {
+                if (colCount == 1) ++lines;
+                colCount = 0;
+                ++headers;
+            } else if (++colCount == 2) {
+                ++lines;
+                colCount = 0;
+            }
+        }
+        if (colCount == 1) ++lines;
+        int headH = 15;
+        int pitch = Math.min(25, Math.max(21, (this.wy + this.wh - 16 - n6 - headers * headH) / Math.max(1, lines)));
+        int col = 0;
+        int cursorY = n6;
         int n7 = 0;
         while (n7 < this.rows.size()) {
             Row row = this.rows.get(n7);
-            int n8 = n7 % 2;
-            int n9 = n7 / 2;
-            row.x = n4 + n8 * (n5 + 8);
-            // squeeze the gap only when a tab has too many rows to fit in the menu
-            int lines = (this.rows.size() + 1) / 2;
-            int pitch = Math.min(25, Math.max(21, (this.wy + this.wh - 16 - n6) / Math.max(1, lines)));
-            row.y = n6 + n9 * pitch;
+            if (row.kind == Kind.HEADER) {
+                if (col == 1) cursorY += pitch;
+                col = 0;
+                row.x = n4;
+                row.y = cursorY;
+                row.w = n3;
+                cursorY += headH;
+                ++n7;
+                continue;
+            }
+            row.x = n4 + col * (n5 + 8);
+            row.y = cursorY;
             row.w = n5;
+            if (++col == 2) {
+                col = 0;
+                cursorY += pitch;
+            }
             switch (row.kind.ordinal()) {
                 case 0: {
                     row.b1 = this.invisible(row.x, row.y, row.w, 20, () -> {
@@ -933,6 +975,12 @@ extends Screen {
         boolean bl = SettingsScreen.over(n, n2, row.x, row.y, n4, n5);
         float hv = OverviewScreen.hoverAmount(row, bl);   // hover fades in/out instead of snapping
         int n7 = n6 + (n5 - 8) / 2;
+        if (row.kind == Kind.HEADER) {
+            int hy = row.y + (int)((1.0f - f) * -6.0f);
+            this.txt(guiGraphicsExtractor, row.label.toUpperCase(java.util.Locale.ROOT), n3, hy + 2, SettingsScreen.alpha(-7696482, f));
+            guiGraphicsExtractor.fill(n3 + this.textWidth(row.label.toUpperCase(java.util.Locale.ROOT)) + 6, hy + 6, n3 + n4, hy + 7, SettingsScreen.alpha(0x22FFFFFF, f));
+            return;
+        }
         if (row.kind == Kind.ACTION) {
             this.soft(guiGraphicsExtractor, n3, n6, n4, n5, SettingsScreen.alpha(OverviewScreen.mixColor(SettingsScreen.theme(0.23f), SettingsScreen.theme(0.34f), hv), f));
             this.txt(guiGraphicsExtractor, row.label, n3 + (n4 - this.textWidth(row.label)) / 2, n7, SettingsScreen.alpha(-4934476, f));
@@ -1040,7 +1088,8 @@ extends Screen {
         PICKER,
         COLOR,
         ACTION,
-        TEXT;
+        TEXT,
+        HEADER;
 
     }
 

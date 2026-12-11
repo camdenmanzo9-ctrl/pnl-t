@@ -183,7 +183,7 @@ extends Screen {
         lArray[2] = 604800000L;
         lArray[3] = 2592000000L;
         RANGES = lArray;
-        TAB_LABELS = new String[]{"Dashboard", "Players", "Payments", "Auctions", "Streamer", "General", "Overlay", "Settings", "Sessions", "Calendar", "Wagers"};
+        TAB_LABELS = new String[]{"Dashboard", "Players", "Payments", "Auctions", "Streamer", "General", "Overlay", "Settings", "Sessions", "Calendar"};
         tab = 0;
         range = 2;
         filter = 0;
@@ -234,9 +234,6 @@ extends Screen {
             return true;
         }
         if (tab == 9 && mouseButtonEvent.button() == 0 && CalendarPage.click(mouseButtonEvent.x(), mouseButtonEvent.y())) {
-            return true;
-        }
-        if (tab == 10 && mouseButtonEvent.button() == 0 && Wagers.click(mouseButtonEvent.x(), mouseButtonEvent.y())) {
             return true;
         }
         if (mouseButtonEvent.button() == 0) {
@@ -575,7 +572,7 @@ extends Screen {
         this.secBox = null;
         this.hexBox = null;
         this.auctionButtons.clear();
-        int n5 = Math.min(22, Math.max(14, (this.fh - 112) / 8));   // 8 tabs above Overlay
+        int n5 = Math.min(22, Math.max(16, (this.fh - 140) / 5));
         int n6 = 0;
         while (n6 < TAB_LABELS.length) {
             int n7 = n6;
@@ -595,11 +592,8 @@ extends Screen {
             if (n6 == 9) {
                 button.setY(this.fy + 36 + 5 * n5);   // Calendar sits under Sessions
             }
-            if (n6 == 10) {
-                button.setY(this.fy + 36 + 6 * n5);   // Wagers sits under Calendar
-            }
             if (n6 == 4) {
-                button.setY(this.fy + 36 + 7 * n5);   // Streamer is last
+                button.setY(this.fy + 36 + 6 * n5);   // Streamer is last
             }
             button.setHeight(18);
             this.tabButtons.add(button);
@@ -998,10 +992,6 @@ extends Screen {
                 this.drawCalendar(guiGraphicsExtractor, n, n2);
                 break;
             }
-            case 10: {
-                this.drawWagers(guiGraphicsExtractor, n, n2);
-                break;
-            }
             case 3: {
                 this.drawAuctions(guiGraphicsExtractor, n, n2);
                 break;
@@ -1104,12 +1094,6 @@ extends Screen {
     private static void sideIcon(GuiGraphicsExtractor guiGraphicsExtractor, int n, int n2, int n3, int n4) {
         int n5 = n3 - 4;
         switch (n) {
-            case 10: {   // Wagers: three pillars
-                guiGraphicsExtractor.fill(n2, n5 + 3, n2 + 2, n5 + 8, n4);
-                guiGraphicsExtractor.fill(n2 + 3, n5, n2 + 5, n5 + 8, n4);
-                guiGraphicsExtractor.fill(n2 + 6, n5 + 5, n2 + 8, n5 + 8, n4);
-                break;
-            }
             case 0: {
                 guiGraphicsExtractor.fill(n2, n5, n2 + 3, n5 + 3, n4);
                 guiGraphicsExtractor.fill(n2 + 5, n5, n2 + 8, n5 + 3, n4);
@@ -1252,22 +1236,6 @@ extends Screen {
         int[] p = this.payPanel();
         this.box(g, p[0], p[1], p[2], p[3], -15526625, -14934485);
         CalendarPage.panel(g, this.font, y, p[0], p[1], p[2], p[3], mx, my, PURPLE);
-    }
-
-    /** Wagers tab (testing): group pots for Pillars of Fortune games with friends. */
-    private void drawWagers(GuiGraphicsExtractor g, int mx, int my) {
-        int top = this.pageTitle(g, "Wagers", "Pillars of Fortune pots with friends. /pay joins the open pot, then pick the winner.");
-        long[] st = Wagers.stats();
-        int gap = 8;
-        int bw = (this.fw - 20 - gap * 3) / 4;
-        int bx = this.fx + 10;
-        this.statBox(g, bx, top, bw, "GAMES", String.valueOf(st[0]), -1, "games you were in");
-        this.statBox(g, bx + (bw + gap), top, bw, "WINS", String.valueOf(st[1]), -13710223, st[0] == 0 ? "no games yet" : Math.round(st[1] * 100.0 / st[0]) + "% won");
-        this.statBox(g, bx + (bw + gap) * 2, top, bw, "WAGER PROFIT", OverviewScreen.signedMoney(st[2]), st[2] >= 0L ? -13710223 : -41385, "all games");
-        this.statBox(g, bx + (bw + gap) * 3, top, bw, "BIGGEST POT", st[3] == 0L ? "$---" : Money.format(st[3]), -1, "most in one game");
-        int[] p = this.payPanel();
-        this.box(g, p[0], p[1], p[2], p[3], -15526625, -14934485);
-        Wagers.panel(g, this.font, p[0], p[1], p[2], p[3], mx, my, PURPLE);
     }
 
     private void drawSessions(GuiGraphicsExtractor g, int mx, int my) {

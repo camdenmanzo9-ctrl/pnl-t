@@ -121,7 +121,6 @@ public final class PaymentLedger {
     }
 
     public static void record(String player, long paidYou, long youPaid) {
-        Wagers.onPayment(player, paidYou, youPaid);
         PaymentLedger.add(PaymentLedger.data.allTime, player, paidYou, youPaid, true);
         if (PaymentLedger.data.sessionActive) {
             PaymentLedger.add(PaymentLedger.data.session, player, paidYou, youPaid, true);

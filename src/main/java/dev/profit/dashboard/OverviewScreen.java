@@ -1289,14 +1289,17 @@ extends Screen {
         int top = this.pageTitle(g, "Sessions", "Wager mode: payments go here, not your gambling stats.");
         this.drawSessionViews(g, mx, my);
         long[] st = WagerMode.stats();
-        String most = WagerMode.mostWins();
+        Object[] most = WagerMode.mostWins();
+        WagerMode.Round live = WagerMode.data().current;
         int gap = 8;
         int bw = (this.fw - 20 - gap * 3) / 4;
         int bx = this.fx + 10;
         this.statBox(g, bx, top, bw, "WAGER SESSIONS", String.valueOf(st[0]), -1, WagerMode.active() ? "one running now" : "saved");
         this.statBox(g, bx + (bw + gap), top, bw, "WAGER PROFIT", OverviewScreen.signedMoney(st[1]), st[1] >= 0L ? -13710223 : -41385, "all wager sessions");
-        this.statBox(g, bx + (bw + gap) * 2, top, bw, "WAGERED", Money.format(st[2]), -1, "money in + out");
-        this.statBox(g, bx + (bw + gap) * 3, top, bw, "MOST WINS", most == null ? "-" : most, -1, "all wager sessions");
+        this.statBox(g, bx + (bw + gap) * 2, top, bw, "POT", live == null ? "$---" : Money.format(live.pot()), -13710223, live == null ? "no wager session running" : live.players.size() + " players in");
+        long mp = most == null ? 0L : (Long)most[2];
+        this.statBox(g, bx + (bw + gap) * 3, top, bw, "MOST WINS", most == null ? "-" : most[0] + " x" + most[1], -1,
+                most == null ? (live != null ? "this session" : "all wager sessions") : OverviewScreen.signedMoney(mp) + " wager profit" + (live != null ? " this session" : ""));
         int[] p = this.payPanel();
         this.box(g, p[0], p[1], p[2], p[3], -15526625, -14934485);
         WagerMode.panel(g, this.font, p[0], p[1], p[2], p[3], mx, my, PURPLE_LIGHT);

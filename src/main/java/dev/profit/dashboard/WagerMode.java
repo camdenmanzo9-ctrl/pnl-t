@@ -152,13 +152,24 @@ final class WagerMode {
         return new long[]{n, net, vol};
     }
 
-    /** Name with the most wins over every wager session, or null. */
-    static String mostWins() {
+    /** Wager profit of one player from their side (what you paid them - what they paid you). "You" = your own wager profit. */
+    static long profitOf(Round r, String name) {
+        if (YOU.equals(name)) return r.net();
+        Player p = r.players.get(name);
+        return p == null ? 0L : p.youPaid - p.paidYou;
+    }
+
+    /** Most wins: in the running session if there is one, otherwise over every wager session. {name, wins, profit} or null. */
+    static Object[] mostWins() {
+        List<Round> scope = data().current != null ? List.of(data().current) : all();
         Map<String, Integer> wins = new LinkedHashMap<>();
-        for (Round r : all()) for (Player p : r.players.values()) if (p.wins > 0) wins.merge(p.name, p.wins, Integer::sum);
+        for (Round r : scope) for (Player p : r.players.values()) if (p.wins > 0) wins.merge(p.name, p.wins, Integer::sum);
         String best = null;
         for (Map.Entry<String, Integer> e : wins.entrySet()) if (best == null || e.getValue() > wins.get(best)) best = e.getKey();
-        return best == null ? null : best + " x" + wins.get(best);
+        if (best == null) return null;
+        long profit = 0;
+        for (Round r : scope) profit += profitOf(r, best);
+        return new Object[]{best, wins.get(best), profit};
     }
 
     // ---------- drawing ----------
@@ -282,7 +293,14 @@ final class WagerMode {
             String net = signed(n);
             text(g, f, net, cNet - width(f, net, 0.85f, true), ry, n >= 0 ? GREEN : RED, 0.85f, true);
             Player top = q.topWinner();
-            text(g, f, top == null ? "-" : top.name + " x" + top.wins, cTop, ry, top == null ? MUTED : -1, 0.8f, false);
+            if (top == null) {
+                text(g, f, "-", cTop, ry, MUTED, 0.8f, false);
+            } else {
+                String tw = top.name + " x" + top.wins;
+                text(g, f, tw, cTop, ry, -1, 0.8f, false);
+                long tp = profitOf(q, top.name);
+                text(g, f, signed(tp), cTop + width(f, tw, 0.8f, false) + 6, ry, tp >= 0 ? GREEN : RED, 0.8f, true);
+            }
             ry += 18;
         }
     }

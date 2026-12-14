@@ -77,6 +77,28 @@ public final class PaymentLedger {
         PaymentLedger.saveSoon();
     }
 
+    /** Tax paid between two times (from the payment log, last 5 weeks). */
+    public static long taxBetween(long from, long to) {
+        PaymentLedger.countOldTax();
+        long t = 0L;
+        for (Payment p : PaymentLedger.data.log) {
+            if (p.ts >= from && p.ts <= to) t += p.tax;
+        }
+        return t;
+    }
+
+    /** Tax for a saved session; older sessions get it worked out from the log the first time. */
+    public static long sessionTax(SessionRecord r) {
+        if (r.tax <= 0L) {
+            long t = PaymentLedger.taxBetween(r.start, r.end);
+            if (t > 0L) {
+                r.tax = t;
+                PaymentLedger.saveSoon();
+            }
+        }
+        return r.tax;
+    }
+
     /** All the tax you've paid. */
     public static long taxTotal() {
         PaymentLedger.countOldTax();
@@ -379,6 +401,7 @@ public final class PaymentLedger {
         r.end = PaymentLedger.data.sessionEnd;
         r.received = in;
         r.sent = out;
+        r.tax = PaymentLedger.taxBetween(r.start, r.end);
         r.players = s.players();
         int count = 0;
         for (Entry e : PaymentLedger.data.session.values()) {
@@ -484,6 +507,7 @@ public final class PaymentLedger {
         public int payments;
         public String top;
         public long topVolume;
+        public long tax;   // /pay tax paid during this session
 
         public long profit() {
             return this.received - this.sent;

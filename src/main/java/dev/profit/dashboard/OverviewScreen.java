@@ -1256,8 +1256,10 @@ extends Screen {
             time += Math.max(0L, r.length());
         }
         int gap = 8;
-        int bw = (this.fw - 20 - gap * 3) / 4;
+        int bw = (this.fw - 20 - gap * 4) / 5;
         int bx = this.fx + 10;
+        long taxAll = PaymentLedger.taxTotal();
+        this.statBox(g, bx + (bw + gap) * 4, top, bw, "TAX PAID", "-" + Money.format(taxAll), taxAll > 0L ? -41385 : -1, "all time, from /pay");
         this.statBox(g, bx, top, bw, "SESSIONS", String.valueOf(hist.size()), -1, hist.isEmpty() ? "none yet" : "saved sessions");
         this.statBox(g, bx + (bw + gap), top, bw, "TOTAL PROFIT", OverviewScreen.signedMoney(total), total >= 0L ? -13710223 : -41385, "all saved sessions");
         this.statBox(g, bx + (bw + gap) * 2, top, bw, "BEST SESSION", hist.isEmpty() ? "$---" : OverviewScreen.signedMoney(best), best >= 0L ? -13710223 : -41385, "highest profit");
@@ -1272,10 +1274,11 @@ extends Screen {
         int cDate = p[0] + 12;
         int cLen = p[0] + p[2] * 24 / 100;
         int cBets = p[0] + p[2] * 34 / 100;
-        int cIn = p[0] + p[2] * 50 / 100;
-        int cOut = p[0] + p[2] * 63 / 100;
-        int cProfit = p[0] + p[2] * 78 / 100;
-        int cTop = p[0] + p[2] * 81 / 100;
+        int cIn = p[0] + p[2] * 46 / 100;
+        int cOut = p[0] + p[2] * 57 / 100;
+        int cTax = p[0] + p[2] * 67 / 100;
+        int cProfit = p[0] + p[2] * 79 / 100;
+        int cTop = p[0] + p[2] * 82 / 100;
         int cDel = p[0] + p[2] - 22;
         int hy = p[1] + 32;
         this.caps(g, "STARTED", cDate, hy, -9538685);
@@ -1283,6 +1286,7 @@ extends Screen {
         this.caps(g, "BETS", cBets, hy, -9538685);
         this.caps(g, "IN", cIn - this.capsW("IN"), hy, -9538685);
         this.caps(g, "OUT", cOut - this.capsW("OUT"), hy, -9538685);
+        this.caps(g, "TAX", cTax - this.capsW("TAX"), hy, -9538685);
         this.caps(g, "PROFIT", cProfit - this.capsW("PROFIT"), hy, -9538685);
         this.caps(g, "TOP PLAYER", cTop, hy, -9538685);
         g.fill(p[0] + 1, hy + 12, p[0] + p[2] - 1, hy + 13, -14934485);
@@ -1315,6 +1319,8 @@ extends Screen {
             String pr = OverviewScreen.signedMoney(profit);
             this.text(g, in, cIn - this.w(in, 0.8f), y + 1, -13710223, 0.8f, false);
             this.text(g, out, cOut - this.w(out, 0.8f), y + 1, -41385, 0.8f, false);
+            String tx = "-" + Money.format(PaymentLedger.sessionTax(r));
+            this.text(g, tx, cTax - this.w(tx, 0.8f), y + 1, -7696482, 0.8f, false);
             this.text(g, pr, cProfit - this.wb(pr, 0.85f), y + 1, pc, 0.85f, true);
             if (r.top != null) {
                 this.face(g, r.top, cTop, y - 1, 12);
@@ -1489,16 +1495,6 @@ extends Screen {
         this.glowText(guiGraphicsExtractor, string2, n52 + this.wb("Welcome, ", 1.6f), n62 + 8, PURPLE_LIGHT, 1.6f);
         this.text(guiGraphicsExtractor, "Have a great time on DonutSMP!", n52, n62 + 30, -7696482, 0.75f, false);
         List<PaymentLedger.Payment> list = this.rangePayments();
-        // tax you lost on /pay: this range big, all time under it (right side of the welcome box)
-        long taxRange = 0L;
-        for (PaymentLedger.Payment tp : list) taxRange += tp.tax;
-        String taxBig = "-" + Money.format(taxRange);
-        String taxSub = "all time -" + Money.format(PaymentLedger.taxTotal());
-        int taxR = this.fx + this.fw - 22;
-        int taxW = Math.max(this.capsW("TAX PAID " + RANGE_LABELS[range]), Math.max(this.wb(taxBig, 1.2f), this.w(taxSub, 0.7f)));
-        this.caps(guiGraphicsExtractor, "TAX PAID " + RANGE_LABELS[range], taxR - taxW, n62 + 2, -7696482);
-        this.text(guiGraphicsExtractor, taxBig, taxR - taxW, n62 + 14, taxRange > 0L ? -41385 : -1, 1.2f, true);
-        this.text(guiGraphicsExtractor, taxSub, taxR - taxW, n62 + 30, -9538685, 0.7f, false);
         long l = 0L;
         long[] lArray2 = new long[list.size() + 1];
         int n10 = 0;

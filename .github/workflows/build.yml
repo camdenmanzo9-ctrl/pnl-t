@@ -1,5 +1,7 @@
 name: build
 on: [push, workflow_dispatch]
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -17,3 +19,12 @@ jobs:
         with:
           name: DonutGambleTracker
           path: build/libs/DonutGambleTracker-1.0.4.jar
+      # testing builds also go to one fixed Release (plain jar, straight from github.com)
+      - name: Update the "testing" release
+        if: github.ref == 'refs/heads/testing'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view testing >/dev/null 2>&1 || gh release create testing --prerelease --target testing --title "Testing build" --notes "Newest build from the testing branch."
+          gh release upload testing build/libs/DonutGambleTracker-1.0.4.jar --clobber
+          gh release edit testing --notes "Newest build from the testing branch ($(git rev-parse --short HEAD))."

@@ -45,15 +45,15 @@ extends Screen {
         return false;
     }
 
-    private static final int W = 236, H = 148;
+    private static final int W = 310, H = 196;
 
     protected void init() {
         int x = (this.width - W) / 2;
         int y = (this.height - H) / 2;
-        int bw = (W - 36) / 2;
+        int bw = (W - 44) / 2;
         // invisible click areas; the buttons are drawn in extractRenderState
-        this.confirm = (Button)this.addRenderableWidget(Button.builder((Component)Component.literal((String)"Confirm"), b -> this.doConfirm()).bounds(x + 14, y + H - 34, bw, 22).build());
-        this.cancel = (Button)this.addRenderableWidget(Button.builder((Component)Component.literal((String)"Cancel"), b -> this.onClose()).bounds(x + 22 + bw, y + H - 34, bw, 22).build());
+        this.confirm = (Button)this.addRenderableWidget(Button.builder((Component)Component.literal((String)"Confirm"), b -> this.doConfirm()).bounds(x + 18, y + H - 42, bw, 28).build());
+        this.cancel = (Button)this.addRenderableWidget(Button.builder((Component)Component.literal((String)"Cancel"), b -> this.onClose()).bounds(x + 26 + bw, y + H - 42, bw, 28).build());
         this.confirm.setAlpha(0.0f);
         this.cancel.setAlpha(0.0f);
     }
@@ -138,33 +138,33 @@ extends Screen {
             g.fill(lx + px, y + 1, lx + px + 2, y + 3, c);
         }
         // header
-        Fonts.draw(g, this.font, "CONFIRM PAYMENT", x + 14, y + 12, PayConfirmScreen.argb(s.payAccent, 220), 0.8f, true);
+        Fonts.draw(g, this.font, "CONFIRM PAYMENT", x + 18, y + 15, PayConfirmScreen.argb(s.payAccent, 220), 1.0f, true);
         if (this.test) {
-            int tw = Fonts.width(this.font, "TEST", 0.7f, true) + 10;
-            int tx = x + W - 14 - tw;
-            OverviewScreen.round(g, tx, y + 9, tw, 13, 3, 0x33FFFFFF);
-            Fonts.draw(g, this.font, "TEST", tx + 5, y + 12, -1, 0.7f, true);
+            int tw = Fonts.width(this.font, "TEST", 0.85f, true) + 12;
+            int tx = x + W - 18 - tw;
+            OverviewScreen.round(g, tx, y + 11, tw, 16, 4, 0x33FFFFFF);
+            Fonts.draw(g, this.font, "TEST", tx + 6, y + 15, -1, 0.85f, true);
         }
         // who
-        this.face(g, x + 14, y + 28, 18);
-        Fonts.draw(g, this.font, "Pay", x + 38, y + 29, -7696482, 0.75f, false);
-        Fonts.draw(g, this.font, this.target, x + 38, y + 38, PayConfirmScreen.argb(s.payName, 255), 1.0f, true);
+        this.face(g, x + 18, y + 36, 24);
+        Fonts.draw(g, this.font, "Pay", x + 50, y + 36, -7696482, 0.95f, false);
+        Fonts.draw(g, this.font, this.target, x + 50, y + 48, PayConfirmScreen.argb(s.payName, 255), 1.3f, true);
         // amount
         String amt = Money.format(this.amount);
-        Fonts.draw(g, this.font, amt, x + 14, y + 56, PayConfirmScreen.argb(s.payAmount, 255), 2.4f, true);
-        int ty = y + 84;
+        Fonts.draw(g, this.font, amt, x + 18, y + 70, PayConfirmScreen.argb(s.payAmount, 255), 2.4f, true);
+        int ty = y + 106;
         if (s.payShowTax) {
             long tax = Math.round((double)this.amount * ((double)s.payTax / 100.0));
-            Fonts.draw(g, this.font, "+" + Money.format(tax) + " tax (" + s.payTax + "%)", x + 14, ty, -6643539, 0.8f, false);
+            Fonts.draw(g, this.font, "+" + Money.format(tax) + " tax (" + s.payTax + "%)", x + 18, ty, -6643539, 1.0f, false);
             String total = "Total " + Money.format(this.amount + tax);
-            Fonts.draw(g, this.font, total, x + W - 14 - Fonts.width(this.font, total, 0.8f, true), ty, -1, 0.8f, true);
-            ty += 12;
+            Fonts.draw(g, this.font, total, x + W - 18 - Fonts.width(this.font, total, 1.0f, true), ty, -1, 1.0f, true);
+            ty += 15;
         }
-        g.fill(x + 14, ty + 2, x + W - 14, ty + 3, 0x1AFFFFFF);
-        Fonts.draw(g, this.font, "Confirm puts it in chat, then you press Enter", x + 14, ty + 7, -9538685, 0.7f, false);
+        g.fill(x + 18, ty + 2, x + W - 18, ty + 3, 0x1AFFFFFF);
+        Fonts.draw(g, this.font, "Confirm puts it in chat, then you press Enter", x + 18, ty + 9, -9538685, 0.9f, false);
         long left = this.waitLeft();
-        this.confirm.setY(y + H - 34);
-        this.cancel.setY(y + H - 34);
+        this.confirm.setY(y + H - 42);
+        this.cancel.setY(y + H - 42);
         float wait = s.payDelay <= 0.0f ? 0.0f : left / (s.payDelay * 1000.0f);
         this.drawButton(g, this.confirm, left > 0L ? "Wait " + String.format("%.1f", (double)left / 1000.0) + "s" : "Confirm", s.payConfirm, true, wait, mouseX, mouseY);
         this.drawButton(g, this.cancel, "Cancel", s.payCancel, false, 0.0f, mouseX, mouseY);
@@ -195,6 +195,6 @@ extends Screen {
             OverviewScreen.round(g, x + 1, y + 1, w - 2, h - 2, 3, OverviewScreen.mixColor(0xFF15171C, c, 0.12f * hv));
         }
         int tc = filled ? -1 : OverviewScreen.mixColor(OverviewScreen.mixColor(c, -1, 0.35f), -1, hv);
-        Fonts.draw(g, this.font, label, x + (w - Fonts.width(this.font, label, 0.9f, true)) / 2, y + (h - 7) / 2, tc, 0.9f, true);
+        Fonts.draw(g, this.font, label, x + (w - Fonts.width(this.font, label, 1.15f, true)) / 2, y + (h - 9) / 2, tc, 1.15f, true);
     }
 }

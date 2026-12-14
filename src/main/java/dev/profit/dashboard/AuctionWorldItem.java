@@ -49,8 +49,8 @@ final class AuctionWorldItem {
             int n = Math.max(1, Math.min(5, Auction.quantity));
             // more items: a bit further away and spaced out so they never overlap
             float scale = n == 1 ? 1.6f : 1.2f;
-            double gapW = 0.68;
-            dist += 0.25 * (n - 1);
+            double gapW = 0.52;
+            dist += 0.18 * (n - 1);
             double rx = -fz, rz = fx;   // sideways, across your view
             for (int i = 0; i < n; i++) {
                 double off = (i - (n - 1) / 2.0) * gapW;

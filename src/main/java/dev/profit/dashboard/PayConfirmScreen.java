@@ -45,13 +45,17 @@ extends Screen {
         return false;
     }
 
+    private static final int W = 236, H = 148;
+
     protected void init() {
-        int w = 220;
-        int h = 124;
-        int x = (this.width - w) / 2;
-        int y = (this.height - h) / 2;
-        this.confirm = (Button)this.addRenderableWidget(Button.builder((Component)Component.literal((String)"Confirm"), b -> this.doConfirm()).bounds(x + 12, y + h - 30, (w - 36) / 2, 20).build());
-        this.cancel = (Button)this.addRenderableWidget(Button.builder((Component)Component.literal((String)"Cancel"), b -> this.onClose()).bounds(x + 24 + (w - 36) / 2, y + h - 30, (w - 36) / 2, 20).build());
+        int x = (this.width - W) / 2;
+        int y = (this.height - H) / 2;
+        int bw = (W - 36) / 2;
+        // invisible click areas; the buttons are drawn in extractRenderState
+        this.confirm = (Button)this.addRenderableWidget(Button.builder((Component)Component.literal((String)"Confirm"), b -> this.doConfirm()).bounds(x + 14, y + H - 34, bw, 22).build());
+        this.cancel = (Button)this.addRenderableWidget(Button.builder((Component)Component.literal((String)"Cancel"), b -> this.onClose()).bounds(x + 22 + bw, y + H - 34, bw, 22).build());
+        this.confirm.setAlpha(0.0f);
+        this.cancel.setAlpha(0.0f);
     }
 
     private long waitLeft() {
@@ -96,52 +100,101 @@ extends Screen {
         g.fill(0, 0, this.width, this.height, PayConfirmScreen.argb(0, Settings.S.payDim * 255 / 100));
     }
 
-    public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
-        int c;
-        super.extractRenderState(g, mouseX, mouseY, delta);
-        Settings s = Settings.S;
-        int w = 220;
-        int h = 124;
-        int x = (this.width - w) / 2;
-        int y = (this.height - h) / 2;
-        double t = (double)System.currentTimeMillis() / 1500.0;
-        g.fill(x, y, x + w, y + h, PayConfirmScreen.argb(s.payBg, 255));
-        for (int px = 0; px < w; ++px) {
-            c = s.payRainbow ? PayConfirmScreen.rainbow(t + (double)px / (double)w) : PayConfirmScreen.argb(s.payAccent, 255);
-            g.fill(x + px, y, x + px + 1, y + 2, c);
-            g.fill(x + px, y + h - 1, x + px + 1, y + h, c);
+    private void face(GuiGraphicsExtractor g, int x, int y, int size) {
+        try {
+            if (Settings.S.skinFaces && this.minecraft != null && this.minecraft.getConnection() != null) {
+                net.minecraft.client.multiplayer.PlayerInfo info = this.minecraft.getConnection().getPlayerInfo(this.target);
+                net.minecraft.world.entity.player.PlayerSkin skin = info != null ? info.getSkin() : HistorySkinCache.get(this.minecraft, this.target);
+                net.minecraft.client.gui.components.PlayerFaceExtractor.extractRenderState(g, skin, x, y, size);
+                return;
+            }
+        } catch (Exception ignored) {
         }
-        for (int py = 0; py < h; ++py) {
-            c = s.payRainbow ? PayConfirmScreen.rainbow(t + (double)py / (double)h * 0.3) : PayConfirmScreen.argb(s.payAccent, 255);
-            g.fill(x, y + py, x + 1, y + py + 1, c);
-            g.fill(x + w - 1, y + py, x + w, y + py + 1, c);
-        }
-        Fonts.draw(g, this.font, this.test ? "CONFIRM PAYMENT (TEST)" : "CONFIRM PAYMENT", x + 12, y + 10, PayConfirmScreen.argb(s.payAccent, 255), 1.0f, true);
-        Fonts.draw(g, this.font, "Pay", x + 12, y + 26, -1, 1.0f, false);
-        Fonts.draw(g, this.font, this.target, x + 12 + Fonts.width(this.font, "Pay ", 1.0f, false), y + 26, PayConfirmScreen.argb(s.payName, 255), 1.0f, false);
-        g.pose().pushMatrix();
-        g.pose().translate((float)(x + 12), (float)(y + 40));
-        g.pose().scale(2.0f, 2.0f);
-        Fonts.draw(g, this.font, Money.format(this.amount), 0, 0, PayConfirmScreen.argb(s.payAmount, 255), 1.0f, false);
-        g.pose().popMatrix();
-        if (s.payShowTax) {
-            long tax = Math.round((double)this.amount * ((double)s.payTax / 100.0));
-            Fonts.draw(g, this.font, "+" + Money.format(tax) + " tax (" + s.payTax + "%)", x + 12, y + 62, -6643539, 1.0f, false);
-        }
-        Fonts.draw(g, this.font, "Confirm puts it in chat - you press Enter", x + 12, y + 76, -7696492, 1.0f, false);
-        long left = this.waitLeft();
-        this.drawButton(g, this.confirm, (String)(left > 0L ? "Wait " + String.format("%.1f", (double)left / 1000.0) + "s" : "Confirm"), left > 0L ? 0x555555 : s.payConfirm, mouseX, mouseY);
-        this.drawButton(g, this.cancel, "Cancel", s.payCancel, mouseX, mouseY);
+        OverviewScreen.round(g, x, y, size, size, 3, PayConfirmScreen.argb(Settings.S.payAccent, 255));
+        String l = this.target.isEmpty() ? "?" : this.target.substring(0, 1).toUpperCase(java.util.Locale.US);
+        Fonts.draw(g, this.font, l, x + (size - Fonts.width(this.font, l, 1.3f, true)) / 2, y + size / 2 - 5, -1, 1.3f, true);
     }
 
-    private void drawButton(GuiGraphicsExtractor g, Button b, String label, int color, int mx, int my) {
+    public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
+        super.extractRenderState(g, mouseX, mouseY, delta);
+        Settings s = Settings.S;
+        int x = (this.width - W) / 2;
+        int y = (this.height - H) / 2;
+        double t = (double)System.currentTimeMillis() / 1500.0;
+        // pop in: 160ms ease-out (slides up a few pixels)
+        float in = Math.min(1.0f, (System.currentTimeMillis() - this.opened) / 160.0f);
+        in = 1.0f - (1.0f - in) * (1.0f - in) * (1.0f - in);
+        int dy = Math.round((1.0f - in) * 8.0f);
+        y += dy;
+        int accent = PayConfirmScreen.argb(s.payAccent, 255);
+        // card: soft shadow, thin border, filled body
+        OverviewScreen.round(g, x - 2, y - 1, W + 4, H + 4, 8, 0x40000000);
+        OverviewScreen.round(g, x, y, W, H, 7, OverviewScreen.mixColor(PayConfirmScreen.argb(s.payBg, 255), -1, 0.12f));
+        OverviewScreen.round(g, x + 1, y + 1, W - 2, H - 2, 6, PayConfirmScreen.argb(s.payBg, 255));
+        // accent line along the top (rainbow if turned on)
+        int lx = x + 10, lw = W - 20;
+        for (int px = 0; px < lw; px += 2) {
+            int c = s.payRainbow ? PayConfirmScreen.rainbow(t + (double)px / (double)lw) : accent;
+            g.fill(lx + px, y + 1, lx + px + 2, y + 3, c);
+        }
+        // header
+        Fonts.draw(g, this.font, "CONFIRM PAYMENT", x + 14, y + 12, PayConfirmScreen.argb(s.payAccent, 220), 0.8f, true);
+        if (this.test) {
+            int tw = Fonts.width(this.font, "TEST", 0.7f, true) + 10;
+            int tx = x + W - 14 - tw;
+            OverviewScreen.round(g, tx, y + 9, tw, 13, 3, 0x33FFFFFF);
+            Fonts.draw(g, this.font, "TEST", tx + 5, y + 12, -1, 0.7f, true);
+        }
+        // who
+        this.face(g, x + 14, y + 28, 18);
+        Fonts.draw(g, this.font, "Pay", x + 38, y + 29, -7696482, 0.75f, false);
+        Fonts.draw(g, this.font, this.target, x + 38, y + 38, PayConfirmScreen.argb(s.payName, 255), 1.0f, true);
+        // amount
+        String amt = Money.format(this.amount);
+        Fonts.draw(g, this.font, amt, x + 14, y + 56, PayConfirmScreen.argb(s.payAmount, 255), 2.4f, true);
+        int ty = y + 84;
+        if (s.payShowTax) {
+            long tax = Math.round((double)this.amount * ((double)s.payTax / 100.0));
+            Fonts.draw(g, this.font, "+" + Money.format(tax) + " tax (" + s.payTax + "%)", x + 14, ty, -6643539, 0.8f, false);
+            String total = "Total " + Money.format(this.amount + tax);
+            Fonts.draw(g, this.font, total, x + W - 14 - Fonts.width(this.font, total, 0.8f, true), ty, -1, 0.8f, true);
+            ty += 12;
+        }
+        g.fill(x + 14, ty + 2, x + W - 14, ty + 3, 0x1AFFFFFF);
+        Fonts.draw(g, this.font, "Confirm puts it in chat, then you press Enter", x + 14, ty + 7, -9538685, 0.7f, false);
+        long left = this.waitLeft();
+        this.confirm.setY(y + H - 34);
+        this.cancel.setY(y + H - 34);
+        float wait = s.payDelay <= 0.0f ? 0.0f : left / (s.payDelay * 1000.0f);
+        this.drawButton(g, this.confirm, left > 0L ? "Wait " + String.format("%.1f", (double)left / 1000.0) + "s" : "Confirm", s.payConfirm, true, wait, mouseX, mouseY);
+        this.drawButton(g, this.cancel, "Cancel", s.payCancel, false, 0.0f, mouseX, mouseY);
+    }
+
+    /** filled = solid button (Confirm); otherwise an outline button (Cancel). wait = part still waiting (0..1). */
+    private void drawButton(GuiGraphicsExtractor g, Button b, String label, int color, boolean filled, float wait, int mx, int my) {
         int x = b.getX();
         int y = b.getY();
         int w = b.getWidth();
         int h = b.getHeight();
-        boolean hover = mx >= x && mx < x + w && my >= y && my < y + h;
-        g.fill(x, y, x + w, y + h, PayConfirmScreen.argb(color, hover ? 255 : 210));
-        Fonts.draw(g, this.font, label, x + (w - Fonts.width(this.font, label, 1.0f, false)) / 2, y + (h - 8) / 2, -1, 1.0f, false);
+        boolean hover = wait <= 0.0f && mx >= x && mx < x + w && my >= y && my < y + h;
+        float hv = OverviewScreen.hoverAmount(b, hover);
+        int c = PayConfirmScreen.argb(color, 255);
+        if (filled) {
+            int body = wait > 0.0f ? OverviewScreen.mixColor(c, 0xFF2A2D35, 0.65f) : OverviewScreen.mixColor(c, -1, 0.15f * hv);
+            OverviewScreen.round(g, x, y, w, h, 4, body);
+            if (wait > 0.0f) {   // fills up while you wait
+                int fw = Math.round(w * (1.0f - wait));
+                if (fw > 0) {
+                    g.enableScissor(x, y, x + fw, y + h);
+                    OverviewScreen.round(g, x, y, w, h, 4, OverviewScreen.mixColor(c, 0xFF2A2D35, 0.25f));
+                    g.disableScissor();
+                }
+            }
+        } else {
+            OverviewScreen.round(g, x, y, w, h, 4, OverviewScreen.mixColor(0xFF3A3E48, c, 0.4f + 0.6f * hv));
+            OverviewScreen.round(g, x + 1, y + 1, w - 2, h - 2, 3, OverviewScreen.mixColor(0xFF15171C, c, 0.12f * hv));
+        }
+        int tc = filled ? -1 : OverviewScreen.mixColor(OverviewScreen.mixColor(c, -1, 0.35f), -1, hv);
+        Fonts.draw(g, this.font, label, x + (w - Fonts.width(this.font, label, 0.9f, true)) / 2, y + (h - 7) / 2, tc, 0.9f, true);
     }
 }
-

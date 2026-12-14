@@ -88,8 +88,10 @@ public final class PaymentLedger {
     }
 
     /** Tax for a saved session; older sessions get it worked out from the log the first time. */
+    private static final java.util.Set<SessionRecord> TAX_CHECKED = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+
     public static long sessionTax(SessionRecord r) {
-        if (r.tax <= 0L) {
+        if (r.tax <= 0L && TAX_CHECKED.add(r)) {   // worked out once, not every frame
             long t = PaymentLedger.taxBetween(r.start, r.end);
             if (t > 0L) {
                 r.tax = t;

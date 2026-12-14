@@ -26,8 +26,11 @@ final class WagerMode {
     static final class Player {
         String name;
         long paidYou, youPaid;
+        long stake;    // "You" only: what you put up for yourself (no /pay happens)
         int wins;
     }
+
+    static final String YOU = "You";
 
     static final class Round {
         long start, end;
@@ -43,6 +46,23 @@ final class WagerMode {
             long v = 0;
             for (Player p : players.values()) v += p.paidYou + p.youPaid;
             return v;
+        }
+
+        /** Money you're holding: everything paid to you + your own entry - what you've paid out. */
+        long pot() {
+            long t = 0;
+            for (Player p : players.values()) t += p.paidYou + p.stake - p.youPaid;
+            return Math.max(0, t);
+        }
+
+        /** Most common amount someone paid in (your entry when you click I'M IN). */
+        long usualEntry() {
+            Map<Long, Integer> count = new LinkedHashMap<>();
+            for (Player p : players.values()) if (p.paidYou > 0) count.merge(p.paidYou, 1, Integer::sum);
+            long best = 0;
+            int n = 0;
+            for (Map.Entry<Long, Integer> e : count.entrySet()) if (e.getValue() > n) { best = e.getKey(); n = e.getValue(); }
+            return best;
         }
 
         Player topWinner() {
@@ -142,7 +162,7 @@ final class WagerMode {
     }
 
     // ---------- drawing ----------
-    private record Hit(int x, int y, int w, int h, Player p) { }
+    private record Hit(int x, int y, int w, int h, Player p, Runnable run) { }
     private static final List<Hit> HITS = new ArrayList<>();
 
     private static void text(GuiGraphicsExtractor g, Font f, String s, int x, int y, int c, float size, boolean bold) {
@@ -165,6 +185,27 @@ final class WagerMode {
             long mins = (System.currentTimeMillis() - r.start) / 60000L;
             text(g, f, "WAGER SESSION", lx, ty, -1, 0.76f, true);
             text(g, f, "running " + mins + "m · click a name to give a win, right-click to take one back", lx + width(f, "WAGER SESSION", 0.76f, true) + 8, ty + 1, accent, 0.66f, false);
+            // pot + I'M IN / I'M OUT, top right
+            boolean in = r.players.containsKey(YOU);
+            String bl = in ? "I'M OUT" : "I'M IN";
+            int bw = width(f, bl, 0.7f, true) + 16, bx = x + w - 12 - bw, by = ty - 3;
+            boolean bo = mx >= bx && mx < bx + bw && my >= by && my < by + 16;
+            float hv = OverviewScreen.hoverAmount(in ? "wager:out" : "wager:in", bo);
+            OverviewScreen.round(g, bx, by, bw, 16, 3, OverviewScreen.mixColor(-14934485, accent, hv));
+            OverviewScreen.round(g, bx + 1, by + 1, bw - 2, 14, 2, OverviewScreen.mixColor(-16053742, OverviewScreen.mixColor(-15526625, accent, 0.3f), hv));
+            text(g, f, bl, bx + 8, by + 4, -1, 0.7f, true);
+            HITS.add(new Hit(bx, by, bw, 16, null, () -> {
+                if (r.players.containsKey(YOU)) {
+                    r.players.remove(YOU);
+                } else {
+                    Player me = new Player();
+                    me.name = YOU;
+                    me.stake = r.usualEntry();
+                    r.players.put(YOU, me);
+                }
+            }));
+            String pot = "POT " + Money.format(r.pot());
+            text(g, f, pot, bx - 10 - width(f, pot, 0.95f, true), ty - 1, GREEN, 0.95f, true);
             int cName = lx, cIn = x + w * 50 / 100, cOut = x + w * 64 / 100, cNet = x + w * 79 / 100, cWins = x + w - 16;
             int hy = ty + 18;
             text(g, f, "PLAYER", cName, hy, MUTED, 0.66f, true);
@@ -180,13 +221,18 @@ final class WagerMode {
                 boolean over = mx >= x + 4 && mx < x + w - 4 && my >= ry - 4 && my < ry + 14;
                 if (over) g.fill(x + 4, ry - 4, x + w - 4, ry + 14, 0x14FFFFFF);
                 text(g, f, p.name, cName, ry, over ? accent : -1, 0.8f, true);
-                String in = "+" + Money.format(p.paidYou), out = "-" + Money.format(p.youPaid), net = signed(p.paidYou - p.youPaid);
-                text(g, f, in, cIn - width(f, in, 0.8f, false), ry, GREEN, 0.8f, false);
-                text(g, f, out, cOut - width(f, out, 0.8f, false), ry, RED, 0.8f, false);
-                text(g, f, net, cNet - width(f, net, 0.8f, true), ry, p.paidYou - p.youPaid >= 0 ? GREEN : RED, 0.8f, true);
+                if (p.name.equals(YOU)) {   // your own entry: no money moved, just shown
+                    String e = "entry " + Money.format(p.stake);
+                    text(g, f, e, cOut - width(f, e, 0.8f, false), ry, SUB, 0.8f, false);
+                } else {
+                    String pin = "+" + Money.format(p.paidYou), out = "-" + Money.format(p.youPaid), net = signed(p.paidYou - p.youPaid);
+                    text(g, f, pin, cIn - width(f, pin, 0.8f, false), ry, GREEN, 0.8f, false);
+                    text(g, f, out, cOut - width(f, out, 0.8f, false), ry, RED, 0.8f, false);
+                    text(g, f, net, cNet - width(f, net, 0.8f, true), ry, p.paidYou - p.youPaid >= 0 ? GREEN : RED, 0.8f, true);
+                }
                 String wins = String.valueOf(p.wins);
                 text(g, f, wins, cWins - width(f, wins, 0.9f, true), ry - 1, p.wins > 0 ? accent : MUTED, 0.9f, true);
-                HITS.add(new Hit(x + 4, ry - 4, w - 8, 18, p));
+                HITS.add(new Hit(x + 4, ry - 4, w - 8, 18, p, null));
                 ry += 18;
             }
             return;
@@ -223,7 +269,9 @@ final class WagerMode {
     static boolean click(double mx, double my, int button) {
         for (Hit h : HITS) {
             if (mx >= h.x && mx < h.x + h.w && my >= h.y && my < h.y + h.h) {
-                if (button == 0) h.p.wins++;
+                if (h.run != null) {
+                    if (button == 0) h.run.run();
+                } else if (button == 0) h.p.wins++;
                 else if (button == 1) h.p.wins = Math.max(0, h.p.wins - 1);
                 save();
                 return true;

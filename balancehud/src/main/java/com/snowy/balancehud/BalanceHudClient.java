@@ -11,7 +11,6 @@ import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.FloatArgumentType;
-import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
@@ -114,18 +113,15 @@ public class BalanceHudClient implements ClientModInitializer {
         // Commands typed by you (never sent to the server):
         //  /rake remove Name | clear   (resets only rakeback)
         //  /profit [profit|bets|nets|auto|rake|balance|hide|show|reset|clear]
-        //  /hudscale 0.75, /balhud, /profithud, /rakehud   <x> <y> | left|right|up|down [amt] | reset
+        //  /hudscale 0.75   (move panels with the Overlay editor)
         //  /nets <name> <amount> | set <name> <amount> | remove <name> | clear
         ClientSendMessageEvents.ALLOW_COMMAND.register(cmd -> {
             String[] a = cmd.trim().split("\\s+");
             try {
                 switch (a[0].toLowerCase()) {
-                    case "balhud" -> move(BAL, BAL_D, a);
                     case "hudscale" -> { if (a.length > 1) SCALE = Math.max(0.4f, Math.min(1.5f, Float.parseFloat(a[1]))); }
                     case "nets" -> edit(NETS, a);
-                    case "profithud" -> move(PROFIT_POS, PROFIT_D, a);
                     case "profitpage" -> pinned = a.length > 1 && a[1].matches("[1-3]") ? Integer.parseInt(a[1]) - 1 : -1;
-                    case "rakehud" -> move(RAKE_POS, RAKE_D, a);
                     case "rake" -> rakeCmd(a);
                     case "profit" -> {
                         if (a.length < 2) {
@@ -309,16 +305,13 @@ public class BalanceHudClient implements ClientModInitializer {
     static void registerPnlCommands(CommandDispatcher<FabricClientCommandSource> dispatcher) {
         var root = ClientCommands.literal("pnl").executes(ctx -> {
             if (ctx.getSource() != null) ctx.getSource().sendFeedback(Component.literal(
-                    "/pnl <balance|profit|rakeback> scale <0.25-3> | position <x> <y> | left/right/up/down [pixels]; /pnl rakeback reset <name>"));
+                    "/pnl <balance|profit|rakeback> scale <0.25-3>; /pnl rakeback reset <name>. Move panels with the Overlay editor."));
             return 1;
         });
         String[] names = {"balance", "profit", "rakeback"};
-        int[][] positions = {BAL, PROFIT_POS, RAKE_POS};
-        int[][] defaults = {BAL_D, PROFIT_D, RAKE_D};
         for (int i = 0; i < names.length; i++) {
             final int index = i;
             String name = names[i];
-            int[] pos = positions[i], def = defaults[i];
             LiteralArgumentBuilder<FabricClientCommandSource> node = ClientCommands.literal(name);
             node.then(ClientCommands.literal("scale")
                     .then(ClientCommands.argument("factor", FloatArgumentType.floatArg(0.25f, 3f)).executes(ctx -> {
@@ -329,26 +322,6 @@ public class BalanceHudClient implements ClientModInitializer {
                         PANEL_SCALES[index] = 1f;
                         return pnlDone(ctx, name + " scale reset");
                     })));
-            node.then(ClientCommands.literal("position")
-                    .then(ClientCommands.argument("x", IntegerArgumentType.integer(0))
-                            .then(ClientCommands.argument("y", IntegerArgumentType.integer(0)).executes(ctx -> {
-                                pos[0] = IntegerArgumentType.getInteger(ctx, "x");
-                                pos[1] = IntegerArgumentType.getInteger(ctx, "y");
-                                return pnlDone(ctx, name + " position updated");
-                            })))
-                    .then(ClientCommands.literal("reset").executes(ctx -> {
-                        pos[0] = def[0]; pos[1] = def[1];
-                        return pnlDone(ctx, name + " position reset");
-                    })));
-            for (String direction : new String[] {"left", "right", "up", "down"}) {
-                node.then(ClientCommands.literal(direction).executes(ctx -> {
-                    move(pos, def, new String[] {name, direction, "10"});
-                    return pnlDone(ctx, name + " moved " + direction);
-                }).then(ClientCommands.argument("pixels", IntegerArgumentType.integer(1, 10000)).executes(ctx -> {
-                    move(pos, def, new String[] {name, direction, String.valueOf(IntegerArgumentType.getInteger(ctx, "pixels"))});
-                    return pnlDone(ctx, name + " moved " + direction);
-                })));
-            }
             if (index == 2) {
                 for (String action : new String[] {"reset", "clear", "remove"}) {
                     node.then(ClientCommands.literal(action).executes(ctx -> {
@@ -372,22 +345,6 @@ public class BalanceHudClient implements ClientModInitializer {
             root.then(node);
         }
         dispatcher.register(root);
-    }
-
-    static void move(int[] p, int[] d, String[] a) {
-        if (a.length < 2) return;
-        if (a[1].equalsIgnoreCase("reset")) { p[0] = d[0]; p[1] = d[1]; return; }
-        if (p[0] < 0) p[0] = p == PROFIT_POS ? profitX() : Math.max(0, sw() - 228);
-        int amt = a.length > 2 ? Integer.parseInt(a[2]) : 10;
-        switch (a[1].toLowerCase()) {
-            case "left" -> p[0] -= amt;
-            case "right" -> p[0] += amt;
-            case "up" -> p[1] -= amt;
-            case "down" -> p[1] += amt;
-            default -> { p[0] = Integer.parseInt(a[1]); p[1] = Integer.parseInt(a[2]); }
-        }
-        p[0] = Math.max(0, p[0]);
-        p[1] = Math.max(0, p[1]);
     }
 
     static void edit(Map<String, Double> m, String[] a) {

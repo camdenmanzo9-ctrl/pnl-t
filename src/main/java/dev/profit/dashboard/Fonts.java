@@ -62,12 +62,39 @@ public final class Fonts {
         return Component.literal((String)s).withStyle(bold ? BOLD[q][i] : REG[q][i]);
     }
 
+    // text pieces and their widths are reused instead of rebuilt every frame (the dashboard draws hundreds a frame)
+    private static final java.util.HashMap<String, Component> COMPS = new java.util.HashMap<>();
+    private static final java.util.HashMap<String, Integer> WIDTHS = new java.util.HashMap<>();
+
+    private static String key(String s, int i, boolean bold) {
+        return Fonts.quality() + (bold ? "b" : "r") + i + "|" + s;
+    }
+
+    private static Component cached(String s, int i, boolean bold) {
+        String k = Fonts.key(s, i, bold);
+        Component c = COMPS.get(k);
+        if (c == null) {
+            if (COMPS.size() > 4000) COMPS.clear();   // changing text (timers, money) keeps it from growing forever
+            c = Fonts.comp(s, i, bold);
+            COMPS.put(k, c);
+        }
+        return c;
+    }
+
     public static void draw(GuiGraphicsExtractor g, Font f, String s, int x, int y, int color, float scale, boolean bold) {
-        g.text(f, Fonts.comp(s, Fonts.pick(scale), bold), x, y, color, false);
+        g.text(f, Fonts.cached(s, Fonts.pick(scale), bold), x, y, color, false);
     }
 
     public static int width(Font f, String s, float scale, boolean bold) {
-        return f.width((FormattedText)Fonts.comp(s, Fonts.pick(scale), bold));
+        int i = Fonts.pick(scale);
+        String k = Fonts.key(s, i, bold);
+        Integer w = WIDTHS.get(k);
+        if (w == null) {
+            if (WIDTHS.size() > 4000) WIDTHS.clear();
+            w = f.width((FormattedText)Fonts.cached(s, i, bold));
+            WIDTHS.put(k, w);
+        }
+        return w;
     }
 
     public static float capHeight(float scale) {

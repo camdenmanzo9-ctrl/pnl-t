@@ -334,9 +334,34 @@ public final class Settings {
             colorDirty = true;
             return;
         }
+        // written off the game thread, a moment later: typing or dragging no longer writes the file on every change
+        pendingJson = GSON.toJson((Object)S);
+        if (!writeQueued) {
+            writeQueued = true;
+            SAVER.schedule(Settings::writePending, 300L, java.util.concurrent.TimeUnit.MILLISECONDS);
+        }
+    }
+
+    private static volatile String pendingJson;
+    private static volatile boolean writeQueued;
+    private static final java.util.concurrent.ScheduledExecutorService SAVER = java.util.concurrent.Executors.newSingleThreadScheduledExecutor(r -> {
+        Thread t = new Thread(r, "DGT settings saver");
+        t.setDaemon(true);
+        return t;
+    });
+
+    static {
+        Runtime.getRuntime().addShutdownHook(new Thread(Settings::writePending, "DGT settings flush"));
+    }
+
+    private static synchronized void writePending() {
+        writeQueued = false;
+        String json = pendingJson;
+        if (json == null) return;
+        pendingJson = null;
         try {
             Files.createDirectories(FILE.getParent(), new FileAttribute[0]);
-            Files.writeString(FILE, (CharSequence)GSON.toJson((Object)S), new OpenOption[0]);
+            Files.writeString(FILE, (CharSequence)json, new OpenOption[0]);
         } catch (Exception exception) {
             System.err.println("[Bettors] Could not save " + String.valueOf(FILE) + ": " + String.valueOf(exception));
         }

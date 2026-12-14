@@ -113,6 +113,8 @@ extends Screen {
     private final List<Button> filterButtons = new ArrayList<Button>();
     private final List<Button> viewButtons = new ArrayList<Button>();
     private Button sessionButton;
+    private Button wagerButton;
+    private static int sessionsView = 0;   // Sessions tab: 0 sessions, 1 wagers
     private Button headerSettings;
     private SettingsScreen embeddedSettings;
     private Button loadMoreBtn;
@@ -230,7 +232,10 @@ extends Screen {
         if (tab == 4 && this.streamerPanelClick(mouseButtonEvent, bl)) {
             return true;
         }
-        if (tab == 8 && mouseButtonEvent.button() == 0 && this.sessionDeleteClick(mouseButtonEvent.x(), mouseButtonEvent.y())) {
+        if (tab == 8 && sessionsView == 1 && WagerMode.click(mouseButtonEvent.x(), mouseButtonEvent.y(), mouseButtonEvent.button())) {
+            return true;
+        }
+        if (tab == 8 && sessionsView == 0 && mouseButtonEvent.button() == 0 && this.sessionDeleteClick(mouseButtonEvent.x(), mouseButtonEvent.y())) {
             return true;
         }
         if (tab == 9 && mouseButtonEvent.button() == 0 && CalendarPage.click(mouseButtonEvent.x(), mouseButtonEvent.y())) {
@@ -562,6 +567,7 @@ extends Screen {
         this.streamButtons.clear();
         this.streamerPageButtons.clear();
         this.sessionButton = null;
+        this.wagerButton = null;
         this.loadMoreBtn = null;
         this.searchBox = null;
         this.wlRows.clear();
@@ -607,7 +613,15 @@ extends Screen {
         this.headerSettings.setHeight(18);
         n6 = this.wb("START SESSION", 0.7f) + 26;
         this.sessionButton = this.btn("", this.fx + this.fw - 10 - n6, this.fy + 5, n6, this::onSession);
-        int n8 = this.sessionButton.getX() - 8;
+        int wagerW = this.wb("WAGER MODE", 0.7f) + 18;
+        this.wagerButton = this.btn("", this.sessionButton.getX() - 6 - wagerW, this.fy + 5, wagerW, () -> {
+            WagerMode.toggle();
+            if (WagerMode.active()) {   // jump to the live wager list
+                sessionsView = 1;
+                this.go(8);
+            }
+        });
+        int n8 = this.wagerButton.getX() - 8;
         int n9 = RANGE_LABELS.length - 1;
         while (n9 >= 0) {
             n2 = n9;
@@ -642,6 +656,23 @@ extends Screen {
                 this.rebuildWidgets();
             });
             this.wlBack.setHeight(18);
+        } else if (tab == 8) {
+            String[] views = {"SESSIONS", "WAGERS"};
+            int vx = this.fx + this.fw - 10;
+            for (int vi = views.length - 1; vi >= 0; --vi) {
+                int vw = this.wb(views[vi], 0.7f) + 16;
+                final int view = vi;
+                this.viewButtons.add(0, this.btn(views[vi], vx - vw, this.contentY() + 6, vw, () -> {
+                    if (sessionsView != view) {
+                        sessionsView = view;
+                        scroll = 0;
+                        this.openSession = null;
+                        OverviewScreen.reveal();
+                        this.rebuildWidgets();
+                    }
+                }));
+                vx -= vw + 1;
+            }
         } else if (tab == 1) {
             int n13;
             String[] stringArray = new String[]{"MOST DOWN", "ALL PLAYERS"};   // Rakeback view removed (stays in the Balance HUD)
@@ -1183,6 +1214,15 @@ extends Screen {
             OverviewScreen.refreshIcon(guiGraphicsExtractor, n5 + 8, n6 + n8 / 2, bl ? -41385 : -30054);
             this.text(guiGraphicsExtractor, string, n5 + 17, n6 + (n8 - 7) / 2, bl ? -41385 : -30054, 0.7f, true);
         }
+        if (this.wagerButton != null) {   // testing: wager mode on/off
+            Button button = this.wagerButton;
+            boolean on = WagerMode.active();
+            float hv = OverviewScreen.hoverAmount(button, OverviewScreen.over(button, n, n2));
+            this.cover(guiGraphicsExtractor, button, -15526625);
+            OverviewScreen.styledButton(guiGraphicsExtractor, button.getX(), button.getY(), button.getWidth(), button.getHeight(), on, hv);
+            String label = on ? "WAGER ON" : "WAGER MODE";
+            this.text(guiGraphicsExtractor, label, button.getX() + (button.getWidth() - this.wb(label, 0.7f)) / 2, button.getY() + (button.getHeight() - 7) / 2, on ? OverviewScreen.onAccent() : -7696482, 0.7f, true);
+        }
     }
 
     private final List<int[]> sessionDeleteBoxes = new ArrayList<int[]>();   // {x, y, w, h, historyIndex}
@@ -1238,7 +1278,35 @@ extends Screen {
         CalendarPage.panel(g, this.font, y, p[0], p[1], p[2], p[3], mx, my, PURPLE);
     }
 
+    private void drawSessionViews(GuiGraphicsExtractor g, int mx, int my) {
+        for (int i = 0; i < this.viewButtons.size(); ++i) {
+            this.pill(g, this.viewButtons.get(i), i == sessionsView, mx, my, 0.7f);
+        }
+    }
+
+    /** Wagers view of the Sessions tab (testing). */
+    private void drawWagerSessions(GuiGraphicsExtractor g, int mx, int my) {
+        int top = this.pageTitle(g, "Sessions", "Wager mode: payments go here, not your gambling stats.");
+        this.drawSessionViews(g, mx, my);
+        long[] st = WagerMode.stats();
+        String most = WagerMode.mostWins();
+        int gap = 8;
+        int bw = (this.fw - 20 - gap * 3) / 4;
+        int bx = this.fx + 10;
+        this.statBox(g, bx, top, bw, "WAGER SESSIONS", String.valueOf(st[0]), -1, WagerMode.active() ? "one running now" : "saved");
+        this.statBox(g, bx + (bw + gap), top, bw, "WAGER PROFIT", OverviewScreen.signedMoney(st[1]), st[1] >= 0L ? -13710223 : -41385, "all wager sessions");
+        this.statBox(g, bx + (bw + gap) * 2, top, bw, "WAGERED", Money.format(st[2]), -1, "money in + out");
+        this.statBox(g, bx + (bw + gap) * 3, top, bw, "MOST WINS", most == null ? "-" : most, -1, "all wager sessions");
+        int[] p = this.payPanel();
+        this.box(g, p[0], p[1], p[2], p[3], -15526625, -14934485);
+        WagerMode.panel(g, this.font, p[0], p[1], p[2], p[3], mx, my, PURPLE_LIGHT);
+    }
+
     private void drawSessions(GuiGraphicsExtractor g, int mx, int my) {
+        if (sessionsView == 1) {
+            this.drawWagerSessions(g, mx, my);
+            return;
+        }
         List<PaymentLedger.SessionRecord> all = PaymentLedger.history();
         if (this.openSession != null && !all.contains(this.openSession)) this.openSession = null;
         if (this.openSession != null) {
@@ -1246,6 +1314,7 @@ extends Screen {
             return;
         }
         int top = this.pageTitle(g, "Sessions", "Every session you started and ended. Click one to see its bets.");
+        this.drawSessionViews(g, mx, my);
         List<PaymentLedger.SessionRecord> hist = PaymentLedger.history();
         long total = 0L;
         long best = Long.MIN_VALUE;
@@ -1960,7 +2029,7 @@ extends Screen {
         return Instant.ofEpochMilli(l).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("MMM d", Locale.US));
     }
 
-    private static String dayTime(long l) {
+    static String dayTime(long l) {
         return Instant.ofEpochMilli(l).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("MMM d, h:mm a", Locale.US));
     }
 

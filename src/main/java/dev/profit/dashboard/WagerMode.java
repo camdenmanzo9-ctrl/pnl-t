@@ -1,0 +1,234 @@
+package dev.profit.dashboard;
+
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+
+/**
+ * Wager mode (testing): its own session. While it's on, every /pay goes here instead of your
+ * gambling stats. Everyone who paid shows up; click a name to give them a win.
+ */
+final class WagerMode {
+    private WagerMode() { }
+
+    private static final int GREEN = -13710223, RED = -41385, SUB = -7696482, MUTED = -9538685;
+    private static final Gson GSON = new GsonBuilder().create();
+    private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("dgt-wagers.json");
+
+    static final class Player {
+        String name;
+        long paidYou, youPaid;
+        int wins;
+    }
+
+    static final class Round {
+        long start, end;
+        LinkedHashMap<String, Player> players = new LinkedHashMap<>();
+
+        long net() {
+            long n = 0;
+            for (Player p : players.values()) n += p.paidYou - p.youPaid;
+            return n;
+        }
+
+        long volume() {
+            long v = 0;
+            for (Player p : players.values()) v += p.paidYou + p.youPaid;
+            return v;
+        }
+
+        Player topWinner() {
+            Player best = null;
+            for (Player p : players.values()) if (p.wins > 0 && (best == null || p.wins > best.wins)) best = p;
+            return best;
+        }
+    }
+
+    static final class Data {
+        Round current;
+        List<Round> history = new ArrayList<>();
+    }
+
+    private static Data data;
+
+    static Data data() {
+        if (data == null) {
+            try {
+                if (Files.exists(FILE)) data = GSON.fromJson(Files.readString(FILE), Data.class);
+            } catch (Exception e) {
+                System.err.println("[DGT] Could not read " + FILE + ": " + e);
+            }
+            if (data == null) data = new Data();
+            if (data.history == null) data.history = new ArrayList<>();
+        }
+        return data;
+    }
+
+    private static void save() {
+        try {
+            Files.createDirectories(FILE.getParent());
+            Files.writeString(FILE, GSON.toJson(data()));
+        } catch (Exception e) {
+            System.err.println("[DGT] Could not save " + FILE + ": " + e);
+        }
+    }
+
+    static boolean active() {
+        return data().current != null;
+    }
+
+    /** Start or end the wager session. */
+    static void toggle() {
+        Data d = data();
+        if (d.current == null) {
+            d.current = new Round();
+            d.current.start = System.currentTimeMillis();
+        } else {
+            d.current.end = System.currentTimeMillis();
+            if (!d.current.players.isEmpty()) d.history.add(0, d.current);
+            while (d.history.size() > 200) d.history.remove(d.history.size() - 1);
+            d.current = null;
+        }
+        save();
+    }
+
+    /** A /pay while wager mode is on. */
+    static void onPayment(String player, long paidYou, long youPaid) {
+        Round r = data().current;
+        if (r == null) return;
+        Player p = r.players.computeIfAbsent(player, k -> {
+            Player n = new Player();
+            n.name = k;
+            return n;
+        });
+        p.paidYou += paidYou;
+        p.youPaid += youPaid;
+        save();
+    }
+
+    /** All wager sessions including the running one. */
+    static List<Round> all() {
+        List<Round> list = new ArrayList<>();
+        if (data().current != null) list.add(data().current);
+        list.addAll(data().history);
+        return list;
+    }
+
+    /** {sessions, profit, volume} over every wager session. */
+    static long[] stats() {
+        long n = data().history.size(), net = 0, vol = 0;
+        for (Round r : all()) {
+            net += r.net();
+            vol += r.volume();
+        }
+        return new long[]{n, net, vol};
+    }
+
+    /** Name with the most wins over every wager session, or null. */
+    static String mostWins() {
+        Map<String, Integer> wins = new LinkedHashMap<>();
+        for (Round r : all()) for (Player p : r.players.values()) if (p.wins > 0) wins.merge(p.name, p.wins, Integer::sum);
+        String best = null;
+        for (Map.Entry<String, Integer> e : wins.entrySet()) if (best == null || e.getValue() > wins.get(best)) best = e.getKey();
+        return best == null ? null : best + " x" + wins.get(best);
+    }
+
+    // ---------- drawing ----------
+    private record Hit(int x, int y, int w, int h, Player p) { }
+    private static final List<Hit> HITS = new ArrayList<>();
+
+    private static void text(GuiGraphicsExtractor g, Font f, String s, int x, int y, int c, float size, boolean bold) {
+        Fonts.draw(g, f, s, x, y, c, size * 1.25f, bold);
+    }
+
+    private static int width(Font f, String s, float size, boolean bold) {
+        return Fonts.width(f, s, size * 1.25f, bold);
+    }
+
+    private static String signed(long v) {
+        return (v > 0 ? "+" : v < 0 ? "-" : "") + Money.format(Math.abs(v));
+    }
+
+    static void panel(GuiGraphicsExtractor g, Font f, int x, int y, int w, int h, int mx, int my, int accent) {
+        HITS.clear();
+        Round r = data().current;
+        int lx = x + 12, ty = y + 10;
+        if (r != null) {
+            long mins = (System.currentTimeMillis() - r.start) / 60000L;
+            text(g, f, "WAGER SESSION", lx, ty, -1, 0.76f, true);
+            text(g, f, "running " + mins + "m · click a name to give a win, right-click to take one back", lx + width(f, "WAGER SESSION", 0.76f, true) + 8, ty + 1, accent, 0.66f, false);
+            int cName = lx, cIn = x + w * 50 / 100, cOut = x + w * 64 / 100, cNet = x + w * 79 / 100, cWins = x + w - 16;
+            int hy = ty + 18;
+            text(g, f, "PLAYER", cName, hy, MUTED, 0.66f, true);
+            text(g, f, "PAID YOU", cIn - width(f, "PAID YOU", 0.66f, true), hy, MUTED, 0.66f, true);
+            text(g, f, "YOU PAID", cOut - width(f, "YOU PAID", 0.66f, true), hy, MUTED, 0.66f, true);
+            text(g, f, "NET", cNet - width(f, "NET", 0.66f, true), hy, MUTED, 0.66f, true);
+            text(g, f, "WINS", cWins - width(f, "WINS", 0.66f, true), hy, MUTED, 0.66f, true);
+            g.fill(x + 1, hy + 11, x + w - 1, hy + 12, -14934485);
+            int ry = hy + 17;
+            if (r.players.isEmpty()) text(g, f, "Nobody yet. Everyone who /pays you (or you pay) shows up here.", lx, ry, MUTED, 0.75f, false);
+            for (Player p : r.players.values()) {
+                if (ry + 18 > y + h - 4) break;
+                boolean over = mx >= x + 4 && mx < x + w - 4 && my >= ry - 4 && my < ry + 14;
+                if (over) g.fill(x + 4, ry - 4, x + w - 4, ry + 14, 0x14FFFFFF);
+                text(g, f, p.name, cName, ry, over ? accent : -1, 0.8f, true);
+                String in = "+" + Money.format(p.paidYou), out = "-" + Money.format(p.youPaid), net = signed(p.paidYou - p.youPaid);
+                text(g, f, in, cIn - width(f, in, 0.8f, false), ry, GREEN, 0.8f, false);
+                text(g, f, out, cOut - width(f, out, 0.8f, false), ry, RED, 0.8f, false);
+                text(g, f, net, cNet - width(f, net, 0.8f, true), ry, p.paidYou - p.youPaid >= 0 ? GREEN : RED, 0.8f, true);
+                String wins = String.valueOf(p.wins);
+                text(g, f, wins, cWins - width(f, wins, 0.9f, true), ry - 1, p.wins > 0 ? accent : MUTED, 0.9f, true);
+                HITS.add(new Hit(x + 4, ry - 4, w - 8, 18, p));
+                ry += 18;
+            }
+            return;
+        }
+        // not running: past wager sessions
+        text(g, f, "PAST WAGER SESSIONS", lx, ty, -1, 0.76f, true);
+        text(g, f, "turn on WAGER MODE at the top to start one", lx + width(f, "PAST WAGER SESSIONS", 0.76f, true) + 8, ty + 1, MUTED, 0.66f, false);
+        int cDate = lx, cLen = x + w * 26 / 100, cPl = x + w * 38 / 100, cNet = x + w * 62 / 100, cTop = x + w * 66 / 100;
+        int hy = ty + 18;
+        text(g, f, "STARTED", cDate, hy, MUTED, 0.66f, true);
+        text(g, f, "LENGTH", cLen, hy, MUTED, 0.66f, true);
+        text(g, f, "PLAYERS", cPl, hy, MUTED, 0.66f, true);
+        text(g, f, "NET", cNet - width(f, "NET", 0.66f, true), hy, MUTED, 0.66f, true);
+        text(g, f, "MOST WINS", cTop, hy, MUTED, 0.66f, true);
+        g.fill(x + 1, hy + 11, x + w - 1, hy + 12, -14934485);
+        int ry = hy + 17;
+        if (data().history.isEmpty()) text(g, f, "No wager sessions yet.", lx, ry, MUTED, 0.75f, false);
+        for (Round q : data().history) {
+            if (ry + 18 > y + h - 4) break;
+            String date = OverviewScreen.dayTime(q.start);
+            text(g, f, date, cDate, ry, -1, 0.8f, false);
+            text(g, f, PaymentLedger.formatDurationShort(q.end - q.start), cLen, ry, -4209196, 0.8f, false);
+            text(g, f, String.valueOf(q.players.size()), cPl, ry, -4209196, 0.8f, false);
+            long n = q.net();
+            String net = signed(n);
+            text(g, f, net, cNet - width(f, net, 0.85f, true), ry, n >= 0 ? GREEN : RED, 0.85f, true);
+            Player top = q.topWinner();
+            text(g, f, top == null ? "-" : top.name + " x" + top.wins, cTop, ry, top == null ? MUTED : -1, 0.8f, false);
+            ry += 18;
+        }
+    }
+
+    /** Left click = +1 win, right click = -1 win. */
+    static boolean click(double mx, double my, int button) {
+        for (Hit h : HITS) {
+            if (mx >= h.x && mx < h.x + h.w && my >= h.y && my < h.y + h.h) {
+                if (button == 0) h.p.wins++;
+                else if (button == 1) h.p.wins = Math.max(0, h.p.wins - 1);
+                save();
+                return true;
+            }
+        }
+        return false;
+    }
+}

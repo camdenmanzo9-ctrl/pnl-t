@@ -101,6 +101,14 @@ public final class PaymentLedger {
         return r.tax;
     }
 
+    /** Tax on a payment that isn't in the gambling log (wager mode). */
+    public static void addTaxOnly(long tax) {
+        if (tax <= 0L) return;
+        PaymentLedger.countOldTax();
+        PaymentLedger.data.taxTotal += tax;
+        PaymentLedger.saveSoon();
+    }
+
     /** All the tax you've paid. */
     public static long taxTotal() {
         PaymentLedger.countOldTax();

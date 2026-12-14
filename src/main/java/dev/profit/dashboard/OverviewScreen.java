@@ -1489,6 +1489,16 @@ extends Screen {
         this.glowText(guiGraphicsExtractor, string2, n52 + this.wb("Welcome, ", 1.6f), n62 + 8, PURPLE_LIGHT, 1.6f);
         this.text(guiGraphicsExtractor, "Have a great time on DonutSMP!", n52, n62 + 30, -7696482, 0.75f, false);
         List<PaymentLedger.Payment> list = this.rangePayments();
+        // tax you lost on /pay: this range big, all time under it (right side of the welcome box)
+        long taxRange = 0L;
+        for (PaymentLedger.Payment tp : list) taxRange += tp.tax;
+        String taxBig = "-" + Money.format(taxRange);
+        String taxSub = "all time -" + Money.format(PaymentLedger.taxTotal());
+        int taxR = this.fx + this.fw - 22;
+        int taxW = Math.max(this.capsW("TAX PAID " + RANGE_LABELS[range]), Math.max(this.wb(taxBig, 1.2f), this.w(taxSub, 0.7f)));
+        this.caps(guiGraphicsExtractor, "TAX PAID " + RANGE_LABELS[range], taxR - taxW, n62 + 2, -7696482);
+        this.text(guiGraphicsExtractor, taxBig, taxR - taxW, n62 + 14, taxRange > 0L ? -41385 : -1, 1.2f, true);
+        this.text(guiGraphicsExtractor, taxSub, taxR - taxW, n62 + 30, -9538685, 0.7f, false);
         long l = 0L;
         long[] lArray2 = new long[list.size() + 1];
         int n10 = 0;

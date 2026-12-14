@@ -66,6 +66,39 @@ public final class PaymentLedger {
         PaymentLedger.fillWinCounts();
     }
 
+    /** Tax on the payment just recorded (a /pay you sent). */
+    public static void addTax(long tax) {
+        if (tax <= 0L) return;
+        PaymentLedger.countOldTax();
+        if (!PaymentLedger.data.log.isEmpty()) {
+            PaymentLedger.data.log.get(PaymentLedger.data.log.size() - 1).tax += tax;
+        }
+        PaymentLedger.data.taxTotal += tax;
+        PaymentLedger.saveSoon();
+    }
+
+    /** All the tax you've paid. */
+    public static long taxTotal() {
+        PaymentLedger.countOldTax();
+        return PaymentLedger.data.taxTotal;
+    }
+
+    /** Payments from before tax tracking: work their tax out once from the Tax % setting (last 5 weeks). */
+    private static void countOldTax() {
+        if (PaymentLedger.data.taxCounted) return;
+        PaymentLedger.data.taxCounted = true;
+        float pct = Settings.S.taxPct;
+        if (pct > 0.0f) {
+            for (Payment p : PaymentLedger.data.log) {
+                if (p.youPaid <= 0L || p.tax > 0L) continue;
+                // with "Count tax in profit" on, the saved amount already includes the tax
+                p.tax = Settings.S.countTax ? Math.round(p.youPaid * (double)pct / (100.0 + pct)) : Math.round(p.youPaid * (double)pct / 100.0);
+                PaymentLedger.data.taxTotal += p.tax;
+            }
+        }
+        PaymentLedger.saveSoon();
+    }
+
     /** Older sessions didn't save a top player: work it out from the saved payments (last 5 weeks). */
     private static void fillTopPlayers() {
         boolean changed = false;
@@ -403,6 +436,8 @@ public final class PaymentLedger {
         long playTotal = 0L;
         boolean winsCounted = false;
         boolean winsCounted2 = false;   // recounted with the real-bet rule
+        long taxTotal = 0L;              // all the /pay tax you've paid
+        boolean taxCounted = false;      // older payments got their tax worked out once
 
         private Data() {
         }
@@ -413,6 +448,7 @@ public final class PaymentLedger {
         public long paidYou;
         public long youPaid;
         public long ts;
+        public long tax;   // /pay tax on a payment you sent
     }
 
     public static final class Entry {

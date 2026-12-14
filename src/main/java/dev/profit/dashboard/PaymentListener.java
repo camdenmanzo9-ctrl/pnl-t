@@ -69,8 +69,9 @@ public final class PaymentListener {
     private static void log(String player, String amount, boolean incoming) {
         try {
             long amt = Money.parse(amount);
+            long tax = incoming ? 0L : Math.round((double)amt * ((double)Settings.S.taxPct / 100.0));
             if (!incoming && Settings.S.countTax && Settings.S.taxPct > 0.0f) {
-                amt += Math.round((double)amt * ((double)Settings.S.taxPct / 100.0));
+                amt += tax;
             }
             if (incoming && Auction.capturing()) {
                 Auction.bid(player, amt);
@@ -80,6 +81,7 @@ public final class PaymentListener {
                 PaymentLedger.record(player, amt, 0L);
             } else {
                 PaymentLedger.record(player, 0L, amt);
+                PaymentLedger.addTax(tax);
             }
             Alerts.onPayment(player, amt, incoming);
             PaymentLedger.adjustBalance(incoming ? amt : -amt);

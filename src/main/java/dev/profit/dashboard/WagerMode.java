@@ -164,6 +164,8 @@ final class WagerMode {
     // ---------- drawing ----------
     private record Hit(int x, int y, int w, int h, Player p, Runnable run) { }
     private static final List<Hit> HITS = new ArrayList<>();
+    private static Round deleteAsk;       // past wager session waiting for the second click
+    private static long deleteAskUntil;
 
     private static void text(GuiGraphicsExtractor g, Font f, String s, int x, int y, int c, float size, boolean bold) {
         Fonts.draw(g, f, s, x, y, c, size * 1.25f, bold);
@@ -250,8 +252,28 @@ final class WagerMode {
         g.fill(x + 1, hy + 11, x + w - 1, hy + 12, -14934485);
         int ry = hy + 17;
         if (data().history.isEmpty()) text(g, f, "No wager sessions yet.", lx, ry, MUTED, 0.75f, false);
-        for (Round q : data().history) {
+        boolean confirming = deleteAskUntil > System.currentTimeMillis();
+        for (Round q : new ArrayList<>(data().history)) {
             if (ry + 18 > y + h - 4) break;
+            boolean over = mx >= x + 4 && mx < x + w - 4 && my >= ry - 4 && my < ry + 14;
+            if (over) g.fill(x + 4, ry - 4, x + w - 4, ry + 14, 0x14FFFFFF);
+            // delete: hover a row, click x, then click ? to confirm
+            int dx = x + w - 22;
+            boolean ask = confirming && deleteAsk == q;
+            if (over || ask) {
+                boolean overX = mx >= dx && mx < dx + 12 && my >= ry - 2 && my < ry + 10;
+                text(g, f, ask ? "?" : "x", dx + 3, ry, ask || overX ? RED : MUTED, 0.85f, true);
+            }
+            HITS.add(new Hit(dx, ry - 2, 12, 12, null, () -> {
+                if (deleteAsk == q && deleteAskUntil > System.currentTimeMillis()) {
+                    data().history.remove(q);
+                    deleteAsk = null;
+                    save();
+                } else {
+                    deleteAsk = q;
+                    deleteAskUntil = System.currentTimeMillis() + 3000L;
+                }
+            }));
             String date = OverviewScreen.dayTime(q.start);
             text(g, f, date, cDate, ry, -1, 0.8f, false);
             text(g, f, PaymentLedger.formatDurationShort(q.end - q.start), cLen, ry, -4209196, 0.8f, false);
@@ -270,7 +292,8 @@ final class WagerMode {
         for (Hit h : HITS) {
             if (mx >= h.x && mx < h.x + h.w && my >= h.y && my < h.y + h.h) {
                 if (h.run != null) {
-                    if (button == 0) h.run.run();
+                    if (button != 0) return false;
+                    h.run.run();
                 } else if (button == 0) h.p.wins++;
                 else if (button == 1) h.p.wins = Math.max(0, h.p.wins - 1);
                 save();

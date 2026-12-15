@@ -77,13 +77,6 @@ public final class PaymentListener {
                 Auction.bid(player, amt);
                 return;
             }
-            if (WagerMode.active()) {   // wager mode: kept out of your gambling stats
-                WagerMode.onPayment(player, incoming ? amt : 0L, incoming ? 0L : amt);
-                if (!incoming) PaymentLedger.addTaxOnly(tax);
-                Alerts.onPayment(player, amt, incoming);
-                PaymentLedger.adjustBalance(incoming ? amt : -amt);
-                return;
-            }
             if (incoming) {
                 PaymentLedger.record(player, amt, 0L);
             } else {

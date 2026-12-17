@@ -18,8 +18,11 @@ jobs:
       - name: dump API
         run: |
           MC=$(find ~/.gradle/caches -name "minecraft-merged-deobf-26.4.jar" | head -1)
-          unzip -l "$MC" | awk '{print $4}' | grep -E "^net/minecraft/client/renderer/texture/[A-Za-z]+\.class$" | sed 's/\.class//; s#/#.#g' > /tmp/tex.txt
-          cat /tmp/tex.txt
-          for c in $(cat /tmp/tex.txt | grep -iE "Texture(Provider|Handle)?$|Dynamic|Simple|Abstract|Pixel|Upload|Gpu|Native|Manual|Image"); do echo "=== $c"; javap -cp "$MC" -public "$c" 2>&1 | head -60; done
-          for c in com.mojang.blaze3d.platform.NativeImage net.minecraft.client.renderer.entity.EntityRenderDispatcher net.minecraft.client.gui.screens.inventory.InventoryScreen net.minecraft.client.KeyMapping net.minecraft.client.renderer.item.ItemStackRenderState net.minecraft.client.Options; do echo "=== $c"; javap -cp "$MC" -public "$c" 2>&1 | grep -vE "OptionInstance" | head -70; done
-          unzip -l "$MC" | awk '{print $4}' | grep -iE "texture" | grep -E "\.class$" | grep -v '\$' | grep -v "renderer/texture/" | head -60
+          L=$(unzip -l "$MC" | awk '{print $4}')
+          echo "$L" | grep -E "(RenderSystem|GpuDevice|CommandEncoder|SamplerCache|TextureFormat)\.class$"
+          for c in $(echo "$L" | grep -E "(systems/RenderSystem|api/GpuDevice|commands/CommandEncoder|SamplerCache|TextureFormat|textures/GpuTexture|textures/GpuTextureView|textures/GpuSampler|TextureViewAndSampler|texture/TextureContents|texture/TextureResources)\.class$" | sed 's/\.class//; s#/#.#g'); do echo "=== $c"; javap -cp "$MC" -public "$c" 2>&1 | grep -v "^Compiled" | head -60; done
+          echo "=== FollowsMouse search"
+          for c in $(echo "$L" | grep -E "client/gui/.*\.class$" | sed 's/\.class//; s#/#.#g' | head -900); do javap -cp "$MC" -public "$c" 2>/dev/null | grep -i "followsmouse\|EntityInInventory" | sed "s#^#$c: #"; done
+          echo "=== blit bytecode"
+          javap -cp "$MC" -p -c net.minecraft.client.gui.GuiGraphicsExtractor | grep -A40 "public void blit(com.mojang.renderpearl.api.textures.GpuTextureView" | head -60
+          echo "=== PlayerSkin"; javap -cp "$MC" -public net.minecraft.world.entity.player.PlayerSkin | head -30

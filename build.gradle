@@ -1,5 +1,5 @@
 plugins {
-    id 'net.fabricmc.fabric-loom' version '1.15.2'
+    id 'net.fabricmc.fabric-loom' version '1.19-SNAPSHOT'
 }
 version = project.mod_version
 base { archivesName = 'DonutGambleTracker' }

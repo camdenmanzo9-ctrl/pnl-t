@@ -1,0 +1,28 @@
+name: probe
+on:
+  push:
+    branches: [port-26.4]
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 25
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: current
+      - run: gradle compileJava --continue || true
+      - name: dump API
+        run: |
+          J=$(find ~/.gradle/caches -name "minecraft-*26.4*.jar" -size +5M | grep -v sources | head -5); echo "$J"
+          MC=$(echo "$J" | grep -i "client\|merged" | head -1); [ -z "$MC" ] && MC=$(echo "$J" | head -1); echo "USING $MC"
+          FA=$(find ~/.gradle/caches -name "fabric-*.jar" | tr '\n' ':')
+          unzip -l "$MC" | grep -iE "Texture|Pipeline|/Gui\b|Gui\.class|Hud|LevelRender" | awk '{print $4}' | grep -v '\$' | head -80
+          for c in net.minecraft.client.Minecraft net.minecraft.client.gui.screens.Screen net.minecraft.client.gui.GuiGraphicsExtractor net.minecraft.client.gui.Gui net.minecraft.client.gui.screens.inventory.InventoryScreen com.mojang.blaze3d.platform.InputConstants\$Type net.minecraft.client.gui.Font\$DisplayMode net.minecraft.client.renderer.texture.TextureManager net.minecraft.client.gui.components.AbstractWidget net.minecraft.client.gui.components.PlayerFaceExtractor; do echo "=== $c"; javap -cp "$MC" -public "$c" 2>&1 | head -150; done
+          for c in $(unzip -l "$MC" | awk '{print $4}' | grep -iE "(DynamicTexture|GuiPipeline|RenderPipelines|Hud)\.class$" | sed 's/\.class//; s#/#.#g'); do echo "=== $c"; javap -cp "$MC" -public "$c" 2>&1 | head -80; done
+          for j in $(find ~/.gradle/caches -name "fabric-rendering-v1*.jar" -o -name "fabric-command-api-v2*.jar" | head -4); do unzip -l $j | awk '{print $4}' | grep -E "LevelRender|HudElement|ClientCommand" ; done
+          RJ=$(find ~/.gradle/caches -name "fabric-rendering-v1*.jar" | grep -v sources | head -1)
+          for c in $(unzip -l "$RJ" | awk '{print $4}' | grep -E "api/.*(LevelRender|HudElementRegistry|HudElement)[A-Za-z$]*\.class$" | sed 's/\.class//; s#/#.#g'); do echo "=== $c"; javap -cp "$RJ:$MC" -public "$c" 2>&1 | head -40; done

@@ -19,12 +19,10 @@ jobs:
         run: |
           set +e
           MC=$(find ~/.gradle/caches -name "minecraft-merged-deobf-26.4.jar" | head -1)
-          RJ=$(find ~/.gradle/caches -name "fabric-rendering-v1-*.jar" | grep -v sources | sort -V | tail -1)
-          echo "=== EntityType"; javap -cp "$MC" -public net.minecraft.world.entity.EntityType | grep -i "display\|TEXT" 
-          unzip -l "$MC" | awk '{print $4}' | grep -iE "EntityTypes?\.class|TextDisplay|/Display\.class" | head
-          echo "=== LevelRenderer"; javap -cp "$MC" -public net.minecraft.client.renderer.LevelRenderer | grep -i "submit\|collector\|nodeStorage" 
-          echo "=== GameRenderer"; javap -cp "$MC" -public net.minecraft.client.renderer.GameRenderer | grep -i "submit\|collector\|nodeStorage\|feature"
-          echo "=== LevelRenderState"; javap -cp "$MC" -public net.minecraft.client.renderer.state.level.LevelRenderState | head -40
-          echo "=== Portrait"; javap -cp "$MC" -c -public net.minecraft.client.gui.screens.social.EntityPortraitWidget | grep -B2 -A70 "extractEntityInInventoryFollowsMouse(net.minecraft.client.gui.GuiGraphicsExtractor, int, int, int, int, float, float, net.minecraft.world.entity.Entity);" | head -80
-          echo "=== impl LevelSubmitContext"; unzip -l "$RJ" | awk '{print $4}' | grep -i "impl.*Level\|SubmitContext"
-          for c in $(unzip -l "$RJ" | awk '{print $4}' | grep -iE "impl/.*Level.*Context[A-Za-z]*\.class$" | sed 's/\.class//; s#/#.#g'); do echo "=== $c"; javap -cp "$RJ:$MC" -public "$c"; done
+          mkdir /tmp/mc && cd /tmp/mc && unzip -q "$MC" 'net/*' 'com/mojang/*'
+          echo "=== who has TEXT_DISPLAY"; grep -rl "TEXT_DISPLAY" net/minecraft/world/entity | head
+          javap -cp "$MC" -public net.minecraft.world.entity.EntityType | head -20
+          for f in $(grep -rl "TEXT_DISPLAY" net/minecraft/world/entity | head -3); do c=$(echo $f | sed 's/\.class//; s#/#.#g'); javap -cp "$MC" -public "$c" | grep -i "TEXT_DISPLAY\|class "; done
+          echo "=== FeatureRenderDispatcher"; javap -cp "$MC" -public net.minecraft.client.renderer.feature.FeatureRenderDispatcher
+          echo "=== who returns SubmitNodeCollector"; for f in $(grep -rl "SubmitNodeCollector" net/minecraft/client/renderer/*.class net/minecraft/client/renderer/feature/*.class | head -30); do c=$(echo $f | sed 's/\.class//; s#/#.#g'); javap -cp "$MC" -public "$c" | grep -E "SubmitNode(Collector|Storage) [a-zA-Z]+\(" | sed "s#^#$c: #"; done
+          echo "=== Display"; javap -cp "$MC" -public 'net.minecraft.world.entity.Display$TextDisplay' | head -12

@@ -125,7 +125,6 @@ implements ClientModInitializer {
         });
         HudElementRegistry.addLast((Identifier)Identifier.fromNamespaceAndPath((String)"bettors_dashboard", (String)"alerts"), (guiGraphicsExtractor, deltaTracker) -> Alerts.render(guiGraphicsExtractor));
         HudElementRegistry.addLast((Identifier)Identifier.fromNamespaceAndPath((String)"bettors_dashboard", (String)"spotify"), (guiGraphicsExtractor, deltaTracker) -> Spotify.render(guiGraphicsExtractor));
-        net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents.COLLECT_SUBMITS.register(AuctionWorldItem::submit);   // 3D auction item in front of you
         Spotify.start();
         StreamTools.load();   // stream tools: text, picture, 3D text
         HudElementRegistry.addLast((Identifier)Identifier.fromNamespaceAndPath((String)"bettors_dashboard", (String)"counters"), (guiGraphicsExtractor, deltaTracker) -> Counters.render(guiGraphicsExtractor));   // CPS, FPS, keyboard
@@ -173,6 +172,7 @@ implements ClientModInitializer {
         ClientTickEvents.END_CLIENT_TICK.register(minecraft -> {
             PaymentLedger.tickSave();
             Text3D.tick();   // puts 3D text back after joining or changing worlds
+            AuctionWorldItem.tick();   // 3D auction items in front of you
             while (openKey.consumeClick()) {
                 if (minecraft.gui.screen() != null) continue;
                 openNextTick = true;

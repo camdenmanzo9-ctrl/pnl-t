@@ -1491,7 +1491,7 @@ extends Screen {
             double d5 = d4 < 0.0 ? 0.0 : (d4 < 0.3 ? d4 / 0.3 : (d4 < 1.7 ? 1.0 : Math.max(0.0, (2.0 - d4) / 0.3)));
             d5 = d5 * d5 * (3.0 - 2.0 * d5);
             float f3 = f + (float)((double)(n42 * 32) * d5);
-            InventoryScreen.extractEntityInInventoryFollowsMouse((GuiGraphicsExtractor)guiGraphicsExtractor, (int)n52, (int)n72, (int)n8, (int)n9, (int)(this.shortScreen() ? 44 : 52), (float)0.0625f, (float)f3, (float)f2, (LivingEntity)this.preview());
+            net.minecraft.client.gui.screens.social.EntityPortraitWidget.extractEntityInInventoryFollowsMouse((GuiGraphicsExtractor)guiGraphicsExtractor, (int)n52, (int)n72, (int)n8, (int)n9, (float)f3, (float)f2, this.preview());
         } else {
             this.face(guiGraphicsExtractor, string, this.fx + 16, n62 + 4, 30);
         }

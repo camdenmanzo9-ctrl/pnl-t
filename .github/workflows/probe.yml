@@ -17,15 +17,14 @@ jobs:
       - run: gradle compileJava --continue || true
       - name: dump API
         run: |
+          set +e
           MC=$(find ~/.gradle/caches -name "minecraft-merged-deobf-26.4.jar" | head -1)
-          find ~/.gradle/caches -name "fabric-rendering-v1*.jar" | grep -v sources
-          RJ=$(find ~/.gradle/caches -name "fabric-rendering-v1-*.jar" | grep -v sources | sort -V | tail -1); echo "RJ=$RJ"
-          unzip -l "$RJ" | awk '{print $4}' | grep "api/client/rendering/v1/level" 
-          javap -cp "$RJ:$MC" -public net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents | head -30
-          for c in $(unzip -l "$RJ" | awk '{print $4}' | grep -E "api/client/rendering/v1/level/[A-Za-z]*Context\.class$" | sed 's/\.class//; s#/#.#g'); do echo "=== $c"; javap -cp "$RJ:$MC" -public "$c"; done
-          javap -cp "$RJ:$MC" -public 'net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents$CollectSubmits'
-          echo "=== PoseStack"; javap -cp "$MC" -public com.mojang.blaze3d.vertex.PoseStack
-          echo "=== Axis"; javap -cp "$MC" -public com.mojang.math.Axis | head -20
-          echo "=== EntityType DISPLAY"; javap -cp "$MC" -public net.minecraft.world.entity.EntityType | grep -i "display"
-          echo "=== Portrait"; javap -cp "$MC" -c -public net.minecraft.client.gui.screens.social.EntityPortraitWidget | grep -A60 "public static void extractEntityInInventoryFollowsMouse(net.minecraft.client.gui.GuiGraphicsExtractor, int, int, int, int, float, float, net.minecraft.world.entity.Entity)" | head -70
-          echo "=== Display"; javap -cp "$MC" -public 'net.minecraft.world.entity.Display$TextDisplay' | head -20
+          RJ=$(find ~/.gradle/caches -name "fabric-rendering-v1-*.jar" | grep -v sources | sort -V | tail -1)
+          echo "=== EntityType"; javap -cp "$MC" -public net.minecraft.world.entity.EntityType | grep -i "display\|TEXT" 
+          unzip -l "$MC" | awk '{print $4}' | grep -iE "EntityTypes?\.class|TextDisplay|/Display\.class" | head
+          echo "=== LevelRenderer"; javap -cp "$MC" -public net.minecraft.client.renderer.LevelRenderer | grep -i "submit\|collector\|nodeStorage" 
+          echo "=== GameRenderer"; javap -cp "$MC" -public net.minecraft.client.renderer.GameRenderer | grep -i "submit\|collector\|nodeStorage\|feature"
+          echo "=== LevelRenderState"; javap -cp "$MC" -public net.minecraft.client.renderer.state.level.LevelRenderState | head -40
+          echo "=== Portrait"; javap -cp "$MC" -c -public net.minecraft.client.gui.screens.social.EntityPortraitWidget | grep -B2 -A70 "extractEntityInInventoryFollowsMouse(net.minecraft.client.gui.GuiGraphicsExtractor, int, int, int, int, float, float, net.minecraft.world.entity.Entity);" | head -80
+          echo "=== impl LevelSubmitContext"; unzip -l "$RJ" | awk '{print $4}' | grep -i "impl.*Level\|SubmitContext"
+          for c in $(unzip -l "$RJ" | awk '{print $4}' | grep -iE "impl/.*Level.*Context[A-Za-z]*\.class$" | sed 's/\.class//; s#/#.#g'); do echo "=== $c"; javap -cp "$RJ:$MC" -public "$c"; done

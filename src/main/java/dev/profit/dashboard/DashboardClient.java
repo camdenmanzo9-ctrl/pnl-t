@@ -123,16 +123,16 @@ implements ClientModInitializer {
             PayConfirmScreen.pending = new PayConfirmScreen(string.trim(), stringArray[1], l, false);
             return false;
         });
-        HudElementRegistry.addLast((Identifier)Identifier.fromNamespaceAndPath((String)"bettors_dashboard", (String)"alerts"), (guiGraphicsExtractor, deltaTracker) -> Alerts.render(guiGraphicsExtractor));
-        HudElementRegistry.addLast((Identifier)Identifier.fromNamespaceAndPath((String)"bettors_dashboard", (String)"spotify"), (guiGraphicsExtractor, deltaTracker) -> Spotify.render(guiGraphicsExtractor));
+        HudElementRegistry.addLast((Identifier)Identifier.fromNamespaceAndPath((String)"bettors_dashboard", (String)"alerts"), guiGraphicsExtractor -> Alerts.render(guiGraphicsExtractor));
+        HudElementRegistry.addLast((Identifier)Identifier.fromNamespaceAndPath((String)"bettors_dashboard", (String)"spotify"), guiGraphicsExtractor -> Spotify.render(guiGraphicsExtractor));
         Spotify.start();
         StreamTools.load();   // stream tools: text, picture, 3D text
-        HudElementRegistry.addLast((Identifier)Identifier.fromNamespaceAndPath((String)"bettors_dashboard", (String)"counters"), (guiGraphicsExtractor, deltaTracker) -> Counters.render(guiGraphicsExtractor));   // CPS, FPS, keyboard
-        HudElementRegistry.addLast((Identifier)Identifier.fromNamespaceAndPath((String)"bettors_dashboard", (String)"stream_chat"), (guiGraphicsExtractor, deltaTracker) -> ChatHud.render(guiGraphicsExtractor));   // Twitch chat box
+        HudElementRegistry.addLast((Identifier)Identifier.fromNamespaceAndPath((String)"bettors_dashboard", (String)"counters"), guiGraphicsExtractor -> Counters.render(guiGraphicsExtractor));   // CPS, FPS, keyboard
+        HudElementRegistry.addLast((Identifier)Identifier.fromNamespaceAndPath((String)"bettors_dashboard", (String)"stream_chat"), guiGraphicsExtractor -> ChatHud.render(guiGraphicsExtractor));   // Twitch chat box
         if (!Settings.S.chatChannel.isBlank()) {
             TwitchChat.connect(Settings.S.chatChannel);   // reconnect to the last channel
         }
-        HudElementRegistry.addLast((Identifier)Identifier.fromNamespaceAndPath((String)"bettors_dashboard", (String)"stream_tools"), (guiGraphicsExtractor, deltaTracker) -> StreamToolsHud.render(guiGraphicsExtractor));
+        HudElementRegistry.addLast((Identifier)Identifier.fromNamespaceAndPath((String)"bettors_dashboard", (String)"stream_tools"), guiGraphicsExtractor -> StreamToolsHud.render(guiGraphicsExtractor));
         ClientReceiveMessageEvents.MODIFY_GAME.register((component, bl) -> bl ? component : Alerts.recolor(component));
         ClientSendMessageEvents.COMMAND.register(string -> {
             String string2 = string.trim().toLowerCase();

@@ -164,7 +164,7 @@ public class BalanceHudClient implements ClientModInitializer {
             if (text.contains("$")) logLine((overlay ? "[bar] " : "[chat] ") + text);
         });
 
-        HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("balancehud", "hud"), (g, dt) -> render(g));
+        HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("balancehud", "hud"), g -> render(g));
     }
 
     static void clearBalanceRequest() {

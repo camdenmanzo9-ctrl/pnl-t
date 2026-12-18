@@ -18,11 +18,14 @@ jobs:
       - name: dump API
         run: |
           MC=$(find ~/.gradle/caches -name "minecraft-merged-deobf-26.4.jar" | head -1)
-          L=$(unzip -l "$MC" | awk '{print $4}')
-          echo "$L" | grep -E "(RenderSystem|GpuDevice|CommandEncoder|SamplerCache|TextureFormat)\.class$"
-          for c in $(echo "$L" | grep -E "(systems/RenderSystem|api/GpuDevice|commands/CommandEncoder|SamplerCache|TextureFormat|textures/GpuTexture|textures/GpuTextureView|textures/GpuSampler|TextureViewAndSampler|texture/TextureContents|texture/TextureResources)\.class$" | sed 's/\.class//; s#/#.#g'); do echo "=== $c"; javap -cp "$MC" -public "$c" 2>&1 | grep -v "^Compiled" | head -60; done
-          echo "=== FollowsMouse search"
-          for c in $(echo "$L" | grep -E "client/gui/.*\.class$" | sed 's/\.class//; s#/#.#g' | head -900); do javap -cp "$MC" -public "$c" 2>/dev/null | grep -i "followsmouse\|EntityInInventory" | sed "s#^#$c: #"; done
-          echo "=== blit bytecode"
-          javap -cp "$MC" -p -c net.minecraft.client.gui.GuiGraphicsExtractor | grep -A40 "public void blit(com.mojang.renderpearl.api.textures.GpuTextureView" | head -60
-          echo "=== PlayerSkin"; javap -cp "$MC" -public net.minecraft.world.entity.player.PlayerSkin | head -30
+          find ~/.gradle/caches -name "fabric-rendering-v1*.jar" | grep -v sources
+          RJ=$(find ~/.gradle/caches -name "fabric-rendering-v1*26.4*.jar" | grep -v sources | head -1); echo "RJ=$RJ"
+          unzip -l "$RJ" | awk '{print $4}' | grep "api/client/rendering/v1/level" 
+          javap -cp "$RJ:$MC" -public net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents | head -30
+          for c in $(unzip -l "$RJ" | awk '{print $4}' | grep -E "api/client/rendering/v1/level/[A-Za-z]*Context\.class$" | sed 's/\.class//; s#/#.#g'); do echo "=== $c"; javap -cp "$RJ:$MC" -public "$c"; done
+          javap -cp "$RJ:$MC" -public 'net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents$CollectSubmits'
+          echo "=== PoseStack"; javap -cp "$MC" -public com.mojang.blaze3d.vertex.PoseStack
+          echo "=== Axis"; javap -cp "$MC" -public com.mojang.math.Axis | head -20
+          echo "=== EntityType DISPLAY"; javap -cp "$MC" -public net.minecraft.world.entity.EntityType | grep -i "display"
+          echo "=== Portrait"; javap -cp "$MC" -c -public net.minecraft.client.gui.screens.social.EntityPortraitWidget | grep -A60 "public static void extractEntityInInventoryFollowsMouse(net.minecraft.client.gui.GuiGraphicsExtractor, int, int, int, int, float, float, net.minecraft.world.entity.Entity)" | head -70
+          echo "=== Display"; javap -cp "$MC" -public 'net.minecraft.world.entity.Display$TextDisplay' | head -20

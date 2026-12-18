@@ -18,7 +18,6 @@ import java.util.stream.Stream;
 import javax.imageio.ImageIO;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.Identifier;
 
 /**
@@ -47,7 +46,7 @@ final class StreamTools {
 
     // ---------- pictures ----------
 
-    record Tex(Identifier id, int w, int h) { }
+    record Tex(GuiTex tex, int w, int h) { }
 
     private static final Map<String, Tex> LOADED = new HashMap<>();
     private static final Map<String, Long> FAILED = new HashMap<>();
@@ -79,9 +78,7 @@ final class StreamTools {
             ByteArrayOutputStream png = new ByteArrayOutputStream();
             ImageIO.write(img, "png", png);   // jpg -> png so Minecraft can read it
             NativeImage ni = NativeImage.read(new ByteArrayInputStream(png.toByteArray()));
-            Identifier id = Identifier.fromNamespaceAndPath("bettors_dashboard", "stream_image_" + (counter++));
-            Minecraft.getInstance().getTextureManager().register(id, new DynamicTexture(() -> "stream tools " + name, ni));
-            t = new Tex(id, ni.getWidth(), ni.getHeight());
+            t = new Tex(GuiTex.of("stream tools " + name, ni), ni.getWidth(), ni.getHeight());
             LOADED.put(name, t);
             return t;
         } catch (Exception e) {

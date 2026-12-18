@@ -71,7 +71,7 @@ extends Screen {
             return;
         }
         approved = this.command;
-        this.minecraft.setScreen((Screen)new ChatScreen("/" + this.command, false));
+        this.minecraft.gui.setScreen((Screen)new ChatScreen("/" + this.command, false));
     }
 
     private static int argb(int rgb, int a) {
@@ -96,7 +96,10 @@ extends Screen {
         return 0xFF000000 | r << 16 | g << 8 | b;
     }
 
-    public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
+    public void extractBackground(GuiGraphicsExtractor g) {
+        int mouseX = g.mouseX();
+        int mouseY = g.mouseY();
+        float delta = g.partialTicks();
         g.fill(0, 0, this.width, this.height, PayConfirmScreen.argb(0, Settings.S.payDim * 255 / 100));
     }
 
@@ -105,7 +108,7 @@ extends Screen {
             if (Settings.S.skinFaces && this.minecraft != null && this.minecraft.getConnection() != null) {
                 net.minecraft.client.multiplayer.PlayerInfo info = this.minecraft.getConnection().getPlayerInfo(this.target);
                 net.minecraft.world.entity.player.PlayerSkin skin = info != null ? info.getSkin() : HistorySkinCache.get(this.minecraft, this.target);
-                net.minecraft.client.gui.components.PlayerFaceExtractor.extractRenderState(g, skin, x, y, size);
+                net.minecraft.client.gui.components.PlayerFaceExtractor.extractRenderState(g);
                 return;
             }
         } catch (Exception ignored) {
@@ -115,8 +118,11 @@ extends Screen {
         Fonts.draw(g, this.font, l, x + (size - Fonts.width(this.font, l, 1.3f, true)) / 2, y + size / 2 - 5, -1, 1.3f, true);
     }
 
-    public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
-        super.extractRenderState(g, mouseX, mouseY, delta);
+    public void extractRenderState(GuiGraphicsExtractor g) {
+        int mouseX = g.mouseX();
+        int mouseY = g.mouseY();
+        float delta = g.partialTicks();
+        super.extractRenderState(g);
         Settings s = Settings.S;
         int x = (this.width - W) / 2;
         int y = (this.height - H) / 2;

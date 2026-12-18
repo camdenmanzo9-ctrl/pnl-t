@@ -95,13 +95,19 @@ final class StreamChatScreen extends Screen {
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor g, int x, int y, float f) {
+    public void extractBackground(GuiGraphicsExtractor g) {
+        int x = g.mouseX();
+        int y = g.mouseY();
+        float f = g.partialTicks();
         g.fill(0, 0, this.width, this.height, 0x99000000);
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float f) {
-        if (mountAt == null) super.extractRenderState(g, mouseX, mouseY, f);
+    public void extractRenderState(GuiGraphicsExtractor g) {
+        int mouseX = g.mouseX();
+        int mouseY = g.mouseY();
+        float f = g.partialTicks();
+        if (mountAt == null) super.extractRenderState(g);
         mx = mouseX;
         my = mouseY;
         hits.clear();
@@ -161,7 +167,7 @@ final class StreamChatScreen extends Screen {
         caps(g, "ON SCREEN", x, oy, -1);
         text(g, "Show chat on screen", x, oy + 18, SUB, 0.74f, false);
         toggle(g, x + lw - 36, oy + 14, Settings.S.chatOnScreen, () -> { Settings.S.chatOnScreen = !Settings.S.chatOnScreen; Settings.save(); });
-        button(g, "MOVE AND RESIZE", x, oy + 36, 120, 16, false, () -> this.minecraft.setScreen(new OverlayEditorScreen(self())));
+        button(g, "MOVE AND RESIZE", x, oy + 36, 120, 16, false, () -> this.minecraft.gui.setScreen(new OverlayEditorScreen(self())));
         if (mountAt == null) button(g, "DONE", px + pw - 12 - 70, oy + 36, 70, 16, true, this::onClose);
 
         // chat preview
@@ -242,6 +248,6 @@ final class StreamChatScreen extends Screen {
     @Override
     public void onClose() {
         Settings.save();
-        this.minecraft.setScreen(back);
+        this.minecraft.gui.setScreen(back);
     }
 }

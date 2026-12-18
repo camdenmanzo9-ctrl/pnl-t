@@ -96,7 +96,7 @@ extends Screen {
             return;
         }
         if (this.minecraft != null) {
-            this.minecraft.setScreen(this.parent);
+            this.minecraft.gui.setScreen(this.parent);
         }
     }
 
@@ -449,7 +449,7 @@ extends Screen {
                 this.action("Test popup (closes menu)", () -> {
                     Alerts.testPopup();
                     if (this.minecraft != null) {
-                        this.minecraft.setScreen(null);
+                        this.minecraft.gui.setScreen(null);
                     }
                 });
                 break;
@@ -499,7 +499,7 @@ extends Screen {
                 }, false);
                 this.action("Test confirm screen", () -> {
                     if (this.minecraft != null) {
-                        this.minecraft.setScreen((Screen)new PayConfirmScreen("", "ExamplePlayer", Math.max(settings.payFrom, 5000000000L), true));
+                        this.minecraft.gui.setScreen((Screen)new PayConfirmScreen("", "ExamplePlayer", Math.max(settings.payFrom, 5000000000L), true));
                     }
                 });
                 break;
@@ -541,7 +541,7 @@ extends Screen {
                 });
                 this.action("Move boxes", () -> {
                     if (this.minecraft != null) {
-                        this.minecraft.setScreen((Screen)new OverlayEditorScreen(this.returnScreen()));
+                        this.minecraft.gui.setScreen((Screen)new OverlayEditorScreen(this.returnScreen()));
                     }
                 });
                 break;
@@ -585,7 +585,7 @@ extends Screen {
         }
         this.doneButton = (Button)this.addWidget(Button.builder((Component)Component.literal((String)"Move HUDs"), button -> {
             if (this.minecraft != null) {
-                this.minecraft.setScreen((Screen)new MoveHudsScreen(this.returnScreen()));
+                this.minecraft.gui.setScreen((Screen)new MoveHudsScreen(this.returnScreen()));
             }
         }).bounds(this.wx + 12, this.wy + this.wh - 48, 102, 18).build());
         this.closeButton = this.invisible(this.wx + 12, this.wy + this.wh - 26, 102, 18, this::onClose);
@@ -675,7 +675,7 @@ extends Screen {
                         Settings.save();
                     }));
                     this.addWidget(row.box);
-                    row.b1 = this.invisible(row.x + row.w - 21, row.y + 3, 16, 14, () -> this.minecraft.setScreen((Screen)new DashboardColorPicker(this.returnScreen(), row.label, row.color.getAsInt(), n -> {
+                    row.b1 = this.invisible(row.x + row.w - 21, row.y + 3, 16, 14, () -> this.minecraft.gui.setScreen((Screen)new DashboardColorPicker(this.returnScreen(), row.label, row.color.getAsInt(), n -> {
                         row.setColor.accept(n);
                         Settings.save();
                     })));
@@ -687,7 +687,7 @@ extends Screen {
                             row.action.run();
                             return;
                         }
-                        this.minecraft.setScreen((Screen)new ConfirmScreen(bl -> {
+                        this.minecraft.gui.setScreen((Screen)new ConfirmScreen(bl -> {
                             if (bl) {
                                 if (row.label.equals("Reset all settings")) {
                                     Settings.S = new Settings();
@@ -697,7 +697,7 @@ extends Screen {
                                     row.action.run();
                                 }
                             }
-                            this.minecraft.setScreen(this.returnScreen());
+                            this.minecraft.gui.setScreen(this.returnScreen());
                         }, (Component)Component.literal((String)(row.label + "?")), (Component)Component.literal((String)"Payment history and balances will be kept.")));
                     });
                     break;
@@ -803,7 +803,10 @@ extends Screen {
         Fonts.draw(guiGraphicsExtractor, this.font, string, n, n2, n3, 1.0f, false);   // same font as the dashboard
     }
 
-    public void extractBackground(GuiGraphicsExtractor guiGraphicsExtractor, int n, int n2, float f) {
+    public void extractBackground(GuiGraphicsExtractor guiGraphicsExtractor) {
+        int n = guiGraphicsExtractor.mouseX();
+        int n2 = guiGraphicsExtractor.mouseY();
+        float f = guiGraphicsExtractor.partialTicks();
         if (Settings.S.settingsBlackBackdrop) {
             guiGraphicsExtractor.fill(0, 0, this.width, this.height, -16777216);
         }
@@ -884,7 +887,10 @@ extends Screen {
         return 1.0f - g * g * g * g * g;
     }
 
-    public void extractRenderState(GuiGraphicsExtractor guiGraphicsExtractor, int n, int n2, float f) {
+    public void extractRenderState(GuiGraphicsExtractor guiGraphicsExtractor) {
+        int n = guiGraphicsExtractor.mouseX();
+        int n2 = guiGraphicsExtractor.mouseY();
+        float f = guiGraphicsExtractor.partialTicks();
         int n3;
         int n4;
         int n5;
@@ -896,7 +902,7 @@ extends Screen {
             this.pendingFocus = null;
         }
         if (this.embeddedBounds == null) {
-            super.extractRenderState(guiGraphicsExtractor, n, n2, f);
+            super.extractRenderState(guiGraphicsExtractor);
         }
         int n7 = SettingsScreen.accent();
         this.windowBackground(guiGraphicsExtractor);
@@ -996,7 +1002,7 @@ extends Screen {
             int n9 = n4 - 80;
             this.soft(guiGraphicsExtractor, n8, n6 + 3, n9, 14, -16053232);
             row.box.setY(n6 + 5);
-            row.box.extractRenderState(guiGraphicsExtractor, n, n2, 0.0f);
+            row.box.extractRenderState(guiGraphicsExtractor);
             return;
         }
         this.soft(guiGraphicsExtractor, n3, n6, n4, n5, SettingsScreen.alpha(OverviewScreen.mixColor(-14342351, -13618627, hv), f));
@@ -1042,7 +1048,7 @@ extends Screen {
                 guiGraphicsExtractor.fill(n17, n6 + 2, n17 + 74, n6 + 18, SettingsScreen.alpha(-16053232, f));
                 this.outline(guiGraphicsExtractor, n17, n6 + 2, 74, 16, SettingsScreen.alpha(bl3 ? SettingsScreen.accent() : -10855846, f));
                 row.box.setY(n6 + 5);
-                row.box.extractRenderState(guiGraphicsExtractor, n, n2, 0.0f);
+                row.box.extractRenderState(guiGraphicsExtractor);
                 row.b1.setY(n6 + 3);
                 guiGraphicsExtractor.fill(n17 + 77, n6 + 2, n17 + 93, n6 + 18, SettingsScreen.alpha(0xFF000000 | n16, f));
             }

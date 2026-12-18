@@ -121,7 +121,7 @@ final class Text3D {
             Entry en = parse(StreamTools.text3d.get(i));
             if (en == null) continue;
             try {
-                Display.TextDisplay e = new Display.TextDisplay(EntityType.TEXT_DISPLAY, level);
+                Display.TextDisplay e = new Display.TextDisplay(net.minecraft.world.entity.EntityTypes.TEXT_DISPLAY, level);
                 e.setId(FIRST_ID - i);
                 e.setPos(en.x(), en.y(), en.z());
                 float s = en.scale();

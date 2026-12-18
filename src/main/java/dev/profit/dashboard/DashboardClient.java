@@ -161,8 +161,8 @@ implements ClientModInitializer {
                 balAskedAt = 0L;
             }
         });
-        openKey = KeyMappingHelper.registerKeyMapping((KeyMapping)new KeyMapping("key.bettors_dashboard.open", InputConstants.Type.KEYSYM, 66, CATEGORY));
-        streamerKey = KeyMappingHelper.registerKeyMapping((KeyMapping)new KeyMapping("key.bettors_dashboard.streamer", InputConstants.Type.KEYSYM, -1, CATEGORY));
+        openKey = KeyMappingHelper.registerKeyMapping((KeyMapping)new KeyMapping("key.bettors_dashboard.open", InputConstants.Type.KEYBOARD, 66, CATEGORY));
+        streamerKey = KeyMappingHelper.registerKeyMapping((KeyMapping)new KeyMapping("key.bettors_dashboard.streamer", InputConstants.Type.KEYBOARD, -1, CATEGORY));
         ClientReceiveMessageEvents.GAME.register((component, bl) -> {
             if (!bl) {
                 PaymentListener.handle(component.getString());
@@ -174,24 +174,24 @@ implements ClientModInitializer {
             PaymentLedger.tickSave();
             Text3D.tick();   // puts 3D text back after joining or changing worlds
             while (openKey.consumeClick()) {
-                if (minecraft.screen != null) continue;
+                if (minecraft.gui.screen() != null) continue;
                 openNextTick = true;
             }
             while (streamerKey.consumeClick()) {
-                if (minecraft.screen != null) continue;
+                if (minecraft.gui.screen() != null) continue;
                 OverviewScreen.openTab(4);
                 openNextTick = true;
             }
             if (openNextTick) {
                 openNextTick = false;
-                minecraft.setScreen((Screen)new OverviewScreen());
+                minecraft.gui.setScreen((Screen)new OverviewScreen());
             }
             if (openSettingsNextTick) {
                 openSettingsNextTick = false;
-                minecraft.setScreen((Screen)new SettingsScreen(null));
+                minecraft.gui.setScreen((Screen)new SettingsScreen(null));
             }
-            if (PayConfirmScreen.pending != null && minecraft.screen == null) {
-                minecraft.setScreen((Screen)PayConfirmScreen.pending);
+            if (PayConfirmScreen.pending != null && minecraft.gui.screen() == null) {
+                minecraft.gui.setScreen((Screen)PayConfirmScreen.pending);
                 PayConfirmScreen.pending = null;
             }
             Alerts.tick();

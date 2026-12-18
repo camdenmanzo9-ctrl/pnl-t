@@ -38,8 +38,7 @@ public final class Scenes {
 
     // The background never moves, so it's drawn ONCE into a picture and that picture is shown every frame
     // (thousands of little rectangles per frame before; now one image). Redrawn only if the size changes.
-    private static final net.minecraft.resources.Identifier BG_ID = net.minecraft.resources.Identifier.fromNamespaceAndPath("bettors_dashboard", "winter_bg");
-    private static net.minecraft.client.renderer.texture.DynamicTexture bgTex;
+    private static GuiTex bgTex;
     private static int bgW = -1, bgH = -1, bgTheme = -1;
 
     /** Dashboard themes (Settings \u2192 General \u2192 Dashboard theme). */
@@ -73,18 +72,14 @@ public final class Scenes {
                     }
                 };
                 Scenes.scene(buf, theme, 0, 0, w, h);
-                net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
-                if (bgTex != null) mc.getTextureManager().release(BG_ID);
-                bgTex = new net.minecraft.client.renderer.texture.DynamicTexture("Dashboard background", w, h, true);
-                com.mojang.blaze3d.platform.NativeImage img = bgTex.getPixels();
-                for (int yy = 0; yy < h; yy++) for (int xx = 0; xx < w; xx++) img.setPixel(xx, yy, px[yy * w + xx] | 0xFF000000);
-                bgTex.upload();
-                mc.getTextureManager().register(BG_ID, bgTex);
+                if (bgTex != null) bgTex.close();
+                for (int i = 0; i < px.length; i++) px[i] |= 0xFF000000;
+                bgTex = GuiTex.of("Dashboard background", w, h, px);
                 bgW = w;
                 bgH = h;
                 bgTheme = theme;
             }
-            g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, BG_ID, x, y, 0f, 0f, w, h, w, h);
+            bgTex.draw(g, x, y, w, h);
         } catch (Throwable t) {
             Scenes.scene(g::fill, Math.floorMod(idx, THEMES.length), x, y, w, h);   // fallback: draw it the old way
         }

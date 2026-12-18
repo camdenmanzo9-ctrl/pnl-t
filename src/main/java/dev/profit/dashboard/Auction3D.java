@@ -24,9 +24,9 @@ final class Auction3D {
 
     static void render(GuiGraphicsExtractor g) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.options.hideGui || mc.player == null) return;
+        if (mc.gui.hud.isHidden() || mc.player == null) return;
         boolean justEnded = Auction.ended && System.currentTimeMillis() - Auction.endAt < 6000L;
-        boolean editing = mc.screen instanceof OverlayEditorScreen;
+        boolean editing = mc.gui.screen() instanceof OverlayEditorScreen;
         if ((!Auction.running && !justEnded || Auction.item.isEmpty()) && !editing) return;
         OverlayGeometry.Box b = bounds(mc);
         if (Auction.item.isEmpty()) {   // in Overlay with no auction: show where it goes

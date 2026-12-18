@@ -87,7 +87,7 @@ extends Screen {
         this.button(this.left + 165, this.top + 25, 150, "Move / resize", () -> {
             settings.boardShow = true;
             Settings.save();
-            this.minecraft.setScreen((Screen)new OverlayEditorScreen(this));
+            this.minecraft.gui.setScreen((Screen)new OverlayEditorScreen(this));
         });
         this.field(this.top + 54, "IGN", settings.boardIgn, string -> {
             String string2 = settings.boardIgn = string;
@@ -124,7 +124,7 @@ extends Screen {
 
     public void onClose() {
         Settings.save();
-        this.minecraft.setScreen(this.parent);
+        this.minecraft.gui.setScreen(this.parent);
     }
 
     public void removed() {
@@ -132,12 +132,18 @@ extends Screen {
         super.removed();
     }
 
-    public void extractBackground(GuiGraphicsExtractor guiGraphicsExtractor, int n, int n2, float f) {
+    public void extractBackground(GuiGraphicsExtractor guiGraphicsExtractor) {
+        int n = guiGraphicsExtractor.mouseX();
+        int n2 = guiGraphicsExtractor.mouseY();
+        float f = guiGraphicsExtractor.partialTicks();
         guiGraphicsExtractor.fill(0, 0, this.width, this.height, -300935136);
     }
 
-    public void extractRenderState(GuiGraphicsExtractor guiGraphicsExtractor, int n, int n2, float f) {
-        super.extractRenderState(guiGraphicsExtractor, n, n2, f);
+    public void extractRenderState(GuiGraphicsExtractor guiGraphicsExtractor) {
+        int n = guiGraphicsExtractor.mouseX();
+        int n2 = guiGraphicsExtractor.mouseY();
+        float f = guiGraphicsExtractor.partialTicks();
+        super.extractRenderState(guiGraphicsExtractor);
         Fonts.draw(guiGraphicsExtractor, this.font, "Game text overlay", this.left, this.top, -15276, 1.0f, true);
         String[] stringArray = new String[]{"IGN", "Maximum", "Minimum (group)", "Game name", "Note", "Image / item ID"};
         int[] nArray = new int[]{54, 78, 132, 156, 180, 204};

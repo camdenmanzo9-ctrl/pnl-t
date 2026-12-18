@@ -9,8 +9,6 @@ import com.google.gson.JsonParser;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.sun.jna.ptr.IntByReference;
 import java.io.InputStream;
-import net.minecraft.client.renderer.RenderPipelines;
-import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.Identifier;
 import java.net.URI;
 import java.net.URLEncoder;
@@ -55,7 +53,7 @@ final class Spotify {
     private static final Identifier ART_ID = Identifier.fromNamespaceAndPath("bettors_dashboard", "spotify_cover");
     private static volatile NativeImage pendingArt = null;
     private static volatile boolean hasArt = false;
-    private static DynamicTexture artTex;
+    private static GuiTex artTex;
     private static int artSize = 0;
     private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(8)).build();
 
@@ -178,13 +176,7 @@ final class Spotify {
         try {
             Minecraft mc = Minecraft.getInstance();
             int n = Math.max(32, Math.min(256, Math.round(ART * Settings.S.spotifySize) * Math.max(1, mc.getWindow().getGuiScale())));   // real screen pixels
-            if (artTex == null || artSize != n) {
-                if (artTex != null) mc.getTextureManager().release(ART_ID);
-                artTex = new DynamicTexture("Spotify cover", n, n, true);
-                mc.getTextureManager().register(ART_ID, artTex);
-                artSize = n;
-            }
-            NativeImage dst = artTex.getPixels();
+            NativeImage dst = new NativeImage(n, n, true);
             int sw = src.getWidth(), sh = src.getHeight();
             for (int y = 0; y < n; y++) {
                 int y0 = y * sh / n, y1 = Math.max(y0 + 1, (y + 1) * sh / n);
@@ -198,7 +190,9 @@ final class Spotify {
                     dst.setPixel(x, y, 0xFF000000 | (int) (a / cnt) << 16 | (int) (b / cnt) << 8 | (int) (c / cnt));
                 }
             }
-            artTex.upload();
+            if (artTex != null) artTex.close();
+            artTex = GuiTex.of("Spotify cover", dst);
+            artSize = n;
             hasArt = true;
         } catch (Throwable ignored) {
         } finally {
@@ -235,13 +229,13 @@ final class Spotify {
 
     static void render(GuiGraphicsExtractor g) {
         Minecraft mc = Minecraft.getInstance();
-        if (!Settings.S.spotifyShow || mc.options.hideGui || mc.player == null) return;
+        if (!Settings.S.spotifyShow || mc.gui.hud.isHidden() || mc.player == null) return;
         draw(g, mc.font, Settings.S.spotifyX, Settings.S.spotifyY, Settings.S.spotifySize);
         // lyrics line under the card, timed from when the song started
         if (!Settings.S.spotifyLyrics) return;
         String line = title != null ? Lyrics.lineAt(position()) : null;
         if (line != null && !line.isBlank()) drawLyric(g, mc.font, line);
-        else if (mc.screen instanceof OverlayEditorScreen) drawLyric(g, mc.font, "\u266a Lyrics show here \u266a");
+        else if (mc.gui.screen() instanceof OverlayEditorScreen) drawLyric(g, mc.font, "\u266a Lyrics show here \u266a");
     }
 
     /** Where we are in the song (counted by the mod; pauses with Spotify). */
@@ -280,7 +274,7 @@ final class Spotify {
             g.pose().pushMatrix();
             g.pose().translate(ax, ay);
             g.pose().scale((float) ART / artSize, (float) ART / artSize);
-            g.blit(RenderPipelines.GUI_TEXTURED, ART_ID, 0, 0, 0f, 0f, artSize, artSize, artSize, artSize);
+            artTex.draw(g, 0, 0, artSize, artSize);
             g.pose().popMatrix();
         } else {
             OverviewScreen.round(g, ax, ay, ART, ART, 5, 0xFF1C222B);

@@ -19,10 +19,5 @@ jobs:
         run: |
           set +e
           MC=$(find ~/.gradle/caches -name "minecraft-merged-deobf-26.4.jar" | head -1)
-          mkdir /tmp/mc && cd /tmp/mc && unzip -q "$MC" 'net/*' 'com/mojang/*'
-          echo "=== who has TEXT_DISPLAY"; grep -rl "TEXT_DISPLAY" net/minecraft/world/entity | head
-          javap -cp "$MC" -public net.minecraft.world.entity.EntityType | head -20
-          for f in $(grep -rl "TEXT_DISPLAY" net/minecraft/world/entity | head -3); do c=$(echo $f | sed 's/\.class//; s#/#.#g'); javap -cp "$MC" -public "$c" | grep -i "TEXT_DISPLAY\|class "; done
-          echo "=== FeatureRenderDispatcher"; javap -cp "$MC" -public net.minecraft.client.renderer.feature.FeatureRenderDispatcher
-          echo "=== who returns SubmitNodeCollector"; for f in $(grep -rl "SubmitNodeCollector" net/minecraft/client/renderer/*.class net/minecraft/client/renderer/feature/*.class | head -30); do c=$(echo $f | sed 's/\.class//; s#/#.#g'); javap -cp "$MC" -public "$c" | grep -E "SubmitNode(Collector|Storage) [a-zA-Z]+\(" | sed "s#^#$c: #"; done
-          echo "=== Display"; javap -cp "$MC" -public 'net.minecraft.world.entity.Display$TextDisplay' | head -12
+          mkdir /tmp/mc && cd /tmp/mc && unzip -q "$MC" 'net/minecraft/client/*'
+          for f in $(grep -rl "SubmitNode" net/minecraft/client | grep -v '\$' | head -400); do c=$(echo $f | sed 's/\.class//; s#/#.#g'); javap -cp "$MC" -public "$c" 2>/dev/null | grep -E "SubmitNode(Collector|Storage)[ ;]" | grep -vE "\(.*SubmitNode" | sed "s#^#$c: #"; javap -cp "$MC" -public "$c" 2>/dev/null | grep -E "SubmitNode(Collector|Storage) [a-zA-Z]+\(\)" | sed "s#^#$c: #"; done

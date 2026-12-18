@@ -270,7 +270,7 @@ extends Screen {
 
     public void onClose() {
         Settings.endColorEdit();
-        this.minecraft.setScreen(this.parent);
+        this.minecraft.gui.setScreen(this.parent);
     }
 
     public void removed() {
@@ -278,7 +278,10 @@ extends Screen {
         super.removed();
     }
 
-    public void extractRenderState(GuiGraphicsExtractor guiGraphicsExtractor, int n, int n2, float f) {
+    public void extractRenderState(GuiGraphicsExtractor guiGraphicsExtractor) {
+        int n = guiGraphicsExtractor.mouseX();
+        int n2 = guiGraphicsExtractor.mouseY();
+        float f = guiGraphicsExtractor.partialTicks();
         int n3;
         int n4;
         guiGraphicsExtractor.fill(0, 0, this.width, this.height, -1610612736);
@@ -304,7 +307,7 @@ extends Screen {
         n3 = this.sy + Math.round(this.hue * (float)(this.sh - 1));
         guiGraphicsExtractor.fill(this.sx + this.sw + 8, n3 - 1, this.sx + this.sw + 26, n3 + 1, -1);
         this.box(guiGraphicsExtractor, this.wx + 14, this.sy + this.sh + 10, 114, 25, SettingsColorValues.parse(this.hex.getValue()).isPresent() ? -16249321 : -9357502);
-        this.hex.extractRenderState(guiGraphicsExtractor, n, n2, f);
+        this.hex.extractRenderState(guiGraphicsExtractor);
         this.box(guiGraphicsExtractor, this.wx + 140, this.sy + this.sh + 10, this.ww - 154, 25, 0xFF000000 | this.rgb);
         int n6 = 0;
         while (n6 < this.buttons.size()) {

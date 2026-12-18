@@ -163,13 +163,19 @@ final class StreamToolsScreen extends Screen {
     // ---------- screen ----------
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor g, int x, int y, float f) {
+    public void extractBackground(GuiGraphicsExtractor g) {
+        int x = g.mouseX();
+        int y = g.mouseY();
+        float f = g.partialTicks();
         g.fill(0, 0, this.width, this.height, 0x99000000);
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float f) {
-        if (mountAt == null) super.extractRenderState(g, mouseX, mouseY, f);
+    public void extractRenderState(GuiGraphicsExtractor g) {
+        int mouseX = g.mouseX();
+        int mouseY = g.mouseY();
+        float f = g.partialTicks();
+        if (mountAt == null) super.extractRenderState(g);
         mx = mouseX;
         my = mouseY;
         hits.clear();
@@ -209,7 +215,7 @@ final class StreamToolsScreen extends Screen {
         // bottom bar
         int by = py + ph - 26;
         g.fill(px + 12, by - 6, px + pw - 12, by - 5, BORDER);
-        if (page != 2) button(g, "MOVE AND RESIZE", px + 12, by, 120, 16, false, -1, () -> this.minecraft.setScreen(new StreamToolsHud.EditScreen(self())));
+        if (page != 2) button(g, "MOVE AND RESIZE", px + 12, by, 120, 16, false, -1, () -> this.minecraft.gui.setScreen(new StreamToolsHud.EditScreen(self())));
         if (mountAt == null) button(g, "DONE", px + pw - 12 - 70, by, 70, 16, true, -1, this::onClose);
     }
 
@@ -248,7 +254,7 @@ final class StreamToolsScreen extends Screen {
             int rx = x + lw + 24, maxW = x + cw - rx, maxH = bottom - y;
             float k = Math.min(maxW / (float) t.w(), maxH / (float) t.h());
             int dw = Math.max(1, Math.round(t.w() * k)), dh = Math.max(1, Math.round(t.h() * k));
-            g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, t.id(), rx, y, 0f, 0f, dw, dh, t.w(), t.h(), t.w(), t.h());
+            t.tex().draw(g, rx, y, dw, dh);
         }
     }
 
@@ -396,6 +402,6 @@ final class StreamToolsScreen extends Screen {
     @Override
     public void onClose() {
         StreamTools.save();
-        this.minecraft.setScreen(back);
+        this.minecraft.gui.setScreen(back);
     }
 }

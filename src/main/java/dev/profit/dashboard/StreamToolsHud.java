@@ -7,7 +7,6 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 
 /** Draws the stream tools on your screen (text, picture), and the screen to move / resize them. */
@@ -45,8 +44,8 @@ final class StreamToolsHud {
 
     static void render(GuiGraphicsExtractor g) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.options.hideGui || mc.player == null) return;
-        if (mc.screen instanceof EditScreen) return;   // the edit screen draws them itself
+        if (mc.gui.hud.isHidden() || mc.player == null) return;
+        if (mc.gui.screen() instanceof EditScreen) return;   // the edit screen draws them itself
         draw(g);
     }
 
@@ -55,7 +54,7 @@ final class StreamToolsHud {
         int[] b = bounds(Plate.IMAGE);
         if (b != null) {
             StreamTools.Tex t = StreamTools.picture(StreamTools.image);
-            if (t != null) g.blit(RenderPipelines.GUI_TEXTURED, t.id(), b[0], b[1], 0f, 0f, b[2], b[3], t.w(), t.h(), t.w(), t.h());
+            if (t != null) t.tex().draw(g, b[0], b[1], b[2], b[3]);
             else if (preview) OverviewScreen.round(g, b[0], b[1], b[2], b[3], 4, 0x60FFFFFF);
         }
 
@@ -92,13 +91,19 @@ final class StreamToolsHud {
         public boolean isPauseScreen() { return false; }
 
         @Override
-        public void extractBackground(GuiGraphicsExtractor g, int mx, int my, float f) {
+        public void extractBackground(GuiGraphicsExtractor g) {
+        int mx = g.mouseX();
+        int my = g.mouseY();
+        float f = g.partialTicks();
             g.fill(0, 0, this.width, this.height, 0x40000000);
         }
 
         @Override
-        public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float f) {
-            super.extractRenderState(g, mx, my, f);
+        public void extractRenderState(GuiGraphicsExtractor g) {
+        int mx = g.mouseX();
+        int my = g.mouseY();
+        float f = g.partialTicks();
+            super.extractRenderState(g);
             preview = true;
             draw(g);
             for (Plate p : Plate.values()) {
@@ -185,7 +190,7 @@ final class StreamToolsHud {
         public void onClose() {
             preview = false;
             StreamTools.save();
-            this.minecraft.setScreen(back);
+            this.minecraft.gui.setScreen(back);
         }
     }
 

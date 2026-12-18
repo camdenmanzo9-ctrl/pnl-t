@@ -27,9 +27,9 @@ final class ChatHud {
 
     static void render(GuiGraphicsExtractor g) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.options.hideGui || mc.player == null) return;
+        if (mc.gui.hud.isHidden() || mc.player == null) return;
         if (!Settings.S.chatOnScreen) return;
-        boolean editing = mc.screen instanceof OverlayEditorScreen;
+        boolean editing = mc.gui.screen() instanceof OverlayEditorScreen;
         if (!active() && !editing) return;
         OverlayGeometry.Box b = bounds(mc);
         float s = OverlayGeometry.scale(Settings.S.chatSize);

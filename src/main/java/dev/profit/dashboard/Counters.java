@@ -71,7 +71,7 @@ final class Counters {
     static void render(GuiGraphicsExtractor g) {
         Minecraft mc = Minecraft.getInstance();
         countClicks(mc);
-        if (mc.options.hideGui || mc.player == null) return;
+        if (mc.gui.hud.isHidden() || mc.player == null) return;
         Settings st = Settings.S;
         if (st.cpsShow) label(g, mc.font, cpsBounds(mc), cpsText(), st.cpsBg);
         if (st.fpsShow) label(g, mc.font, fpsBounds(mc), fpsText(), st.fpsBg);

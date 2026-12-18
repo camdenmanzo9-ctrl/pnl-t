@@ -87,7 +87,7 @@ extends Screen {
             Settings.save();
         });
         x += 60 + gap;
-        this.button(x, y, 76, "Game text", () -> this.minecraft.setScreen((Screen) new BoardSettingsScreen(this)));
+        this.button(x, y, 76, "Game text", () -> this.minecraft.gui.setScreen((Screen) new BoardSettingsScreen(this)));
         x += 76 + gap;
         this.button(x, y, 50, "Reset", () -> {
             OverlayLayout.Panel panel = this.panels.get(this.selected);
@@ -295,7 +295,7 @@ extends Screen {
     public void onClose() {
         this.finishDrag();
         Settings.save();
-        this.minecraft.setScreen(this.parent);
+        this.minecraft.gui.setScreen(this.parent);
     }
 
     public void removed() {
@@ -303,7 +303,10 @@ extends Screen {
         super.removed();
     }
 
-    public void extractBackground(GuiGraphicsExtractor guiGraphicsExtractor, int n, int n2, float f) {
+    public void extractBackground(GuiGraphicsExtractor guiGraphicsExtractor) {
+        int n = guiGraphicsExtractor.mouseX();
+        int n2 = guiGraphicsExtractor.mouseY();
+        float f = guiGraphicsExtractor.partialTicks();
         guiGraphicsExtractor.fill(0, 0, this.width, this.height, 0x18000000);
     }
 
@@ -328,8 +331,11 @@ extends Screen {
         OverviewScreen.round(guiGraphicsExtractor, box.x() + box.w() - 6, box.y() + box.h() - 6, 8, 8, 4, n);   // round resize handle
     }
 
-    public void extractRenderState(GuiGraphicsExtractor guiGraphicsExtractor, int n, int n2, float f) {
-        super.extractRenderState(guiGraphicsExtractor, n, n2, f);
+    public void extractRenderState(GuiGraphicsExtractor guiGraphicsExtractor) {
+        int n = guiGraphicsExtractor.mouseX();
+        int n2 = guiGraphicsExtractor.mouseY();
+        float f = guiGraphicsExtractor.partialTicks();
+        super.extractRenderState(guiGraphicsExtractor);
         OverlayLayout.Panel panel = this.panels.get(this.selected);
         for (OverlayLayout.Panel other : this.panels) {   // faint outline on every other HUD; name shows when you hover it
             if (other == panel || !other.available() || !other.active()) continue;

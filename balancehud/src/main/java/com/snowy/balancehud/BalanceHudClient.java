@@ -697,7 +697,7 @@ public class BalanceHudClient implements ClientModInitializer {
 
     static void render(GuiGraphicsExtractor g) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null || mc.options.hideGui) return;
+        if (mc.player == null || mc.gui.hud.isHidden()) return;
         Font f = mc.font;
         loadStyle();
         g.pose().pushMatrix();

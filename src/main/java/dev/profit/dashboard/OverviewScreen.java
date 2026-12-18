@@ -463,7 +463,7 @@ extends Screen {
             KeyMapping keyMapping = DashboardClient.streamerKey;
             if (keyMapping != null && n != 256) {
                 boolean bl = n == 259 || n == 261;
-                keyMapping.setKey(bl ? InputConstants.UNKNOWN : InputConstants.Type.KEYSYM.getOrCreate(n));
+                keyMapping.setKey(bl ? InputConstants.UNKNOWN : InputConstants.Type.KEYBOARD.getOrCreate(n));
                 KeyMapping.resetMapping();
                 if (this.minecraft != null) {
                     this.minecraft.options.save();
@@ -578,10 +578,10 @@ extends Screen {
             int n7 = n6;
             Button button = this.btn("", this.ox + 6, this.fy + 36 + n6 * n5, this.side - 12, () -> this.go(n7));
             if (n6 == 5) {
-                button.visible = false;   // General moved into Settings
+                button.setVisible(false);   // General moved into Settings
             }
             if (n6 == 7) {
-                button.visible = false;
+                button.setVisible(false);
             }
             if (n6 == 6) {
                 button.setY(this.fy + this.fh - 74);
@@ -601,7 +601,7 @@ extends Screen {
         }
         this.headerSettings = this.btn("", this.ox + 6, this.fy + this.fh - 52, this.side - 12, () -> {
             if (this.minecraft != null) {
-                this.minecraft.setScreen((Screen)new SettingsScreen(this));
+                this.minecraft.gui.setScreen((Screen)new SettingsScreen(this));
             }
         });
         this.headerSettings.setHeight(18);
@@ -704,7 +704,7 @@ extends Screen {
                 this.embeddedSettings.mount(this.width, this.height, this.fx + (this.fw - n9) / 2, this.fy + 30 + (this.fh - 46 - n2) / 2, n9, n2);
             }
         } else if (tab == 6) {
-            this.overlayEditorButton = this.btn("", this.fx + 22, this.contentY() + 72, 170, () -> this.minecraft.setScreen((Screen)new OverlayEditorScreen(this)));
+            this.overlayEditorButton = this.btn("", this.fx + 22, this.contentY() + 72, 170, () -> this.minecraft.gui.setScreen((Screen)new OverlayEditorScreen(this)));
             this.overlayEditorButton.setHeight(23);
         }
     }
@@ -917,7 +917,10 @@ extends Screen {
         return new int[]{n, nArray[1], this.fx + this.fw - 10 - n, nArray[3]};
     }
 
-    public void extractBackground(GuiGraphicsExtractor guiGraphicsExtractor, int n, int n2, float f) {
+    public void extractBackground(GuiGraphicsExtractor guiGraphicsExtractor) {
+        int n = guiGraphicsExtractor.mouseX();
+        int n2 = guiGraphicsExtractor.mouseY();
+        float f = guiGraphicsExtractor.partialTicks();
         guiGraphicsExtractor.fill(0, 0, this.width, this.height, -15921644);
         OverviewScreen.round(guiGraphicsExtractor, this.ox, this.fy, this.ow, this.fh, 6, OverviewScreen.alpha(-14934485, 192));
         Scenes.draw(guiGraphicsExtractor, this.fx, this.fy + 27, this.fw - 1, this.fh - 28, Settings.S.dashTheme, 0L);
@@ -929,7 +932,10 @@ extends Screen {
         guiGraphicsExtractor.fill(this.ox + this.side, this.fy + 1, this.ox + this.side + 1, this.fy + this.fh - 1, -14934485);
     }
 
-    public void extractRenderState(GuiGraphicsExtractor guiGraphicsExtractor, int n, int n2, float f) {
+    public void extractRenderState(GuiGraphicsExtractor guiGraphicsExtractor) {
+        int n = guiGraphicsExtractor.mouseX();
+        int n2 = guiGraphicsExtractor.mouseY();
+        float f = guiGraphicsExtractor.partialTicks();
         this.counterBounds.clear();
         OverviewScreen.applyPalette();
         this.lastMouseX = n;
@@ -939,7 +945,7 @@ extends Screen {
             this.setFocused((GuiEventListener)var6_6);
             this.pendingFocus = null;
         }
-        super.extractRenderState(guiGraphicsExtractor, n, n2, f);
+        super.extractRenderState(guiGraphicsExtractor);
         // moving background effects are drawn here, every frame (the background itself doesn't redraw every frame)
         boolean christmasTheme = Math.floorMod(Settings.S.dashTheme, Scenes.THEMES.length) == Scenes.CHRISTMAS;
         boolean christmasAccent = Math.floorMod(Settings.S.dashAccent, ACCENTS.length) == ACCENTS.length - 1;
@@ -956,7 +962,7 @@ extends Screen {
         this.drawSidebar(guiGraphicsExtractor, n, n2);
         this.drawHeader(guiGraphicsExtractor, n, n2);
         if (tab == 7 && this.embeddedSettings != null) {
-            this.embeddedSettings.extractRenderState(guiGraphicsExtractor, n, n2, f);
+            this.embeddedSettings.extractRenderState(guiGraphicsExtractor);
             return;
         }
         float f2 = OverviewScreen.ease(Math.min(1.0f, (float)(System.currentTimeMillis() - revealAt) / (Settings.S.slowSlideDown ? 420.0f : 260.0f)));
@@ -1002,7 +1008,7 @@ extends Screen {
             }
             case 7: {
                 if (this.embeddedSettings == null) break;
-                this.embeddedSettings.extractRenderState(guiGraphicsExtractor, n, n2, f);
+                this.embeddedSettings.extractRenderState(guiGraphicsExtractor);
                 break;
             }
             case 6: {
@@ -1053,7 +1059,7 @@ extends Screen {
         this.text(guiGraphicsExtractor, "Dashboard", n3 + 18, this.fy + 19, -9538685, 0.62f, false);
         int n4 = 0;
         while (n4 < this.tabButtons.size()) {
-            if (this.tabButtons.get((int)n4).visible) {
+            if (this.tabButtons.get((int)n4).isVisible()) {
                 this.sideItem(guiGraphicsExtractor, this.tabButtons.get(n4), TAB_LABELS[n4], n4, n4 == tab, n, n2);
             }
             ++n4;
@@ -2183,17 +2189,12 @@ extends Screen {
         try {
             if (cached == null || !((String)cached[1]).endsWith(":" + size) || !key.equals(cached[1]) && now - (Long)cached[2] > 2000L) {
                 int[] px = OverviewScreen.chartPixels(lArray, w, h, n5);
-                net.minecraft.client.renderer.texture.DynamicTexture tex = new net.minecraft.client.renderer.texture.DynamicTexture("Dashboard chart", w, h, true);
-                com.mojang.blaze3d.platform.NativeImage img = tex.getPixels();
-                for (int yy = 0; yy < h; yy++) for (int xx = 0; xx < w; xx++) img.setPixel(xx, yy, px[yy * w + xx]);
-                tex.upload();
-                net.minecraft.resources.Identifier id = net.minecraft.resources.Identifier.fromNamespaceAndPath("bettors_dashboard", "chart_" + (chartCounter++));
-                Minecraft.getInstance().getTextureManager().register(id, tex);
-                if (cached != null) Minecraft.getInstance().getTextureManager().release((net.minecraft.resources.Identifier)cached[0]);
-                cached = new Object[]{id, key, now};
+                GuiTex tex = GuiTex.of("Dashboard chart", w, h, px);
+                if (cached != null) ((GuiTex)cached[0]).close();
+                cached = new Object[]{tex, key, now};
                 CHART_CACHE.put(spot, cached);
             }
-            guiGraphicsExtractor.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, (net.minecraft.resources.Identifier)cached[0], n, n2, 0f, 0f, n3, n4, w, h, w, h);
+            ((GuiTex)cached[0]).draw(guiGraphicsExtractor, n, n2, n3, n4);
         } catch (Throwable t) {
             // fallback: simple line, one GUI pixel per column
             for (int x = 0; x < n3; x++) {
@@ -2933,11 +2934,11 @@ extends Screen {
             this.segment(guiGraphicsExtractor, this.streamerPageButtons.get(i), STREAMER_PAGES[i], streamerPage == i, n, n2);
         }
         if (streamerPage == 3 && this.streamChat != null) {
-            this.streamChat.extractRenderState(guiGraphicsExtractor, n, n2, 0.0f);
+            this.streamChat.extractRenderState(guiGraphicsExtractor);
             return;
         }
         if (streamerPage == 4 && this.streamTools != null) {
-            this.streamTools.extractRenderState(guiGraphicsExtractor, n, n2, 0.0f);
+            this.streamTools.extractRenderState(guiGraphicsExtractor);
             return;
         }
         List<SRow> list = this.streamerRows();

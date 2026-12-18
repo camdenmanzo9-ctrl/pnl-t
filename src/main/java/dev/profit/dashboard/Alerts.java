@@ -82,7 +82,7 @@ public final class Alerts {
             return;
         }
         Minecraft minecraft = Minecraft.getInstance();
-        if (minecraft.player == null || minecraft.options.hideGui) {
+        if (minecraft.player == null || minecraft.gui.hud.isHidden()) {
             return;
         }
         Font font = minecraft.font;

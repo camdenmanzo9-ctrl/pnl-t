@@ -19,5 +19,6 @@ jobs:
         run: |
           set +e
           MC=$(find ~/.gradle/caches -name "minecraft-merged-deobf-26.4.jar" | head -1)
-          RJ=$(find ~/.gradle/caches -name "fabric-rendering-v1-*.jar" | grep -v sources | sort -V | tail -1)
-          for c in $(unzip -l "$RJ" | awk '{print $4}' | grep -E "api/client/rendering/v1/hud/[A-Za-z]*\.class$" | sed 's/\.class//; s#/#.#g'); do echo "=== $c"; javap -cp "$RJ:$MC" -public "$c" | head -12; done
+          echo "=== innerBlit"; javap -cp "$MC" -p -c net.minecraft.client.gui.GuiGraphicsExtractor | grep -A45 "private void innerBlit(net.minecraft.client.gui.GuiPipeline, com.mojang.renderpearl.api.textures.GpuTextureView" | grep -E "invoke|new |innerBlit|load" | head -40
+          for c in $(unzip -l "$MC" | awk '{print $4}' | grep -E "BlitRenderState\.class$" | sed 's/\.class//; s#/#.#g'); do echo "=== $c"; javap -cp "$MC" -public "$c" | head -30; done
+          for c in 'net.minecraft.world.entity.Display' 'net.minecraft.world.entity.Display$ItemDisplay' 'net.minecraft.world.entity.Display$TextDisplay'; do echo "=== $c"; javap -cp "$MC" -p "$c" | grep "EntityDataAccessor"; done

@@ -20,11 +20,12 @@ jobs:
           name: DonutGambleTracker
           path: build/libs/DonutGambleTracker-1.0.4.jar
       # testing builds also go to one fixed Release (plain jar, straight from github.com)
-      - name: Update the "testing" release
-        if: github.ref == 'refs/heads/testing'
+      - name: Update the release for this branch
+        if: github.ref == 'refs/heads/testing' || github.ref == 'refs/heads/port-26.4'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release view testing >/dev/null 2>&1 || gh release create testing --prerelease --target testing --title "Testing build" --notes "Newest build from the testing branch."
-          gh release upload testing build/libs/DonutGambleTracker-1.0.4.jar --clobber
-          gh release edit testing --notes "Newest build from the testing branch ($(git rev-parse --short HEAD))."
+          if [ "$GITHUB_REF_NAME" = "port-26.4" ]; then TAG=testing-26.4; TITLE="Testing build (Minecraft 26.4)"; else TAG=testing; TITLE="Testing build"; fi
+          gh release view $TAG >/dev/null 2>&1 || gh release create $TAG --prerelease --target $GITHUB_REF_NAME --title "$TITLE" --notes "Newest build from the $GITHUB_REF_NAME branch."
+          gh release upload $TAG build/libs/DonutGambleTracker-1.0.4.jar --clobber
+          gh release edit $TAG --notes "Newest build from the $GITHUB_REF_NAME branch ($(git rev-parse --short HEAD))."

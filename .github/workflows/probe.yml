@@ -19,7 +19,7 @@ jobs:
         run: |
           MC=$(find ~/.gradle/caches -name "minecraft-merged-deobf-26.4.jar" | head -1)
           find ~/.gradle/caches -name "fabric-rendering-v1*.jar" | grep -v sources
-          RJ=$(find ~/.gradle/caches -name "fabric-rendering-v1*26.4*.jar" | grep -v sources | head -1); echo "RJ=$RJ"
+          RJ=$(find ~/.gradle/caches -name "fabric-rendering-v1-*.jar" | grep -v sources | sort -V | tail -1); echo "RJ=$RJ"
           unzip -l "$RJ" | awk '{print $4}' | grep "api/client/rendering/v1/level" 
           javap -cp "$RJ:$MC" -public net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents | head -30
           for c in $(unzip -l "$RJ" | awk '{print $4}' | grep -E "api/client/rendering/v1/level/[A-Za-z]*Context\.class$" | sed 's/\.class//; s#/#.#g'); do echo "=== $c"; javap -cp "$RJ:$MC" -public "$c"; done

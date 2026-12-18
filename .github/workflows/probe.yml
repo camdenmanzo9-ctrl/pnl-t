@@ -19,5 +19,5 @@ jobs:
         run: |
           set +e
           MC=$(find ~/.gradle/caches -name "minecraft-merged-deobf-26.4.jar" | head -1)
-          mkdir /tmp/mc && cd /tmp/mc && unzip -q "$MC" 'net/minecraft/client/*'
-          for f in $(grep -rl "SubmitNode" net/minecraft/client | grep -v '\$' | head -400); do c=$(echo $f | sed 's/\.class//; s#/#.#g'); javap -cp "$MC" -public "$c" 2>/dev/null | grep -E "SubmitNode(Collector|Storage)[ ;]" | grep -vE "\(.*SubmitNode" | sed "s#^#$c: #"; javap -cp "$MC" -public "$c" 2>/dev/null | grep -E "SubmitNode(Collector|Storage) [a-zA-Z]+\(\)" | sed "s#^#$c: #"; done
+          RJ=$(find ~/.gradle/caches -name "fabric-rendering-v1-*.jar" | grep -v sources | sort -V | tail -1)
+          for c in $(unzip -l "$RJ" | awk '{print $4}' | grep -E "api/client/rendering/v1/hud/[A-Za-z]*\.class$" | sed 's/\.class//; s#/#.#g'); do echo "=== $c"; javap -cp "$RJ:$MC" -public "$c" | head -12; done

@@ -108,7 +108,7 @@ extends Screen {
             if (Settings.S.skinFaces && this.minecraft != null && this.minecraft.getConnection() != null) {
                 net.minecraft.client.multiplayer.PlayerInfo info = this.minecraft.getConnection().getPlayerInfo(this.target);
                 net.minecraft.world.entity.player.PlayerSkin skin = info != null ? info.getSkin() : HistorySkinCache.get(this.minecraft, this.target);
-                net.minecraft.client.gui.components.PlayerFaceExtractor.extractRenderState(g);
+                net.minecraft.client.gui.components.PlayerFaceExtractor.extractRenderState(g, skin, x, y, size);
                 return;
             }
         } catch (Exception ignored) {
